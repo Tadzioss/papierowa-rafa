@@ -1,5 +1,5 @@
 // Papierowa Rafa — Offline-First & Auto-Updating Service Worker
-const APP_VERSION = '1.2.0';
+const APP_VERSION = '1.2.1';
 const CACHE_NAME = `papierowa-rafa-v${APP_VERSION}`;
 
 const CORE_ASSETS = [
@@ -19,6 +19,7 @@ const CORE_ASSETS = [
   './src/renderer.js',
   './src/levels/world1.js',
   './assets/paper_bg.webp',
+  './assets/paper_map_world1.webp',
   './assets/paper_hero.webp',
   './assets/paper_shark.webp',
   './assets/paper_hammerhead.webp',

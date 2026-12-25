@@ -72,7 +72,7 @@
       <span style="font-size:10px; opacity:0.88;">DASH</span>
     </button>
 
-    <!-- WORLD 1 CAMPAIGN HUB ("Kartonowa Książeczka") -->
+    <!-- WORLD 1 ILLUSTRATED 2.5D DIORAMA REEF MAP -->
     <div id="overlayTitle" class="overlay">
       <div class="modal-box campaign-box">
         <div class="hub-header">
@@ -80,7 +80,7 @@
             <img id="titleIcon" class="title-icon" src="./assets/paper_icon.webp" alt="Papierowa Rafa" />
             <div>
               <h1 class="modal-title">Papierowa Rafa</h1>
-              <p class="modal-sub">Świat 1: Słoneczna Rafa z Filcu i Origami</p>
+              <p class="modal-sub">Świat 1: Słoneczna Rafa z Filcu</p>
             </div>
           </div>
           <div class="wallet-row">
@@ -98,14 +98,64 @@
           <p class="settings-hint">Układ leworęczny przenosi Joystick na prawą stronę, a przycisk ZRYW na lewą.</p>
         </div>
 
-        <div id="campaignMap" class="campaign-map" role="list" aria-label="Mapa Świata 1"></div>
+        <!-- Living Hand-Stitched 2.5D Diorama Treasure Map -->
+        <div id="reefMapStage" class="reef-map-stage" aria-label="Interaktywna Mapa Świata 1">
+          <img id="reefMapImg" class="reef-map-img" src="./assets/paper_map_world1.webp" alt="Kartonowa Mapa Słonecznej Rafy" />
+
+          <svg class="reef-map-svg" viewBox="0 0 100 100" preserveAspectRatio="none" aria-hidden="true">
+            <path class="map-trail-shadow" d="M 25.5 77.3 C 46 75.8, 56 59.8, 77 55.3" />
+            <path id="mapTrail1" class="map-trail-thread" d="M 25.5 76.5 C 46 75, 56 59, 77 54.5" />
+            <path class="map-trail-shadow" d="M 77 55.3 C 58 43.8, 47 36.8, 27.5 36.3" />
+            <path id="mapTrail2" class="map-trail-thread" d="M 77 54.5 C 58 43, 47 36, 27.5 35.5" />
+          </svg>
+
+          <div class="map-bubbles" aria-hidden="true">
+            <span class="map-bubble" style="left:16%; width:7px; height:7px; --dur:6.2s; --del:-1s;"></span>
+            <span class="map-bubble" style="left:45%; width:9px; height:9px; --dur:7.5s; --del:-3.4s;"></span>
+            <span class="map-bubble" style="left:62%; width:6px; height:6px; --dur:5.8s; --del:-2.1s;"></span>
+            <span class="map-bubble" style="left:84%; width:8px; height:8px; --dur:6.8s; --del:-4.5s;"></span>
+            <span class="map-bubble" style="left:33%; width:6px; height:6px; --dur:8.1s; --del:-5.2s;"></span>
+          </div>
+
+          <div class="map-compass" aria-hidden="true">
+            <svg viewBox="0 0 36 36">
+              <circle cx="18" cy="18" r="15" fill="none" stroke="#c88649" stroke-width="1.4" stroke-dasharray="3 2" />
+              <polygon points="18,4 21.5,18 18,15.5 14.5,18" fill="#e65336" />
+              <polygon points="18,32 21.5,18 18,20.5 14.5,18" fill="#4f8da1" />
+              <polygon points="4,18 18,14.5 15.5,18 18,21.5" fill="#d99a4e" />
+              <polygon points="32,18 18,14.5 20.5,18 18,21.5" fill="#d99a4e" />
+              <circle cx="18" cy="18" r="2.4" fill="#fffdf7" stroke="#9c5a20" stroke-width="1.2" />
+            </svg>
+          </div>
+
+          <div id="mapNodesLayer" role="list" aria-label="Lokacje na rafie"></div>
+
+          <div id="mapHeroPin" aria-hidden="true">
+            <img id="mapHeroPinImg" src="./assets/paper_hero.webp" alt="" />
+          </div>
+        </div>
+
+        <!-- Compact Stitched Expedition Dock for Selected Landmark -->
+        <div id="mapSelectedDock" class="map-dock">
+          <div class="map-dock-info">
+            <div class="map-dock-top">
+              <h2 id="dockTitle" class="map-dock-title">Poziom 1: Słoneczna Rafa</h2>
+              <span id="dockBest" class="map-dock-best">Nowy poziom</span>
+            </div>
+            <p id="dockDesc" class="map-dock-desc"></p>
+            <div id="dockChips" class="level-chips"></div>
+          </div>
+          <div class="map-dock-cta">
+            <button id="btnPlaySelected" class="felt-btn" type="button">▶ Płyń — Poziom 1</button>
+          </div>
+        </div>
 
         <p class="hub-controls-hint">
-          Telefon: <strong>Joystick</strong> + <strong>ZRYW</strong> • PC: myszka / klawiatura / pad
+          Kliknij punkt na mapie, żeby podpłynąć • Telefon: <strong>Joystick</strong> + <strong>ZRYW</strong>
         </p>
 
         <div class="version-row">
-          <span id="appVersionBadge">v1.2.0</span>
+          <span id="appVersionBadge">v1.2.1</span>
           <button id="btnCheckUpdate" class="version-check-btn" type="button">↻ Sprawdź aktualizacje</button>
         </div>
       </div>

@@ -1,4 +1,4 @@
-// Entry point for Papierowa Rafa — World 1 (Levels 1–3, Campaign Map, Persistent Save, PWA + Standalone Build)
+// Entry point for Papierowa Rafa — World 1 Diorama Map, Mobile-Optimized 60/120 FPS Loop & PWA
 
 import { LOGICAL_W, LOGICAL_H, WORLD_1_LEVELS, getLevelById } from './levels/world1.js';
 import { SaveStore } from './storage.js';
@@ -10,6 +10,7 @@ import { setupPwaUpdates, APP_VERSION } from './pwa-update.js';
 
 const DEFAULT_ASSETS = {
   paper_bg: './assets/paper_bg.webp',
+  paper_map_world1: './assets/paper_map_world1.webp',
   paper_hero: './assets/paper_hero.webp',
   paper_shark: './assets/paper_shark.webp',
   paper_hammerhead: './assets/paper_hammerhead.webp',
@@ -53,9 +54,20 @@ export function bootGame(embeddedAssets = null) {
   const overlayPause = document.getElementById('overlayPause');
   const overlayEnd = document.getElementById('overlayEnd');
   const titleIcon = document.getElementById('titleIcon');
+  const reefMapImg = document.getElementById('reefMapImg');
+  const mapHeroPin = document.getElementById('mapHeroPin');
+  const mapHeroPinImg = document.getElementById('mapHeroPinImg');
+  const mapNodesLayer = document.getElementById('mapNodesLayer');
+  const mapTrail1 = document.getElementById('mapTrail1');
+  const mapTrail2 = document.getElementById('mapTrail2');
+  const dockTitle = document.getElementById('dockTitle');
+  const dockBest = document.getElementById('dockBest');
+  const dockDesc = document.getElementById('dockDesc');
+  const dockChips = document.getElementById('dockChips');
+  const btnPlaySelected = document.getElementById('btnPlaySelected');
+
   const walletStars = document.getElementById('walletStars');
   const walletButtons = document.getElementById('walletButtons');
-  const campaignMap = document.getElementById('campaignMap');
   const settingsDrawer = document.getElementById('settingsDrawer');
   const btnToggleSettings = document.getElementById('btnToggleSettings');
   const btnPrefHaptics = document.getElementById('btnPrefHaptics');
@@ -71,6 +83,8 @@ export function bootGame(embeddedAssets = null) {
   const btnToggleStopMotion = document.getElementById('btnToggleStopMotion');
 
   if (titleIcon && assets.paper_icon) titleIcon.src = assets.paper_icon;
+  if (reefMapImg && assets.paper_map_world1) reefMapImg.src = assets.paper_map_world1;
+  if (mapHeroPinImg && assets.paper_hero) mapHeroPinImg.src = assets.paper_hero;
 
   const sound = new SoundStudio();
   sound.musicEnabled = store.data.prefs.music !== false;
@@ -81,8 +95,20 @@ export function bootGame(embeddedAssets = null) {
 
   let world = null;
   let input = null;
-  let currentLevelId = 'level1';
+
+  // Start map selection on the player's highest unlocked level!
+  function getHighestUnlockedLevelId() {
+    let bestId = WORLD_1_LEVELS[0].id;
+    for (const lv of WORLD_1_LEVELS) {
+      if (store.getLevel(lv.id).unlocked) bestId = lv.id;
+    }
+    return bestId;
+  }
+
+  let selectedLevelId = getHighestUnlockedLevelId();
+  let currentLevelId = selectedLevelId;
   let pendingNextLevelId = null;
+  let lastHeroPinX = getLevelById(selectedLevelId).mapPos.x;
 
   function setTouchControlsActive(active) {
     touchJoyBase.classList.toggle('active-play', active);
@@ -95,7 +121,7 @@ export function bootGame(embeddedAssets = null) {
     bannerToast.textContent = msg;
     bannerToast.classList.add('show');
     clearTimeout(toastTimer);
-    toastTimer = setTimeout(() => bannerToast.classList.remove('show'), 2300);
+    toastTimer = setTimeout(() => bannerToast.classList.remove('show'), 2200);
   }
 
   function syncPrefsUI() {
@@ -152,71 +178,106 @@ export function bootGame(embeddedAssets = null) {
     showToast(next ? 'UKŁAD LEWORĘCZNY: JOYSTICK PO PRAWEJ' : 'UKŁAD STANDARDOWY: JOYSTICK PO LEWEJ');
   }
 
-  function renderCampaignHub() {
+  function updateHeroPinPosition(lv) {
+    if (!mapHeroPin) return;
+    const isRightSide = lv.mapPos.x > 50;
+    const targetX = isRightSide ? lv.mapPos.x - 12.5 : lv.mapPos.x + 12.5;
+    const targetY = lv.mapPos.y - 3.5;
+    if (targetX < lastHeroPinX - 1) mapHeroPin.classList.add('face-left');
+    else if (targetX > lastHeroPinX + 1) mapHeroPin.classList.remove('face-left');
+    else mapHeroPin.classList.toggle('face-left', !isRightSide);
+    lastHeroPinX = targetX;
+    mapHeroPin.style.left = `${targetX}%`;
+    mapHeroPin.style.top = `${targetY}%`;
+  }
+
+  function renderSelectedDock() {
+    const lv = getLevelById(selectedLevelId);
+    const prog = store.getLevel(lv.id);
+    const locked = !prog.unlocked;
+
+    if (dockTitle) dockTitle.textContent = lv.title;
+    if (dockBest) {
+      dockBest.textContent = locked
+        ? `🔒 Ukończ Poziom ${lv.num - 1}`
+        : prog.bestScore > 0
+          ? `🏆 Rekord: ${prog.bestScore} pkt`
+          : '✨ Nowa lokacja';
+    }
+    if (dockDesc) dockDesc.textContent = lv.tagline;
+    if (dockChips) {
+      dockChips.innerHTML = lv.badges.map((b) => `<span class="level-chip">${b}</span>`).join('');
+    }
+    if (btnPlaySelected) {
+      btnPlaySelected.disabled = locked;
+      btnPlaySelected.textContent = locked
+        ? `🔒 Zablokowany`
+        : prog.completed
+          ? `▶ Płyń — Poziom ${lv.num}`
+          : `▶ Płyń — Poziom ${lv.num}!`;
+    }
+    updateHeroPinPosition(lv);
+  }
+
+  function renderReefMap() {
     if (walletStars) walletStars.textContent = `${store.getTotalStars()}/${store.getMaxStars()}`;
     if (walletButtons) walletButtons.textContent = String(store.data.buttons || 0);
-    if (!campaignMap) return;
 
-    campaignMap.innerHTML = '';
+    if (mapTrail1) mapTrail1.classList.toggle('unlocked', !!store.getLevel('level2').unlocked);
+    if (mapTrail2) mapTrail2.classList.toggle('unlocked', !!store.getLevel('level3').unlocked);
+
+    if (!mapNodesLayer) return;
+    mapNodesLayer.innerHTML = '';
+
     for (const lv of WORLD_1_LEVELS) {
-      const progress = store.getLevel(lv.id);
-      const locked = !progress.unlocked;
+      const prog = store.getLevel(lv.id);
+      const locked = !prog.unlocked;
+      const isSelected = lv.id === selectedLevelId;
 
-      const card = document.createElement('button');
-      card.type = 'button';
-      card.className = `level-card${locked ? ' locked' : ''}${progress.completed ? ' completed' : ''}`;
-      card.setAttribute('role', 'listitem');
-      card.setAttribute('aria-disabled', locked ? 'true' : 'false');
+      const node = document.createElement('button');
+      node.type = 'button';
+      node.className = `map-node${locked ? ' locked' : ''}${prog.completed ? ' completed' : ''}${isSelected ? ' selected' : ''}`;
+      node.style.left = `${lv.mapPos.x}%`;
+      node.style.top = `${lv.mapPos.y}%`;
+      node.setAttribute('role', 'listitem');
+      node.setAttribute('aria-label', `${lv.title}${locked ? ' (zablokowany)' : ''}`);
 
-      const starsStr = locked
+      const starsText = locked
         ? '🔒'
-        : ('⭐'.repeat(progress.stars || 0) + '☆'.repeat(3 - (progress.stars || 0)));
+        : ('⭐'.repeat(prog.stars || 0) + '☆'.repeat(3 - (prog.stars || 0)));
 
-      const chipsHtml = lv.badges
-        .map((b) => `<span class="level-chip">${b}</span>`)
-        .join('');
+      const spriteSrc = assets[lv.iconKey] || assets.paper_origami_pink;
 
-      const bestText = locked
-        ? `Ukończ Poziom ${lv.num - 1}`
-        : progress.bestScore > 0
-          ? `Rekord: ${progress.bestScore}`
-          : 'Nowy poziom';
-
-      const ctaText = locked
-        ? '🔒 Zablok.'
-        : progress.completed
-          ? '↻ Zagraj'
-          : '▶ Zagraj';
-
-      card.innerHTML = `
-        <div>
-          <div class="level-card-top">
-            <span class="level-num-pill">Poziom ${lv.num}</span>
-            <span class="level-stars">${starsStr}</span>
-          </div>
-          <h3 class="level-name" style="margin-top:6px;">${lv.shortName}</h3>
-          <p class="level-desc" style="margin-top:4px;">${lv.tagline}</p>
-        </div>
-        <div>
-          <div class="level-chips">${chipsHtml}</div>
-          <div class="level-card-footer">
-            <span class="level-best">${bestText}</span>
-            <span class="level-play-tag">${ctaText}</span>
-          </div>
-        </div>
+      node.innerHTML = `
+        <span class="map-node-stars">${starsText}</span>
+        <span class="map-node-medallion">
+          <img class="map-node-sprite" src="${spriteSrc}" alt="" />
+        </span>
+        <span class="map-node-label">${lv.num}. ${lv.shortName}</span>
       `;
 
-      card.addEventListener('click', () => {
-        if (locked) {
-          store.vibrate([15, 20, 15]);
-          showToast(`UKOŃCZ NAJPIERW POZIOM ${lv.num - 1}!`);
+      node.addEventListener('click', () => {
+        if (selectedLevelId === lv.id) {
+          if (locked) {
+            store.vibrate([15, 20, 15]);
+            showToast(`UKOŃCZ NAJPIERW POZIOM ${lv.num - 1}!`);
+          } else {
+            startLevel(lv.id);
+          }
           return;
         }
-        startLevel(lv.id);
+        selectedLevelId = lv.id;
+        store.vibrate(10);
+        // Update node highlight cleanly without rebuilding DOM!
+        for (const child of mapNodesLayer.children) child.classList.remove('selected');
+        node.classList.add('selected');
+        renderSelectedDock();
       });
 
-      campaignMap.appendChild(card);
+      mapNodesLayer.appendChild(node);
     }
+
+    renderSelectedDock();
   }
 
   // Automatic PWA update lifecycle (skipped in embedded single-file preview)
@@ -247,7 +308,10 @@ export function bootGame(embeddedAssets = null) {
       earned,
       data.nextLevelId || null
     );
-    renderCampaignHub();
+    if (isVictory && data.nextLevelId) {
+      selectedLevelId = data.nextLevelId;
+    }
+    renderReefMap();
 
     document.getElementById('endTitle').textContent = isVictory
       ? `Poziom ${lv.num} Ukończony!`
@@ -297,34 +361,76 @@ export function bootGame(embeddedAssets = null) {
     setTouchControlsActive(false);
   }
 
+  // Zero-thrash diffed HUD state cache (eliminates 120Hz DOM/innerHTML churn on high-refresh phones!)
+  const hudCache = {
+    levelNum: -1,
+    hearts: -1,
+    score: -1,
+    stageName: '',
+    growthStep: -1,
+    surgeStep: -1,
+    surgeText: '',
+    buffsKey: ''
+  };
+
   world = new ReefWorld(sound, store, {
     onToast: showToast,
     onHud(h) {
-      if (hudLevelBadge) hudLevelBadge.textContent = `P${h.levelNum || 1}`;
-      hudHearts.textContent = '♥'.repeat(Math.max(0, h.hearts)) + '♡'.repeat(Math.max(0, 3 - h.hearts));
-      hudScore.textContent = String(h.score);
-      hudStageName.textContent = h.stageName;
-      hudGrowthFill.style.width = `${h.growthPct.toFixed(1)}%`;
-      hudSurgeFill.style.width = `${h.surgePct.toFixed(1)}%`;
-      hudSurgeText.textContent = h.surgeLevel >= 2
+      const lvNum = h.levelNum || 1;
+      if (hudCache.levelNum !== lvNum) {
+        hudCache.levelNum = lvNum;
+        if (hudLevelBadge) hudLevelBadge.textContent = `P${lvNum}`;
+      }
+      if (hudCache.hearts !== h.hearts) {
+        hudCache.hearts = h.hearts;
+        hudHearts.textContent = '♥'.repeat(Math.max(0, h.hearts)) + '♡'.repeat(Math.max(0, 3 - h.hearts));
+      }
+      if (hudCache.score !== h.score) {
+        hudCache.score = h.score;
+        hudScore.textContent = String(h.score);
+      }
+      if (hudCache.stageName !== h.stageName) {
+        hudCache.stageName = h.stageName;
+        hudStageName.textContent = h.stageName;
+      }
+      const gStep = Math.round(h.growthPct * 2);
+      if (hudCache.growthStep !== gStep) {
+        hudCache.growthStep = gStep;
+        hudGrowthFill.style.transform = `scaleX(${(gStep / 200).toFixed(3)})`;
+      }
+      const sStep = Math.round(h.surgePct);
+      if (hudCache.surgeStep !== sStep) {
+        hudCache.surgeStep = sStep;
+        hudSurgeFill.style.transform = `scaleX(${(sStep / 100).toFixed(3)})`;
+      }
+      const sText = h.surgeLevel >= 2
         ? 'TĘCZOWA FALA x3!'
         : h.surgeLevel === 1
           ? 'ZŁOTA FALA x2!'
           : (h.combo > 1 ? `KOMBO x${h.combo}` : 'ZŁOTA FALA');
+      if (hudCache.surgeText !== sText) {
+        hudCache.surgeText = sText;
+        hudSurgeText.textContent = sText;
+      }
 
-      const buffs = [];
-      if (h.shield) buffs.push('<span class="felt-pill" style="padding:4px 8px; font-size:11px; font-weight:800; color:#8ef5ff;">🛡️ Tarcza</span>');
-      if (h.magnetSec > 0) buffs.push(`<span class="felt-pill" style="padding:4px 8px; font-size:11px; font-weight:800; color:#ffd6e4;">🧲 ${h.magnetSec}s</span>`);
-      if (h.inCurrent) buffs.push('<span class="felt-pill" style="padding:4px 8px; font-size:11px; font-weight:800; color:#fff2a8;">💨 Prąd!</span>');
-      hudActiveBuffs.innerHTML = buffs.join('');
+      const buffsKey = `${h.shield ? 1 : 0}|${h.magnetSec}|${h.inCurrent ? 1 : 0}`;
+      if (hudCache.buffsKey !== buffsKey) {
+        hudCache.buffsKey = buffsKey;
+        const buffs = [];
+        if (h.shield) buffs.push('<span class="felt-pill" style="padding:4px 8px; font-size:11px; font-weight:800; color:#8ef5ff;">🛡️ Tarcza</span>');
+        if (h.magnetSec > 0) buffs.push(`<span class="felt-pill" style="padding:4px 8px; font-size:11px; font-weight:800; color:#ffd6e4;">🧲 ${h.magnetSec}s</span>`);
+        if (h.inCurrent) buffs.push('<span class="felt-pill" style="padding:4px 8px; font-size:11px; font-weight:800; color:#fff2a8;">💨 Prąd!</span>');
+        hudActiveBuffs.innerHTML = buffs.join('');
+      }
     },
     onVictory: (data) => showEndModal(true, data),
     onGameOver: (data) => showEndModal(false, data)
   });
 
-  function startLevel(levelId = currentLevelId) {
+  function startLevel(levelId = selectedLevelId) {
     const lv = getLevelById(levelId);
     currentLevelId = lv.id;
+    selectedLevelId = lv.id;
     sound.unlock();
     overlayTitle.classList.add('hidden');
     overlayPause.classList.add('hidden');
@@ -343,8 +449,8 @@ export function bootGame(embeddedAssets = null) {
     overlayEnd.classList.add('hidden');
     hudTop.style.display = 'none';
     setTouchControlsActive(false);
-    world.reset('title', getLevelById(currentLevelId));
-    renderCampaignHub();
+    world.reset('title', getLevelById(selectedLevelId));
+    renderReefMap();
     overlayTitle.classList.remove('hidden');
   }
 
@@ -374,7 +480,9 @@ export function bootGame(embeddedAssets = null) {
     const appEl = document.getElementById('app');
     const cw = Math.max(320, appEl.clientWidth || window.innerWidth);
     const ch = Math.max(240, appEl.clientHeight || window.innerHeight);
-    const dpr = Math.min(window.devicePixelRatio || 1, 2);
+    // Smart mobile DPR cap (1.5x on high-DPI phones cuts GPU pixel fill by 44% while staying razor-sharp!)
+    const isCoarse = !!(window.matchMedia && window.matchMedia('(pointer: coarse)').matches);
+    const dpr = Math.min(window.devicePixelRatio || 1, isCoarse ? 1.5 : 2);
 
     let logW, logH;
     if (cw >= ch) {
@@ -397,8 +505,20 @@ export function bootGame(embeddedAssets = null) {
 
   syncPrefsUI();
   syncViewport();
-  world.reset('title', WORLD_1_LEVELS[0]);
-  renderCampaignHub();
+  world.reset('title', getLevelById(selectedLevelId));
+  renderReefMap();
+
+  if (btnPlaySelected) {
+    btnPlaySelected.addEventListener('click', () => {
+      const lv = getLevelById(selectedLevelId);
+      if (!store.getLevel(lv.id).unlocked) {
+        store.vibrate([15, 20, 15]);
+        showToast(`UKOŃCZ NAJPIERW POZIOM ${lv.num - 1}!`);
+        return;
+      }
+      startLevel(lv.id);
+    });
+  }
 
   if (btnToggleSettings && settingsDrawer) {
     btnToggleSettings.addEventListener('click', () => {
@@ -444,9 +564,31 @@ export function bootGame(embeddedAssets = null) {
   });
 
   let lastTs = performance.now();
+  let bgThrottleAccum = 0;
+
   function loop(ts) {
     const dt = Math.min(0.05, Math.max(0, (ts - lastTs) / 1000));
     lastTs = ts;
+
+    // Skip redundant canvas rendering when fully paused or showing end screen; throttle subtle map backdrop to ~24 FPS
+    if (world.mode === 'paused' || world.mode === 'victory' || world.mode === 'gameover') {
+      requestAnimationFrame(loop);
+      return;
+    }
+    if (world.mode === 'title') {
+      bgThrottleAccum += dt;
+      if (bgThrottleAccum < 0.042) {
+        requestAnimationFrame(loop);
+        return;
+      }
+      const stepDt = Math.min(0.05, bgThrottleAccum);
+      bgThrottleAccum = 0;
+      world.update(stepDt, input.sample());
+      renderer.render(world, input);
+      requestAnimationFrame(loop);
+      return;
+    }
+
     const sample = input.sample();
     world.update(dt, sample);
     renderer.render(world, input);

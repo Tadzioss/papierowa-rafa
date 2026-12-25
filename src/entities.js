@@ -348,10 +348,16 @@ export class ReefWorld {
         maxLife: 1.25
       });
     }
+    if (this.confetti.length > 56) {
+      this.confetti.splice(0, this.confetti.length - 56);
+    }
   }
 
   _popup(x, y, text, color = '#fff9e6', scale = 1) {
     this.popups.push({ x, y, text, color, scale, life: 0.95, maxLife: 0.95 });
+    if (this.popups.length > 14) {
+      this.popups.splice(0, this.popups.length - 14);
+    }
   }
 
   // ---------- Main Simulation Step ----------

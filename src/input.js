@@ -46,6 +46,7 @@ export class InputController {
     if (this.joyBase) {
       this.joyBase.classList.remove('engaged');
       this.joyBase.style.left = '';
+      this.joyBase.style.right = '';
       this.joyBase.style.top = '';
       this.joyBase.style.bottom = '';
     }
@@ -83,6 +84,7 @@ export class InputController {
         const cx = Math.max(appRect.left + baseHalf + 8, Math.min(appRect.right - baseHalf - 8, e.clientX));
         const cy = Math.max(appRect.top + baseHalf + 70, Math.min(appRect.bottom - baseHalf - 8, e.clientY));
         this.joyBase.style.left = `${cx - appRect.left - baseHalf}px`;
+        this.joyBase.style.right = 'auto';
         this.joyBase.style.top = `${cy - appRect.top - baseHalf}px`;
         this.joyBase.style.bottom = 'auto';
         this.joyOriginX = cx;

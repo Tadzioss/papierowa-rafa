@@ -35,10 +35,10 @@ html, body {
 }
 
 .felt-pill {
-  background: rgba(34, 88, 110, 0.88);
+  background: rgba(34, 88, 110, 0.90);
   border: 1.8px dashed rgba(255, 250, 236, 0.8);
   border-radius: 14px;
-  box-shadow: 0 4px 12px rgba(14, 42, 58, 0.3);
+  box-shadow: 0 4px 10px rgba(14, 42, 58, 0.28);
 }
 
 .felt-btn {
@@ -46,32 +46,43 @@ html, body {
   align-items: center;
   justify-content: center;
   gap: 8px;
-  padding: 12px 26px;
+  padding: 12px 24px;
   border-radius: 16px;
-  border: 2px dashed rgba(255, 252, 240, 0.9);
+  border: 2px dashed rgba(255, 252, 240, 0.92);
   background: linear-gradient(180deg, #ff9f43 0%, #ea7828 100%);
   color: #fffdf7;
-  font-weight: 800;
-  font-size: 16px;
+  font-weight: 900;
+  font-size: 15px;
   letter-spacing: 0.02em;
   cursor: pointer;
-  box-shadow: 0 5px 0 #b85314, 0 8px 18px rgba(18, 48, 64, 0.34);
+  box-shadow: 0 5px 0 #b85314, 0 8px 16px rgba(18, 48, 64, 0.30);
   transition: transform 0.1s ease, box-shadow 0.1s ease, filter 0.15s ease;
 }
 
-.felt-btn:hover { filter: brightness(1.06); }
-.felt-btn:active {
+.felt-btn:hover:not(:disabled) { filter: brightness(1.06); }
+.felt-btn:active:not(:disabled) {
   transform: translateY(3px);
-  box-shadow: 0 2px 0 #b85314, 0 4px 10px rgba(18, 48, 64, 0.28);
+  box-shadow: 0 2px 0 #b85314, 0 4px 8px rgba(18, 48, 64, 0.26);
+}
+
+.felt-btn:disabled {
+  background: linear-gradient(180deg, #98aeb8 0%, #7d96a1 100%);
+  box-shadow: 0 4px 0 #5b727d;
+  cursor: not-allowed;
+  opacity: 0.88;
 }
 
 .felt-btn.secondary {
   background: linear-gradient(180deg, #4fa8be 0%, #357f97 100%);
-  box-shadow: 0 5px 0 #23596d, 0 8px 18px rgba(18, 48, 64, 0.28);
+  box-shadow: 0 5px 0 #23596d, 0 8px 16px rgba(18, 48, 64, 0.26);
 }
 
-.felt-btn.secondary:active {
-  box-shadow: 0 2px 0 #23596d, 0 4px 10px rgba(18, 48, 64, 0.24);
+.felt-btn.secondary:active:not(:disabled) {
+  box-shadow: 0 2px 0 #23596d, 0 4px 8px rgba(18, 48, 64, 0.22);
+}
+
+.felt-btn.hidden {
+  display: none;
 }
 
 .icon-btn {
@@ -79,21 +90,21 @@ html, body {
   height: 36px;
   border-radius: 11px;
   border: 1.5px dashed rgba(255, 250, 236, 0.78);
-  background: rgba(34, 88, 110, 0.88);
+  background: rgba(34, 88, 110, 0.90);
   color: #fffdf7;
   font-size: 16px;
   display: inline-flex;
   align-items: center;
   justify-content: center;
   cursor: pointer;
-  box-shadow: 0 3px 8px rgba(12, 36, 48, 0.28);
+  box-shadow: 0 3px 8px rgba(12, 36, 48, 0.26);
   transition: transform 0.1s ease, background 0.15s ease;
 }
 
-.icon-btn:hover { background: rgba(46, 112, 138, 0.94); }
+.icon-btn:hover { background: rgba(46, 112, 138, 0.95); }
 .icon-btn:active { transform: scale(0.93); }
 
-/* Responsive Top HUD */
+/* Responsive Top HUD (GPU-composited transform bars -> zero layout thrash!) */
 #hudTop {
   position: absolute;
   top: max(10px, env(safe-area-inset-top));
@@ -115,6 +126,20 @@ html, body {
   align-items: center;
   gap: 6px;
   flex-wrap: wrap;
+}
+
+.hud-level-badge {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  padding: 2px 7px;
+  border-radius: 8px;
+  background: rgba(255, 159, 67, 0.94);
+  color: #fffdf7;
+  font-size: 11px;
+  font-weight: 900;
+  letter-spacing: 0.04em;
+  box-shadow: 0 2px 0 rgba(160, 74, 18, 0.55);
 }
 
 .growth-panel {
@@ -145,10 +170,13 @@ html, body {
 
 .growth-fill {
   height: 100%;
-  width: 0%;
+  width: 100%;
+  transform: scaleX(0);
+  transform-origin: left center;
+  will-change: transform;
   border-radius: 999px;
   background: linear-gradient(90deg, #ffe066 0%, #ff9f43 55%, #ff6b81 100%);
-  transition: width 0.18s ease-out;
+  transition: transform 0.14s ease-out;
 }
 
 .growth-marker {
@@ -169,10 +197,12 @@ html, body {
 
 .surge-fill {
   height: 100%;
-  width: 0%;
+  width: 100%;
+  transform: scaleX(0);
+  transform-origin: left center;
+  will-change: transform;
   border-radius: 999px;
   background: linear-gradient(90deg, #7ef9ff, #ffe066, #ff6fa5);
-  transition: width 0.08s linear;
 }
 
 /* Mobile Touch Virtual Joystick (Bottom-Left) + Dash Button (Bottom-Right) */
@@ -185,14 +215,13 @@ html, body {
   border-radius: 50%;
   border: 2.5px dashed rgba(255, 250, 236, 0.78);
   background: radial-gradient(circle at 50% 50%, rgba(34, 88, 110, 0.22) 0%, rgba(26, 72, 92, 0.44) 100%);
-  box-shadow: 0 6px 18px rgba(12, 38, 52, 0.28), inset 0 2px 6px rgba(255, 255, 255, 0.18);
+  box-shadow: 0 6px 16px rgba(12, 38, 52, 0.26), inset 0 2px 6px rgba(255, 255, 255, 0.18);
   display: none;
   align-items: center;
   justify-content: center;
   z-index: 12;
   touch-action: none;
-  transition: opacity 0.15s ease;
-  opacity: 0.82;
+  opacity: 0.84;
 }
 
 #touchJoyBase.engaged {
@@ -218,7 +247,7 @@ html, body {
   border-radius: 50%;
   border: 2.5px dashed rgba(255, 252, 240, 0.92);
   background: radial-gradient(circle at 35% 30%, #ffb968 0%, #ef822f 100%);
-  box-shadow: 0 4px 0 #b85314, 0 8px 16px rgba(14, 42, 58, 0.38);
+  box-shadow: 0 4px 0 #b85314, 0 8px 14px rgba(14, 42, 58, 0.36);
   pointer-events: none;
   will-change: transform;
   display: flex;
@@ -248,7 +277,7 @@ html, body {
   font-weight: 900;
   font-size: 13px;
   letter-spacing: 0.04em;
-  box-shadow: 0 6px 0 #b45112, 0 10px 20px rgba(15, 42, 58, 0.4);
+  box-shadow: 0 6px 0 #b45112, 0 10px 18px rgba(15, 42, 58, 0.38);
   display: none;
   align-items: center;
   justify-content: center;
@@ -286,124 +315,108 @@ body.left-handed #touchDashBtn {
   left: max(20px, env(safe-area-inset-left));
 }
 
-.hud-level-badge {
-  display: inline-flex;
-  align-items: center;
-  justify-content: center;
-  padding: 2px 7px;
-  border-radius: 8px;
-  background: rgba(255, 159, 67, 0.92);
-  color: #fffdf7;
-  font-size: 11px;
-  font-weight: 900;
-  letter-spacing: 0.04em;
-  box-shadow: 0 2px 0 rgba(160, 74, 18, 0.55);
-}
-
-/* Full-Viewport Scroll-Safe Overlays */
+/* Full-Viewport Scroll-Safe Overlays (Zero backdrop-filter -> Zero Android GPU stall!) */
 .overlay {
   position: absolute;
   inset: 0;
   display: flex;
   align-items: center;
   justify-content: center;
-  padding: max(12px, env(safe-area-inset-top)) 12px max(12px, env(safe-area-inset-bottom));
-  background: rgba(20, 62, 80, 0.58);
-  backdrop-filter: blur(4px);
+  padding: max(10px, env(safe-area-inset-top)) 10px max(10px, env(safe-area-inset-bottom));
+  background: rgba(16, 52, 68, 0.72);
   overflow-y: auto;
   -webkit-overflow-scrolling: touch;
   z-index: 20;
-  transition: opacity 0.22s ease;
 }
 
 .overlay.hidden {
-  opacity: 0;
+  display: none;
   pointer-events: none;
 }
 
 .modal-box {
   width: 100%;
-  max-width: 520px;
+  max-width: 500px;
   max-height: 100%;
   overflow-y: auto;
   margin: auto;
-  background: linear-gradient(180deg, #fff6e5 0%, #f6e7cb 100%);
+  background: linear-gradient(180deg, #fff6e5 0%, #f5e5c6 100%);
   color: #2f424e;
   border: 3px dashed #e68a45;
   border-radius: 24px;
-  padding: 18px 20px;
-  box-shadow: 0 18px 42px rgba(14, 42, 58, 0.45), inset 0 2px 0 #ffffff;
+  padding: 16px 18px;
+  box-shadow: 0 18px 38px rgba(10, 34, 48, 0.48), inset 0 2px 0 #ffffff;
   text-align: center;
 }
 
 .modal-box.campaign-box {
-  max-width: 760px;
-  padding: 16px 18px;
+  max-width: 680px;
+  padding: 12px 14px;
 }
 
 .hub-header {
   display: flex;
   align-items: center;
   justify-content: space-between;
-  gap: 12px;
+  gap: 8px;
   text-align: left;
-  margin-bottom: 10px;
+  margin-bottom: 8px;
   flex-wrap: wrap;
 }
 
 .hub-brand {
   display: flex;
   align-items: center;
-  gap: 12px;
+  gap: 10px;
 }
 
 .title-icon {
-  width: 60px;
-  height: 60px;
-  border-radius: 16px;
-  border: 2.5px dashed #e68a45;
-  box-shadow: 0 5px 12px rgba(0, 0, 0, 0.18);
+  width: 48px;
+  height: 48px;
+  border-radius: 14px;
+  border: 2.2px dashed #e68a45;
+  box-shadow: 0 4px 10px rgba(0, 0, 0, 0.16);
   flex-shrink: 0;
 }
 
 .modal-title {
   margin: 0;
-  font-size: clamp(21px, 4.6vw, 30px);
+  font-size: clamp(20px, 4.4vw, 28px);
   font-weight: 900;
   color: #d96226;
   text-shadow: 0 2px 0 rgba(255, 255, 255, 0.8);
-  line-height: 1.1;
+  line-height: 1.08;
 }
 
 .modal-sub {
   margin: 3px 0 8px;
-  font-size: 13px;
+  font-size: 12.5px;
   font-weight: 700;
   color: #4f6c7a;
 }
 
 .hub-brand .modal-sub {
   margin: 2px 0 0;
-  font-size: 12px;
+  font-size: 11.5px;
 }
 
 .wallet-row {
   display: flex;
   align-items: center;
-  gap: 7px;
+  gap: 6px;
   flex-wrap: wrap;
 }
 
 .wallet-pill {
   display: inline-flex;
   align-items: center;
-  gap: 5px;
-  padding: 6px 11px;
-  border-radius: 12px;
-  background: rgba(255, 255, 255, 0.82);
+  gap: 4px;
+  padding: 5px 10px;
+  border-radius: 11px;
+  background: rgba(255, 255, 255, 0.86);
   border: 1.8px dashed #7bb9c4;
   color: #2f5566;
-  font-size: 13px;
+  font-size: 12.5px;
   font-weight: 900;
   font-variant-numeric: tabular-nums;
 }
@@ -420,7 +433,6 @@ body.left-handed #touchDashBtn {
   border-color: rgba(255, 252, 240, 0.9);
   color: #fffdf7;
   box-shadow: 0 3px 0 #245c70;
-  transition: transform 0.1s ease, filter 0.12s ease;
 }
 
 .wallet-pill.settings-btn:active {
@@ -430,11 +442,11 @@ body.left-handed #touchDashBtn {
 
 /* Collapsible Mobile UX Settings Drawer */
 .settings-drawer {
-  background: rgba(255, 255, 255, 0.72);
+  background: rgba(255, 255, 255, 0.78);
   border: 2px dashed #7fb9c5;
-  border-radius: 16px;
-  padding: 10px 12px;
-  margin-bottom: 12px;
+  border-radius: 14px;
+  padding: 8px 10px;
+  margin-bottom: 8px;
   text-align: center;
 }
 
@@ -453,16 +465,15 @@ body.left-handed #touchDashBtn {
   display: inline-flex;
   align-items: center;
   justify-content: center;
-  gap: 6px;
-  padding: 7px 12px;
-  border-radius: 12px;
+  gap: 5px;
+  padding: 6px 11px;
+  border-radius: 11px;
   border: 1.8px dashed #82bac4;
   background: #ffffff;
   color: #365666;
   font-size: 12px;
   font-weight: 800;
   cursor: pointer;
-  transition: background 0.14s ease, color 0.14s ease, transform 0.1s ease;
 }
 
 .pref-toggle.active {
@@ -477,116 +488,329 @@ body.left-handed #touchDashBtn {
 }
 
 .settings-hint {
-  margin: 7px 0 0;
+  margin: 6px 0 0;
   font-size: 11px;
   font-weight: 700;
   color: #5a7785;
 }
 
-/* World 1 Campaign Map ("Kartonowa Książeczka") */
-.campaign-map {
-  display: grid;
-  grid-template-columns: repeat(3, 1fr);
-  gap: 10px;
-  margin: 8px 0 12px;
-  text-align: left;
+/* =========================================================
+   LIVING 2.5D ILLUSTRATED PAPERCRAFT REEF MAP DIORAMA
+   ========================================================= */
+.reef-map-stage {
   position: relative;
+  width: min(100%, calc(48vh * 1.3333));
+  width: min(100%, calc(48dvh * 1.3333));
+  aspect-ratio: 4 / 3;
+  margin: 0 auto 10px;
+  border-radius: 18px;
+  overflow: hidden;
+  border: 3px dashed #c88649;
+  background: #3d8ea1;
+  box-shadow: 0 10px 24px rgba(18, 52, 68, 0.30), inset 0 0 18px rgba(18, 42, 54, 0.35);
 }
 
-.level-card {
-  position: relative;
+.reef-map-img {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  object-fit: fill;
+  display: block;
+  pointer-events: none;
+}
+
+.reef-map-svg {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  pointer-events: none;
+  z-index: 2;
+}
+
+.map-trail-shadow {
+  fill: none;
+  stroke: rgba(18, 46, 62, 0.36);
+  stroke-width: 2.3;
+  stroke-linecap: round;
+  stroke-dasharray: 2.6 2.8;
+}
+
+.map-trail-thread {
+  fill: none;
+  stroke: rgba(255, 248, 224, 0.56);
+  stroke-width: 1.5;
+  stroke-linecap: round;
+  stroke-dasharray: 2.6 2.8;
+}
+
+.map-trail-thread.unlocked {
+  stroke: #ffe066;
+  stroke-width: 1.9;
+  animation: mapStitchMarch 2.2s linear infinite;
+}
+
+@keyframes mapStitchMarch {
+  to { stroke-dashoffset: -10.8; }
+}
+
+/* Gentle animated map water sparkles & bubbles (GPU transform only) */
+.map-bubbles {
+  position: absolute;
+  inset: 0;
+  pointer-events: none;
+  z-index: 3;
+  overflow: hidden;
+}
+
+.map-bubble {
+  position: absolute;
+  bottom: -14px;
+  border-radius: 50%;
+  background: rgba(255, 255, 255, 0.42);
+  border: 1px solid rgba(255, 255, 255, 0.8);
+  animation: mapBubbleRise var(--dur, 7s) linear infinite;
+  animation-delay: var(--del, 0s);
+}
+
+@keyframes mapBubbleRise {
+  0% { transform: translateY(0) translateX(0); opacity: 0; }
+  15% { opacity: 0.78; }
+  85% { opacity: 0.6; }
+  100% { transform: translateY(-280px) translateX(10px); opacity: 0; }
+}
+
+/* Hand-stitched mini paper compass rose */
+.map-compass {
+  position: absolute;
+  top: 8px;
+  right: 8px;
+  width: 40px;
+  height: 40px;
+  border-radius: 50%;
+  background: rgba(255, 248, 228, 0.90);
+  border: 2px dashed #c88649;
+  box-shadow: 0 3px 8px rgba(14, 42, 58, 0.30);
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  pointer-events: none;
+  z-index: 4;
+}
+
+.map-compass svg {
+  width: 28px;
+  height: 28px;
+  animation: compassWobble 5s ease-in-out infinite;
+}
+
+@keyframes compassWobble {
+  0%, 100% { transform: rotate(-6deg); }
+  50% { transform: rotate(8deg); }
+}
+
+/* Interactive Diorama Landmark Nodes */
+#mapNodesLayer {
+  position: absolute;
+  inset: 0;
+  z-index: 5;
+}
+
+.map-node {
+  position: absolute;
+  transform: translate(-50%, -50%);
+  background: transparent;
+  border: none;
+  padding: 0;
+  cursor: pointer;
   display: flex;
   flex-direction: column;
-  justify-content: space-between;
-  gap: 8px;
-  padding: 12px;
-  border-radius: 18px;
-  border: 2.2px dashed #e2914b;
-  background: linear-gradient(180deg, #fffdf8 0%, #fbf0da 100%);
-  box-shadow: 0 5px 0 rgba(190, 128, 72, 0.35), 0 8px 16px rgba(18, 52, 68, 0.12);
-  color: #2f424e;
-  cursor: pointer;
-  transition: transform 0.12s ease, box-shadow 0.12s ease, border-color 0.14s ease;
+  align-items: center;
+  gap: 2px;
+  transition: transform 0.16s ease;
 }
 
-.level-card:hover:not(.locked) {
-  transform: translateY(-2px);
-  border-color: #d96226;
-  box-shadow: 0 7px 0 rgba(190, 128, 72, 0.42), 0 12px 20px rgba(18, 52, 68, 0.18);
+.map-node:active {
+  transform: translate(-50%, -50%) scale(0.94);
 }
 
-.level-card:active:not(.locked) {
-  transform: translateY(2px);
-  box-shadow: 0 2px 0 rgba(190, 128, 72, 0.35);
+.map-node-stars {
+  padding: 1px 6px;
+  border-radius: 999px;
+  background: rgba(28, 72, 92, 0.88);
+  border: 1.4px dashed rgba(255, 250, 232, 0.85);
+  color: #ffe066;
+  font-size: 11px;
+  letter-spacing: 1px;
+  line-height: 1.25;
+  box-shadow: 0 3px 6px rgba(12, 36, 48, 0.35);
+  white-space: nowrap;
 }
 
-.level-card.completed {
-  border-color: #54a87d;
-  background: linear-gradient(180deg, #fcfffb 0%, #eef8ee 100%);
+.map-node.locked .map-node-stars {
+  background: rgba(74, 96, 108, 0.92);
+  color: #e6f0f4;
 }
 
-.level-card.locked {
-  opacity: 0.72;
-  border-color: #9ab3bd;
-  background: linear-gradient(180deg, #f3f6f7 0%, #e4ecee 100%);
-  box-shadow: 0 3px 0 rgba(95, 124, 136, 0.25);
-  cursor: not-allowed;
+.map-node-medallion {
+  position: relative;
+  width: clamp(50px, 12.5vw, 66px);
+  height: clamp(50px, 12.5vw, 66px);
+  border-radius: 50%;
+  background: radial-gradient(circle at 35% 30%, #fffdf6 0%, #f7e4bc 100%);
+  border: 2.8px dashed #e28636;
+  box-shadow: 0 5px 0 #b86724, 0 9px 16px rgba(14, 42, 58, 0.42);
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  transition: transform 0.18s ease, box-shadow 0.18s ease, border-color 0.18s ease;
 }
 
-.level-card-top {
+.map-node.completed .map-node-medallion {
+  border-color: #46a374;
+  background: radial-gradient(circle at 35% 30%, #fcfffc 0%, #def5e5 100%);
+  box-shadow: 0 5px 0 #2e7853, 0 9px 16px rgba(14, 42, 58, 0.40);
+}
+
+.map-node.locked .map-node-medallion {
+  border-color: #8fa6b0;
+  background: radial-gradient(circle at 35% 30%, #eef2f4 0%, #cfdbe0 100%);
+  box-shadow: 0 4px 0 #6c828c, 0 7px 12px rgba(14, 42, 58, 0.32);
+}
+
+.map-node.selected .map-node-medallion {
+  transform: scale(1.1);
+  border-color: #ff6b35;
+  box-shadow: 0 0 0 4px rgba(255, 224, 102, 0.85), 0 6px 0 #b85314, 0 12px 22px rgba(14, 42, 58, 0.48);
+}
+
+.map-node-sprite {
+  width: 78%;
+  height: 78%;
+  object-fit: contain;
+  filter: drop-shadow(0 3px 3px rgba(18, 48, 64, 0.32));
+  animation: nodeBob 2.6s ease-in-out infinite;
+  pointer-events: none;
+}
+
+.map-node.locked .map-node-sprite {
+  filter: grayscale(0.85) opacity(0.58);
+  animation: none;
+}
+
+@keyframes nodeBob {
+  0%, 100% { transform: translateY(0) rotate(-3deg); }
+  50% { transform: translateY(-3px) rotate(3deg); }
+}
+
+.map-node-label {
+  padding: 2px 8px;
+  border-radius: 9px;
+  background: linear-gradient(180deg, #fffaf0 0%, #f2dfb9 100%);
+  border: 1.6px dashed #c87b36;
+  color: #3a2d21;
+  font-size: clamp(10px, 2.5vw, 11.5px);
+  font-weight: 900;
+  white-space: nowrap;
+  box-shadow: 0 3px 7px rgba(12, 36, 48, 0.36);
+}
+
+.map-node.selected .map-node-label {
+  background: linear-gradient(180deg, #ff9f43 0%, #ea7828 100%);
+  border-color: #fffdf7;
+  color: #fffdf7;
+}
+
+.map-node.locked .map-node-label {
+  background: rgba(232, 239, 242, 0.92);
+  border-color: #8ba2ac;
+  color: #556b75;
+}
+
+/* Swimming Felt Hero Fish Marker on the Reef Map! */
+#mapHeroPin {
+  position: absolute;
+  width: clamp(46px, 11.5vw, 60px);
+  height: auto;
+  pointer-events: none;
+  z-index: 6;
+  transform: translate(-50%, -50%);
+  transition: left 0.48s cubic-bezier(0.34, 1.35, 0.64, 1), top 0.48s cubic-bezier(0.34, 1.35, 0.64, 1);
+  filter: drop-shadow(0 6px 5px rgba(12, 38, 52, 0.42));
+}
+
+#mapHeroPin img {
+  width: 100%;
+  height: auto;
+  display: block;
+  animation: heroMapSwim 1.8s ease-in-out infinite;
+}
+
+#mapHeroPin.face-left img {
+  animation: heroMapSwimLeft 1.8s ease-in-out infinite;
+}
+
+@keyframes heroMapSwim {
+  0%, 100% { transform: translateY(0) rotate(-5deg) scaleX(1); }
+  50% { transform: translateY(-6px) rotate(4deg) scaleX(1); }
+}
+
+@keyframes heroMapSwimLeft {
+  0%, 100% { transform: translateY(0) rotate(5deg) scaleX(-1); }
+  50% { transform: translateY(-6px) rotate(-4deg) scaleX(-1); }
+}
+
+/* Selected Landmark Stitched Expedition Dock */
+.map-dock {
   display: flex;
   align-items: center;
   justify-content: space-between;
-  gap: 6px;
+  gap: 10px;
+  padding: 10px 12px;
+  border-radius: 16px;
+  background: linear-gradient(180deg, #fffdf8 0%, #f9ebd0 100%);
+  border: 2.2px dashed #df8c43;
+  box-shadow: 0 4px 0 rgba(186, 122, 64, 0.30);
+  text-align: left;
+  margin-bottom: 8px;
 }
 
-.level-num-pill {
-  display: inline-block;
-  padding: 3px 8px;
-  border-radius: 999px;
-  background: #ff9f43;
-  color: #fffdf7;
-  font-size: 10px;
-  font-weight: 900;
-  letter-spacing: 0.05em;
-  text-transform: uppercase;
+.map-dock-info {
+  flex: 1 1 auto;
+  min-width: 0;
 }
 
-.level-card.completed .level-num-pill {
-  background: #48a577;
+.map-dock-top {
+  display: flex;
+  align-items: center;
+  gap: 7px;
+  flex-wrap: wrap;
 }
 
-.level-card.locked .level-num-pill {
-  background: #849eaa;
-}
-
-.level-stars {
-  font-size: 15px;
-  letter-spacing: 2px;
-  line-height: 1;
-}
-
-.level-name {
+.map-dock-title {
   margin: 0;
   font-size: 15px;
   font-weight: 900;
   color: #c8561e;
 }
 
-.level-card.completed .level-name {
-  color: #2c7854;
+.map-dock-best {
+  font-size: 11px;
+  font-weight: 800;
+  padding: 2px 7px;
+  border-radius: 8px;
+  background: rgba(255, 224, 102, 0.35);
+  border: 1px dashed #d6982a;
+  color: #8c560d;
 }
 
-.level-card.locked .level-name {
-  color: #576f7a;
-}
-
-.level-desc {
-  margin: 0;
+.map-dock-desc {
+  margin: 3px 0 5px;
   font-size: 11.5px;
-  line-height: 1.35;
+  line-height: 1.32;
   font-weight: 700;
-  color: #4f6b78;
+  color: #4a6673;
 }
 
 .level-chips {
@@ -605,52 +829,15 @@ body.left-handed #touchDashBtn {
   color: #2f6575;
 }
 
-.level-card.locked .level-chip {
-  background: rgba(130, 155, 165, 0.15);
-  border-color: rgba(120, 145, 155, 0.35);
-  color: #607884;
-}
-
-.level-card-footer {
-  display: flex;
-  align-items: center;
-  justify-content: space-between;
-  gap: 6px;
-  margin-top: 2px;
-  padding-top: 7px;
-  border-top: 1.5px dashed rgba(180, 145, 102, 0.35);
-}
-
-.level-best {
-  font-size: 11px;
-  font-weight: 800;
-  color: #8c6434;
-}
-
-.level-play-tag {
-  display: inline-flex;
-  align-items: center;
-  gap: 4px;
-  padding: 5px 10px;
-  border-radius: 10px;
-  background: linear-gradient(180deg, #ff9f43 0%, #ea7828 100%);
-  color: #fffdf7;
-  font-size: 11.5px;
-  font-weight: 900;
-  box-shadow: 0 2px 0 #b85314;
-}
-
-.level-card.locked .level-play-tag {
-  background: #8aa3ae;
-  box-shadow: none;
+.map-dock-cta {
+  flex-shrink: 0;
 }
 
 .hub-controls-hint {
-  font-size: 11.5px;
+  font-size: 11px;
   color: #526f7d;
   margin: 0;
   font-weight: 700;
-  line-height: 1.35;
 }
 
 .pause-prefs {
@@ -666,7 +853,7 @@ body.left-handed #touchDashBtn {
 }
 
 .stat-tile {
-  background: rgba(255, 255, 255, 0.78);
+  background: rgba(255, 255, 255, 0.80);
   border: 1.5px dashed #d8ab72;
   border-radius: 12px;
   padding: 8px 10px;
@@ -697,10 +884,6 @@ body.left-handed #touchDashBtn {
   gap: 10px;
 }
 
-.felt-btn.hidden {
-  display: none;
-}
-
 #bannerToast {
   position: absolute;
   top: 92px;
@@ -719,7 +902,7 @@ body.left-handed #touchDashBtn {
   font-weight: 900;
   font-size: clamp(13px, 3.4vw, 19px);
   letter-spacing: 0.03em;
-  box-shadow: 0 8px 22px rgba(18, 48, 64, 0.35);
+  box-shadow: 0 8px 20px rgba(18, 48, 64, 0.34);
   transition: opacity 0.2s ease, transform 0.2s ease;
 }
 
@@ -776,7 +959,7 @@ body.left-handed #touchDashBtn {
 }
 
 .version-row {
-  margin-top: 8px;
+  margin-top: 6px;
   display: flex;
   align-items: center;
   justify-content: center;
@@ -787,7 +970,7 @@ body.left-handed #touchDashBtn {
 }
 
 .version-check-btn {
-  background: rgba(255, 255, 255, 0.65);
+  background: rgba(255, 255, 255, 0.68);
   border: 1px dashed #8bbac4;
   border-radius: 8px;
   color: #365f70;
@@ -801,31 +984,27 @@ body.left-handed #touchDashBtn {
   transform: scale(0.95);
 }
 
-@media (max-width: 680px) {
+@media (max-width: 620px) {
   .modal-box,
   .modal-box.campaign-box {
-    padding: 13px 12px;
+    padding: 11px 10px;
     border-radius: 20px;
   }
   .hub-header {
-    justify-content: center;
-    text-align: center;
-    gap: 8px;
-  }
-  .hub-brand {
-    justify-content: center;
-    text-align: left;
-  }
-  .title-icon { width: 52px; height: 52px; }
-  .wallet-row { justify-content: center; }
-  .campaign-map {
-    grid-template-columns: 1fr;
-    gap: 8px;
-  }
-  .level-card {
-    padding: 10px 12px;
+    justify-content: space-between;
     gap: 6px;
   }
+  .title-icon { width: 42px; height: 42px; border-radius: 12px; }
+  .wallet-pill { padding: 4px 8px; font-size: 11.5px; }
+  .map-dock {
+    flex-direction: column;
+    align-items: stretch;
+    gap: 8px;
+    padding: 9px 10px;
+  }
+  .map-dock-cta .felt-btn { width: 100%; padding: 11px 16px; }
+  .map-compass { width: 32px; height: 32px; top: 6px; right: 6px; }
+  .map-compass svg { width: 22px; height: 22px; }
   .growth-panel { order: 3; flex: 1 0 100%; max-width: 100%; padding: 5px 10px 6px; }
   .icon-btn { width: 32px; height: 32px; font-size: 14px; }
   #bannerToast { top: 112px; }

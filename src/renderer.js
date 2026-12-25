@@ -2,7 +2,6 @@
 
 import {
   buildShadowSilhouette,
-  createCardstockPattern,
   drawArticulatedFish,
   drawArticulatedJellyfish,
   drawAnimatedPufferfish,
@@ -25,11 +24,10 @@ import {
 export class PapercraftRenderer {
   constructor(canvas, assetsMap) {
     this.canvas = canvas;
-    this.ctx = canvas.getContext('2d');
+    this.ctx = canvas.getContext('2d', { alpha: false });
     this.img = {};
     this.sil = {};
     this.stopMotion = false;
-    this.cardPattern = createCardstockPattern(this.ctx);
     this._loadAssets(assetsMap);
   }
 
@@ -37,7 +35,7 @@ export class PapercraftRenderer {
     for (const [key, src] of Object.entries(assetsMap)) {
       const im = new Image();
       im.onload = () => {
-        if (key !== 'paper_bg' && key !== 'paper_icon') {
+        if (key !== 'paper_bg' && key !== 'paper_icon' && key !== 'paper_map_world1') {
           this.sil[key] = buildShadowSilhouette(im);
         }
       };
@@ -130,6 +128,7 @@ export class PapercraftRenderer {
         waveAmp: f.kind === 'hammerhead' ? 0.105 : f.kind === 'shark' ? 0.065 : 0.09,
         waveFreq: f.kind === 'hammerhead' ? 5.2 : f.kind === 'shark' ? 3.8 : 5.0,
         chomp: f.chomp, depth: f.depth, shadowPx,
+        strips: 8,
         fleeing: f.fleeing, t
       });
     }
@@ -159,7 +158,7 @@ export class PapercraftRenderer {
           waveAmp: f.kind === 'origami' ? 0.115 : 0.085,
           waveFreq: f.kind === 'origami' ? 5.6 : 4.4,
           chomp: f.chomp, depth: f.depth, shadowPx,
-          strips: f.kind === 'origami' ? 10 : 14,
+          strips: f.kind === 'origami' ? 5 : 7,
           fleeing: f.fleeing, t
         });
       }
@@ -197,7 +196,7 @@ export class PapercraftRenderer {
       flipAngle: h.flipAngle, rot: h.rot, squash: h.squash,
       swimPhase: h.swimPhase, waveAmp: isDefeated ? 0.04 : 0.09, waveFreq: 4.8,
       chomp: h.chomp, depth: 1.15, shadowPx,
-      alpha: invulnAlpha, strips: 14,
+      alpha: invulnAlpha, strips: 8,
       surgeGlow: h.surgeLevel,
       shield: h.shield,
       magnet: h.magnetTimer > 0,
@@ -216,16 +215,29 @@ export class PapercraftRenderer {
     // 13. Top Drifting Scalloped Paper Waves
     drawTopScallopedWaves(ctx, W, t, parX);
 
-    // 14. Rising Glass Bubbles
-    for (const b of world.bubbles) {
-      ctx.save();
+    // 14. Rising Glass Bubbles (Batched into 2 single paths -> 0 per-bubble save/restore!)
+    if (world.bubbles.length > 0) {
       ctx.fillStyle = 'rgba(255, 255, 255, 0.34)';
       ctx.strokeStyle = 'rgba(255, 255, 255, 0.78)';
       ctx.lineWidth = 1.3;
-      ctx.beginPath(); ctx.arc(b.x, b.y, b.r, 0, Math.PI * 2); ctx.fill(); ctx.stroke();
+      ctx.beginPath();
+      for (const b of world.bubbles) {
+        ctx.moveTo(b.x + b.r, b.y);
+        ctx.arc(b.x, b.y, b.r, 0, Math.PI * 2);
+      }
+      ctx.fill();
+      ctx.stroke();
+
       ctx.fillStyle = '#ffffff';
-      ctx.beginPath(); ctx.arc(b.x - b.r * 0.3, b.y - b.r * 0.3, b.r * 0.28, 0, Math.PI * 2); ctx.fill();
-      ctx.restore();
+      ctx.beginPath();
+      for (const b of world.bubbles) {
+        const sr = b.r * 0.28;
+        const sx = b.x - b.r * 0.3;
+        const sy = b.y - b.r * 0.3;
+        ctx.moveTo(sx + sr, sy);
+        ctx.arc(sx, sy, sr, 0, Math.PI * 2);
+      }
+      ctx.fill();
     }
 
     // 15. Tumbling 3D Paper-Punch Confetti
@@ -259,43 +271,31 @@ export class PapercraftRenderer {
     }
 
     // 18. Floating Score Popups
-    for (const p of world.popups) {
-      const a = Math.max(0, p.life / p.maxLife);
-      ctx.save();
-      ctx.globalAlpha = a;
-      ctx.font = `900 ${Math.round(16 * p.scale)}px system-ui, sans-serif`;
+    if (world.popups.length > 0) {
       ctx.textAlign = 'center';
       ctx.lineWidth = 4;
       ctx.strokeStyle = 'rgba(24, 52, 68, 0.52)';
-      ctx.strokeText(p.text, p.x, p.y);
-      ctx.fillStyle = p.color;
-      ctx.fillText(p.text, p.x, p.y);
-      ctx.restore();
+      for (const p of world.popups) {
+        const a = Math.max(0, p.life / p.maxLife);
+        ctx.globalAlpha = a;
+        ctx.font = `900 ${Math.round(16 * p.scale)}px system-ui, sans-serif`;
+        ctx.strokeText(p.text, p.x, p.y);
+        ctx.fillStyle = p.color;
+        ctx.fillText(p.text, p.x, p.y);
+      }
+      ctx.globalAlpha = 1;
     }
 
     // 19. Soft dusk vignette during defeat sequence
     if (world.mode === 'dying') {
       const p = Math.min(1, (1.55 - world.dyingTimer) / 0.5);
-      const vg = ctx.createRadialGradient(h.x, h.y, W * 0.14, h.x, h.y, Math.max(W, H) * 0.75);
-      vg.addColorStop(0, 'rgba(0, 0, 0, 0)');
-      vg.addColorStop(1, `rgba(26, 28, 46, ${0.42 * p})`);
-      ctx.fillStyle = vg;
+      ctx.fillStyle = `rgba(22, 26, 44, ${0.28 * p})`;
       ctx.fillRect(0, 0, W, H);
     }
 
     // 20. Desktop Pointer Cursor
     if (world.mode === 'playing' && input.mode === 'pointer' && !input.isTouch && input.pointerActive) {
       drawCraftCursor(ctx, input.cursorX, input.cursorY, h.dashCd <= 0, world.time);
-    }
-
-    // 21. Subtle unifying cardstock fiber grain
-    if (this.cardPattern) {
-      ctx.save();
-      ctx.globalCompositeOperation = 'multiply';
-      ctx.globalAlpha = 0.10;
-      ctx.fillStyle = this.cardPattern;
-      ctx.fillRect(0, 0, W, H);
-      ctx.restore();
     }
 
     ctx.restore();
