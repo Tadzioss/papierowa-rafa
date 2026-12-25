@@ -5,6 +5,7 @@ import { SoundStudio } from './audio.js';
 import { InputController } from './input.js';
 import { ReefWorld } from './entities.js';
 import { PapercraftRenderer } from './renderer.js';
+import { setupPwaUpdates, APP_VERSION } from './pwa-update.js';
 
 const BEST_SCORE_KEY = 'papierowa_rafa_l1_best_v1';
 
@@ -47,10 +48,6 @@ function saveBestScore(score) {
 export function bootGame(embeddedAssets = null) {
   const assets = embeddedAssets || DEFAULT_ASSETS;
 
-  if (!embeddedAssets && 'serviceWorker' in navigator && /^https?:$/.test(location.protocol)) {
-    navigator.serviceWorker.register('./sw.js').catch(() => {});
-  }
-
   const canvas = document.getElementById('gameCanvas');
   const hudTop = document.getElementById('hudTop');
   const hudHearts = document.getElementById('hudHearts');
@@ -92,6 +89,23 @@ export function bootGame(embeddedAssets = null) {
     bannerToast.classList.add('show');
     clearTimeout(toastTimer);
     toastTimer = setTimeout(() => bannerToast.classList.remove('show'), 2200);
+  }
+
+  // Automatic PWA update lifecycle (skipped in embedded single-file preview)
+  const versionBadge = document.getElementById('appVersionBadge');
+  const checkUpdateBtn = document.getElementById('btnCheckUpdate');
+  if (!embeddedAssets) {
+    setupPwaUpdates({
+      bannerEl: document.getElementById('updateBanner'),
+      applyBtn: document.getElementById('btnApplyUpdate'),
+      dismissBtn: document.getElementById('btnDismissUpdate'),
+      checkBtn: checkUpdateBtn,
+      versionEl: versionBadge,
+      onToast: showToast
+    });
+  } else {
+    if (versionBadge) versionBadge.textContent = `v${APP_VERSION}`;
+    if (checkUpdateBtn) checkUpdateBtn.style.display = 'none';
   }
 
   function showEndModal(isVictory, data) {

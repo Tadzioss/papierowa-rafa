@@ -104,7 +104,19 @@
         <div class="btn-row">
           <button id="btnPlay" class="felt-btn" type="button">▶ Zagraj — Poziom 1</button>
         </div>
+
+        <div class="version-row">
+          <span id="appVersionBadge">v1.1.0</span>
+          <button id="btnCheckUpdate" class="version-check-btn" type="button">↻ Sprawdź aktualizacje</button>
+        </div>
       </div>
+    </div>
+
+    <!-- PWA Update Ready Banner -->
+    <div id="updateBanner" class="hidden" role="status" aria-live="polite">
+      <span>✨ Nowa wersja gry gotowa!</span>
+      <button id="btnApplyUpdate" class="update-apply-btn" type="button">Aktualizuj</button>
+      <button id="btnDismissUpdate" class="update-dismiss-btn" type="button" aria-label="Zamknij">×</button>
     </div>
 
     <!-- PAUSE OVERLAY -->
