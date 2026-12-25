@@ -18,7 +18,8 @@ assert body_match, "Could not extract <body> from index.html"
 body_inner = body_match.group(1).strip()
 
 modules_order = [
-    "src/levels/level1.js",
+    "src/levels/world1.js",
+    "src/storage.js",
     "src/pwa-update.js",
     "src/audio.js",
     "src/input.js",
@@ -48,7 +49,7 @@ tpl = """<!DOCTYPE html>
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover" />
-  <title>Papierowa Rafa — Poziom 1 (2.5D PWA)</title>
+  <title>Papierowa Rafa — Świat 1 (2.5D PWA)</title>
   <style>
 __INLINE_CSS__
   </style>

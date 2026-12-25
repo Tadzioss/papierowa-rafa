@@ -6,7 +6,7 @@
   <meta name="theme-color" content="#4daec0" />
   <meta name="apple-mobile-web-app-capable" content="yes" />
   <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent" />
-  <title>Papierowa Rafa — Filcowa Uczta (Poziom 1)</title>
+  <title>Papierowa Rafa — Filcowa Uczta</title>
   <link rel="manifest" href="./manifest.webmanifest" />
   <link rel="icon" type="image/png" href="./icons/icon-192.png" />
   <link rel="apple-touch-icon" href="./icons/icon-192.png" />
@@ -19,7 +19,8 @@
     <!-- Stitched Felt Top HUD -->
     <div id="hudTop" style="display:none;">
       <div class="hud-group">
-        <div class="felt-pill" style="padding:5px 10px; display:flex; align-items:center; gap:8px;">
+        <div class="felt-pill" style="padding:5px 10px; display:flex; align-items:center; gap:7px;">
+          <span id="hudLevelBadge" class="hud-level-badge">P1</span>
           <span id="hudHearts" style="font-size:16px; letter-spacing:2px; color:#ff6b81;">♥♥♥</span>
           <span style="opacity:0.45;">|</span>
           <span style="font-size:13px; font-weight:800;">
@@ -71,42 +72,40 @@
       <span style="font-size:10px; opacity:0.88;">DASH</span>
     </button>
 
-    <!-- TITLE OVERLAY -->
+    <!-- WORLD 1 CAMPAIGN HUB ("Kartonowa Książeczka") -->
     <div id="overlayTitle" class="overlay">
-      <div class="modal-box">
-        <img id="titleIcon" class="title-icon" src="./assets/paper_icon.webp" alt="Papierowa Rafa" />
-        <h1 class="modal-title">Papierowa Rafa</h1>
-        <p class="modal-sub">Poziom 1: Słoneczna Rafa z Filcu i Origami</p>
-
-        <div class="stage-guide">
-          <div class="guide-tile">
-            <div style="color:#d96226; font-weight:900;">1. Malutka</div>
-            <div>Zjadasz ławice <strong>Origami</strong>. Unikaj większych!</div>
+      <div class="modal-box campaign-box">
+        <div class="hub-header">
+          <div class="hub-brand">
+            <img id="titleIcon" class="title-icon" src="./assets/paper_icon.webp" alt="Papierowa Rafa" />
+            <div>
+              <h1 class="modal-title">Papierowa Rafa</h1>
+              <p class="modal-sub">Świat 1: Słoneczna Rafa z Filcu i Origami</p>
+            </div>
           </div>
-          <div class="guide-tile">
-            <div style="color:#7b52ab; font-weight:900;">2. Średnia</div>
-            <div>Chrupiesz <strong>Skalary</strong> i spokojne <strong>Rozdymki</strong>!</div>
-          </div>
-          <div class="guide-tile">
-            <div style="color:#c0392b; font-weight:900;">3. Królowa</div>
-            <div>Zjadasz nawet <strong>Barakudy</strong>! Uważaj na Rekina i Meduzy!</div>
+          <div class="wallet-row">
+            <span class="wallet-pill" title="Zdobyte gwiazdki">⭐ <strong id="walletStars">0/9</strong></span>
+            <span class="wallet-pill gold" title="Zebrane Złote Guziki">🟡 <strong id="walletButtons">0</strong></span>
+            <button id="btnToggleSettings" class="wallet-pill settings-btn" type="button" aria-expanded="false">⚙️ Opcje</button>
           </div>
         </div>
 
-        <p style="font-size:12px; color:#526f7d; margin:0 0 10px; font-weight:700; line-height:1.4;">
-          Telefon: <strong>Joystick</strong> po lewej + <strong>ZRYW</strong> po prawej • PC: myszka / klawiatura / pad
+        <div id="settingsDrawer" class="settings-drawer hidden">
+          <div class="prefs-row">
+            <button id="btnPrefHaptics" class="pref-toggle active" type="button">📳 Wibracje: WŁ</button>
+            <button id="btnPrefLeftHanded" class="pref-toggle" type="button">✋ Układ leworęczny: WYŁ</button>
+          </div>
+          <p class="settings-hint">Układ leworęczny przenosi Joystick na prawą stronę, a przycisk ZRYW na lewą.</p>
+        </div>
+
+        <div id="campaignMap" class="campaign-map" role="list" aria-label="Mapa Świata 1"></div>
+
+        <p class="hub-controls-hint">
+          Telefon: <strong>Joystick</strong> + <strong>ZRYW</strong> • PC: myszka / klawiatura / pad
         </p>
 
-        <div style="font-size:12px; font-weight:800; color:#b36522; margin-bottom:12px;">
-          Rekord Poziomu 1: <span id="titleBestScore">0</span> pkt
-        </div>
-
-        <div class="btn-row">
-          <button id="btnPlay" class="felt-btn" type="button">▶ Zagraj — Poziom 1</button>
-        </div>
-
         <div class="version-row">
-          <span id="appVersionBadge">v1.1.0</span>
+          <span id="appVersionBadge">v1.2.0</span>
           <button id="btnCheckUpdate" class="version-check-btn" type="button">↻ Sprawdź aktualizacje</button>
         </div>
       </div>
@@ -121,12 +120,17 @@
 
     <!-- PAUSE OVERLAY -->
     <div id="overlayPause" class="overlay hidden">
-      <div class="modal-box" style="max-width:380px;">
+      <div class="modal-box" style="max-width:410px;">
         <h2 class="modal-title">Pauza</h2>
-        <p class="modal-sub">Rybki chwilę odpoczywają na kartonowej rafie.</p>
+        <p id="pauseLevelSub" class="modal-sub">Rybki chwilę odpoczywają na kartonowej rafie.</p>
+        <div class="prefs-row pause-prefs">
+          <button id="btnPauseHaptics" class="pref-toggle active" type="button">📳 Wibracje: WŁ</button>
+          <button id="btnPauseLeftHanded" class="pref-toggle" type="button">✋ Leworęczny: WYŁ</button>
+        </div>
         <div class="btn-row">
           <button id="btnResume" class="felt-btn" type="button">▶ Wznów grę</button>
           <button id="btnPauseRestart" class="felt-btn secondary" type="button">↻ Od nowa</button>
+          <button id="btnPauseMap" class="felt-btn secondary" type="button">🗺️ Mapa Rafy</button>
         </div>
       </div>
     </div>
@@ -134,22 +138,24 @@
     <!-- VICTORY / GAME OVER OVERLAY -->
     <div id="overlayEnd" class="overlay hidden">
       <div class="modal-box">
-        <h2 id="endTitle" class="modal-title">Poziom 1 Ukończony!</h2>
+        <h2 id="endTitle" class="modal-title">Poziom Ukończony!</h2>
         <div id="endStars" class="stars-row">⭐⭐⭐</div>
         <p id="endSubtitle" class="modal-sub">Królowa Papierowej Rafy!</p>
 
         <div class="stats-grid">
           <div class="stat-tile"><span>Wynik końcowy</span><strong id="statScore" style="color:#d96226;">0</strong></div>
           <div class="stat-tile"><span>Najlepszy wynik</span><strong id="statBest" style="color:#2b7a91;">0</strong></div>
+          <div class="stat-tile highlight"><span>🟡 Złote Guziki</span><strong id="statButtons" style="color:#b0680d;">+0</strong></div>
+          <div class="stat-tile"><span>Perły &amp; Max Kombo</span><strong id="statPearls">0 / x0</strong></div>
           <div class="stat-tile"><span>Zjedzone Origami</span><strong id="statOrigami">0</strong></div>
           <div class="stat-tile"><span>Skalary / Rozdymki</span><strong id="statMedium">0</strong></div>
-          <div class="stat-tile"><span>Zjedzone Barakudy</span><strong id="statLarge">0</strong></div>
-          <div class="stat-tile"><span>Perły &amp; Max Kombo</span><strong id="statPearls">0 / x0</strong></div>
+          <div class="stat-tile"><span>Barakudy / Kraby</span><strong id="statLarge">0</strong></div>
         </div>
 
         <div class="btn-row">
+          <button id="btnNextLevel" class="felt-btn hidden" type="button">▶ Następny poziom</button>
           <button id="btnPlayAgain" class="felt-btn" type="button">↻ Zagraj ponownie</button>
-          <button id="btnBackMenu" class="felt-btn secondary" type="button">🏠 Ekran tytułowy</button>
+          <button id="btnBackMenu" class="felt-btn secondary" type="button">🗺️ Mapa Rafy</button>
         </div>
       </div>
     </div>

@@ -1,18 +1,20 @@
-// Full Level 1 Reef Simulation: Growth Stages, Złota Fala, Predators, Defeat & Victory Animations
+// Multi-Level World 1 Reef Simulation: Levels 1–3, Ribbon Currents, Crabs, Hammerhead, Treasure Chest & Haptics
 
-import { LEVEL_1, LOGICAL_W, LOGICAL_H } from './levels/level1.js';
+import { LOGICAL_W, LOGICAL_H, SHARED_RULES, SPECIES, WORLD_1_LEVELS, calcLevelStars } from './levels/world1.js';
 
 const CONFETTI_COLS = ['#ff8fa3', '#ffe066', '#80ed99', '#72efdd', '#cdb4db', '#ff9f43', '#ffffff'];
 
 export class ReefWorld {
-  constructor(sound, callbacks) {
+  constructor(sound, saveStore, callbacks) {
     this.sound = sound;
+    this.store = saveStore;
     this.cb = callbacks; // { onToast, onHud, onVictory, onGameOver }
     this.W = LOGICAL_W;
     this.H = LOGICAL_H;
+    this.level = WORLD_1_LEVELS[0];
     this.mode = 'title'; // 'title' | 'playing' | 'paused' | 'dying' | 'celebrating' | 'victory' | 'gameover'
     this.time = 0;
-    this.reset('title');
+    this.reset('title', WORLD_1_LEVELS[0]);
   }
 
   resize(w, h) {
@@ -23,18 +25,30 @@ export class ReefWorld {
       this.hero.y = Math.max(82, Math.min(this.H - 68, this.hero.y));
     }
     if (this.clam) {
-      this.clam.x = this.W * 0.62;
+      this.clam.x = this.W * (this.level.hasChest ? 0.72 : 0.62);
       this.clam.y = this.H - 64;
+    }
+    if (this.chest) {
+      this.chest.x = this.W * 0.28;
+      this.chest.y = this.H - 58;
+    }
+    if (this.crabs) {
+      for (const c of this.crabs) {
+        c.groundY = this.H - 76;
+        c.x = Math.max(70, Math.min(this.W - 70, c.x));
+        if (c.y > c.groundY) c.y = c.groundY;
+      }
     }
   }
 
-  reset(nextMode = 'playing') {
+  reset(nextMode = 'playing', levelCfg = null) {
+    if (levelCfg) this.level = levelCfg;
     this.mode = nextMode;
-    const s0 = LEVEL_1.stages[0];
+    const s0 = SHARED_RULES.stages[0];
 
     this.hero = {
       x: this.W * 0.46,
-      y: this.H * 0.50,
+      y: this.H * 0.48,
       vx: 0,
       vy: 0,
       facing: 1,
@@ -58,21 +72,26 @@ export class ReefWorld {
       startle: 0,
       shield: false,
       magnetTimer: 0,
-      hearts: LEVEL_1.maxHearts,
+      inCurrent: false,
+      hearts: SHARED_RULES.maxHearts,
       heartsLost: 0,
       mass: 0,
       score: 0,
       combo: 0,
       maxCombo: 0,
       comboTimer: 0,
-      surgeLevel: 0, // 0 = normal, 1 = ZŁOTA FALA x2, 2 = TĘCZOWA FALA x3
+      surgeLevel: 0, // 0, 1 (ZŁOTA FALA x2), 2 (TĘCZOWA FALA x3)
       surgeTimer: 0,
       surgeProgress: 0,
+      buttonsEarned: 0,
       stats: { origami: 0, medium: 0, large: 0, pearls: 0 }
     };
 
     this.fish = [];
+    this.crabs = [];
     this.jellies = [];
+    this.currents = [];
+    this.goldButtons = [];
     this.warnings = [];
     this.bonuses = [];
     this.confetti = [];
@@ -87,10 +106,10 @@ export class ReefWorld {
     }));
 
     this.clam = {
-      x: this.W * 0.62,
+      x: this.W * (this.level.hasChest ? 0.72 : 0.62),
       y: this.H - 64,
       width: 118,
-      state: 'closed', // 'closed' | 'open' | 'warning'
+      state: 'closed',
       timer: 3.5,
       isGold: false,
       pearlTaken: false,
@@ -98,12 +117,26 @@ export class ReefWorld {
       springVel: 0
     };
 
-    this.sharkTimer = 11.0;
+    this.chest = this.level.hasChest
+      ? {
+          x: this.W * 0.28,
+          y: this.H - 58,
+          width: 126,
+          state: 'closed', // 'closed' | 'rattling' | 'open'
+          timer: 4.5,
+          spring: 1,
+          springVel: 0
+        }
+      : null;
+
+    const tm = this.level.timers;
+    this.sharkTimer = tm.sharkInterval ? Math.min(11, tm.sharkInterval[0] * 0.6) : 9999;
+    this.hammerTimer = tm.hammerheadInterval ? Math.min(9, tm.hammerheadInterval[0] * 0.55) : 9999;
+    this.currentTimer = tm.currentInterval ? 4.5 : 9999;
     this.bonusTimer = 6.5;
     this.spawnCheckTimer = 0.25;
     this.screenShake = 0;
 
-    // Cinematic defeat / victory transition state
     this.hitStop = 0;
     this.dyingTimer = 0;
     this.defeatCause = '';
@@ -113,6 +146,7 @@ export class ReefWorld {
     for (let i = 0; i < 3; i++) this._spawnFish('angelfish', true);
     this._spawnFish('puffer', true);
     this._spawnJellyfish(true);
+    if (this.level.population.crabs[0] > 0) this._spawnCrab(true);
 
     this._emitHud();
   }
@@ -132,6 +166,7 @@ export class ReefWorld {
     h.vx = dirX * (h.maxSpeed * 1.95);
     h.vy = dirY * (h.maxSpeed * 1.75);
     this.sound.playDash();
+    this.store?.vibrate(20);
     this._spawnConfetti(h.x - h.facing * h.width * 0.38, h.y, 10);
     for (let i = 0; i < 5; i++) {
       this.bubbles.push({
@@ -145,12 +180,12 @@ export class ReefWorld {
   }
 
   // ---------- Spawners ----------
-  _spawnOrigamiSchool(randomX = false) {
-    const cfg = LEVEL_1.species.origami;
+  _spawnOrigamiSchool(randomX = false, originX = null, originY = null, forcedCount = null) {
+    const cfg = SPECIES.origami;
     const fromLeft = Math.random() < 0.5;
-    const baseY = 105 + Math.random() * (this.H - 250);
-    const baseX = randomX ? (120 + Math.random() * (this.W - 240)) : (fromLeft ? -60 : this.W + 60);
-    const count = 4 + Math.floor(Math.random() * 3);
+    const baseY = originY != null ? originY : (105 + Math.random() * (this.H - 250));
+    const baseX = originX != null ? originX : (randomX ? (120 + Math.random() * (this.W - 240)) : (fromLeft ? -60 : this.W + 60));
+    const count = forcedCount || (4 + Math.floor(Math.random() * 3));
     const key = cfg.keys[Math.floor(Math.random() * cfg.keys.length)];
     const baseSp = cfg.speed[0] + Math.random() * (cfg.speed[1] - cfg.speed[0]);
 
@@ -179,7 +214,7 @@ export class ReefWorld {
   }
 
   _spawnFish(kind, randomX = false, forcedSide = null, forcedY = null) {
-    const cfg = LEVEL_1.species[kind];
+    const cfg = SPECIES[kind];
     const fromLeft = forcedSide ? forcedSide === 'left' : Math.random() < 0.5;
     const sp = cfg.speed[0] + Math.random() * (cfg.speed[1] - cfg.speed[0]);
     const y = forcedY != null ? forcedY : (105 + Math.random() * (this.H - 245));
@@ -206,7 +241,7 @@ export class ReefWorld {
       swimPhase: Math.random() * 6.28,
       chomp: 0,
       fleeing: false,
-      depth: kind === 'shark' ? 0.72 : kind === 'barracuda' ? 0.86 : 0.92
+      depth: (kind === 'shark' || kind === 'hammerhead') ? 0.74 : kind === 'barracuda' ? 0.86 : 0.92
     };
 
     if (kind === 'puffer') {
@@ -220,6 +255,46 @@ export class ReefWorld {
     this.fish.push(ent);
   }
 
+  _spawnCrab(randomX = false) {
+    const cfg = SPECIES.crab;
+    const fromLeft = Math.random() < 0.5;
+    const sp = cfg.speed[0] + Math.random() * (cfg.speed[1] - cfg.speed[0]);
+    const groundY = this.H - 76;
+    this.crabs.push({
+      kind: 'crab',
+      tier: cfg.tier,
+      key: cfg.key,
+      x: randomX ? (160 + Math.random() * (this.W - 320)) : (fromLeft ? -60 : this.W + 60),
+      y: groundY,
+      groundY,
+      vx: (fromLeft ? 1 : -1) * sp,
+      vy: 0,
+      width: cfg.width,
+      hitboxR: cfg.hitboxR,
+      mass: cfg.mass,
+      score: cfg.score,
+      phase: Math.random() * 6.28,
+      hopTimer: 2.4 + Math.random() * 2.5,
+      crouch: 0,
+      hopping: false,
+      squash: 1,
+      squashVel: 0
+    });
+  }
+
+  _spawnRibbonCurrent() {
+    const dir = Math.random() < 0.5 ? 1 : -1;
+    const y = 165 + Math.random() * Math.max(120, this.H - 360);
+    this.currents.push({
+      y,
+      height: 122,
+      dir,
+      state: 'warning', // 'warning' | 'active' | 'fading'
+      timer: 1.5,
+      alpha: 0
+    });
+  }
+
   _queuePredatorWithWarning(kind) {
     const side = Math.random() < 0.5 ? 'left' : 'right';
     const y = 125 + Math.random() * (this.H - 290);
@@ -229,7 +304,7 @@ export class ReefWorld {
   }
 
   _spawnJellyfish(randomY = false) {
-    const cfg = LEVEL_1.species.jellyfish;
+    const cfg = SPECIES.jellyfish;
     this.jellies.push({
       x: 130 + Math.random() * (this.W - 260),
       y: randomY ? (150 + Math.random() * (this.H - 280)) : (this.H + 80),
@@ -285,14 +360,12 @@ export class ReefWorld {
     this.time += dt;
     this.screenShake = Math.max(0, this.screenShake - dt * 18);
 
-    // Impact starburst decay runs even during hit-stop!
     for (let i = this.impactBursts.length - 1; i >= 0; i--) {
       const ib = this.impactBursts[i];
       ib.life -= dt;
       if (ib.life <= 0) this.impactBursts.splice(i, 1);
     }
 
-    // Brief dramatic freeze-frame right on lethal impact so player sees exactly what hit them!
     if (this.hitStop > 0) {
       this.hitStop = Math.max(0, this.hitStop - dt);
       return;
@@ -300,16 +373,14 @@ export class ReefWorld {
 
     const h = this.hero;
 
-    // Cinematic Defeat Tumble Sequence (~1.55s slow-mo ocean + belly-up dizzy drift!)
+    // Cinematic Defeat Tumble Sequence (~1.55s)
     if (this.mode === 'dying') {
       this.dyingTimer -= dt;
       const slowDt = dt * 0.45;
-      // Felt fish tumbles playfully belly-up and floats gently upward with bubbles & orbiting stars!
       h.vx *= Math.pow(0.25, dt);
       h.vy += (-135 - h.vy) * Math.min(1, 3.2 * dt);
       h.x = Math.max(48, Math.min(this.W - 48, h.x + (h.vx + Math.sin(this.time * 5.5) * 42) * dt));
       h.y = Math.max(58, h.y + h.vy * dt);
-      // Roll smoothly upside-down onto its back!
       const targetUpsideDown = h.facing >= 0 ? Math.PI : -Math.PI;
       h.rot += (targetUpsideDown - h.rot) * Math.min(1, 5.2 * dt);
       h.swimPhase += dt * 3.2;
@@ -326,8 +397,8 @@ export class ReefWorld {
         });
       }
 
-      // Ocean keeps moving gently in slow-motion so you clearly see the shark / barracuda / clam!
       this._updateFish(slowDt);
+      this._updateCrabs(slowDt);
       this._updateJellies(slowDt);
       this._updateClam(slowDt);
       this._updateParticles(dt);
@@ -335,8 +406,10 @@ export class ReefWorld {
       if (this.dyingTimer <= 0) {
         this.mode = 'gameover';
         this.cb.onGameOver({
+          levelId: this.level.id,
           score: h.score,
           maxCombo: h.maxCombo,
+          buttonsEarned: h.buttonsEarned,
           stats: { ...h.stats },
           causeText: this.defeatCause
         });
@@ -344,7 +417,7 @@ export class ReefWorld {
       return;
     }
 
-    // Cinematic Victory Dance (~1.25s joyful spin-bounce & confetti shower!)
+    // Cinematic Victory Celebration (~1.25s)
     if (this.mode === 'celebrating') {
       this.celebrateTimer -= dt;
       const slowDt = dt * 0.55;
@@ -361,8 +434,18 @@ export class ReefWorld {
 
       if (this.celebrateTimer <= 0) {
         this.mode = 'victory';
-        const stars = LEVEL_1.stars(h.score, h.heartsLost, h.stats.pearls);
-        this.cb.onVictory({ score: h.score, stars, maxCombo: h.maxCombo, stats: { ...h.stats } });
+        const stars = calcLevelStars(this.level, h.score, h.heartsLost, h.stats.pearls);
+        const completionButtons = 5 + stars * 2;
+        h.buttonsEarned += completionButtons;
+        this.cb.onVictory({
+          levelId: this.level.id,
+          nextLevelId: this.level.nextId,
+          score: h.score,
+          stars,
+          maxCombo: h.maxCombo,
+          buttonsEarned: h.buttonsEarned,
+          stats: { ...h.stats }
+        });
       }
       return;
     }
@@ -370,7 +453,24 @@ export class ReefWorld {
     this.sound.setPlaying(this.mode === 'playing', h.surgeLevel);
     this.sound.updateMusic(dt);
 
-    // 1. Hero movement & animation
+    // 1. Hero movement & Ribbon Current boost
+    let currentPushX = 0;
+    let nowInCurrent = false;
+    for (const cur of this.currents) {
+      if (cur.state === 'active' && Math.abs(h.y - cur.y) < cur.height * 0.56) {
+        currentPushX += cur.dir * 275;
+        nowInCurrent = true;
+      }
+    }
+    if (nowInCurrent && !h.inCurrent && this.mode === 'playing') {
+      this.sound.playCurrentSwoosh();
+      this.store?.vibrate(14);
+    }
+    h.inCurrent = nowInCurrent;
+    if (nowInCurrent && Math.random() < 0.35) {
+      this._spawnConfetti(h.x, h.y, 1);
+    }
+
     if (this.mode === 'title') {
       const tx = this.W * 0.5 + Math.cos(this.time * 0.65) * 300;
       const ty = this.H * 0.48 + Math.sin(this.time * 1.05) * 120;
@@ -390,7 +490,7 @@ export class ReefWorld {
           h.vx *= Math.pow(0.28, dt);
           h.vy *= Math.pow(0.28, dt);
         } else {
-          const dvx = inputSample.axisX * maxSp;
+          const dvx = inputSample.axisX * maxSp + currentPushX;
           const dvy = inputSample.axisY * maxSp;
           const acc = h.dashTimer > 0 ? 14 : (stickMag > 0.05 ? 12.5 : 5.8);
           h.vx += (dvx - h.vx) * Math.min(1, acc * dt);
@@ -403,19 +503,21 @@ export class ReefWorld {
         if (dist > 4) {
           const spd = Math.min(maxSp, dist * 6.2);
           const acc = h.dashTimer > 0 ? 15 : 10.5;
-          h.vx += ((dx / dist) * spd - h.vx) * Math.min(1, acc * dt);
+          h.vx += ((dx / dist) * spd + currentPushX * 0.7 - h.vx) * Math.min(1, acc * dt);
           h.vy += ((dy / dist) * spd - h.vy) * Math.min(1, acc * dt);
         } else {
-          h.vx *= 0.88;
+          h.vx += (currentPushX * 0.65 - h.vx) * Math.min(1, 7 * dt);
           h.vy *= 0.88;
         }
+      } else {
+        h.vx += (currentPushX - h.vx) * Math.min(1, 5.8 * dt);
+        h.vy *= Math.pow(0.25, dt);
       }
     }
 
     h.x = Math.max(54, Math.min(this.W - 54, h.x + h.vx * dt));
     h.y = Math.max(66, Math.min(this.H - 64, h.y + h.vy * dt));
 
-    // Smooth 3D card-flip turnaround
     if (Math.abs(h.vx) > 16) h.facing = h.vx >= 0 ? 1 : -1;
     const targetFlip = h.facing === 1 ? 0 : Math.PI;
     h.flipAngle += (targetFlip - h.flipAngle) * Math.min(1, 14 * dt);
@@ -427,7 +529,7 @@ export class ReefWorld {
     h.squashVel += ((1 - h.squash) * 145 - h.squashVel * 11.5) * dt;
     h.squash += h.squashVel * dt;
 
-    const spNorm = Math.min(1.4, Math.hypot(h.vx, h.vy) / 300);
+    const spNorm = Math.min(1.5, Math.hypot(h.vx, h.vy) / 300);
     h.swimPhase += dt * (6.5 + spNorm * 10.5 + h.surgeLevel * 3.5);
     h.chomp = Math.max(0, h.chomp - dt * 4.5);
     h.dashTimer = Math.max(0, h.dashTimer - dt);
@@ -443,7 +545,6 @@ export class ReefWorld {
     }
     h.blink = Math.max(0, h.blink - dt);
 
-    // Combo & Złota Fala / Tęczowa Fala timers
     if (h.comboTimer > 0) {
       h.comboTimer -= dt;
       if (h.comboTimer <= 0) {
@@ -453,10 +554,8 @@ export class ReefWorld {
     }
     if (h.surgeLevel > 0) {
       h.surgeTimer -= dt;
-      h.surgeProgress = Math.max(0, h.surgeTimer / LEVEL_1.surgeDuration);
-      if (Math.random() < 0.38) {
-        this._spawnConfetti(h.x - h.facing * h.width * 0.32, h.y, 1);
-      }
+      h.surgeProgress = Math.max(0, h.surgeTimer / SHARED_RULES.surgeDuration);
+      if (Math.random() < 0.38) this._spawnConfetti(h.x - h.facing * h.width * 0.32, h.y, 1);
       if (h.surgeTimer <= 0) {
         h.surgeLevel = 0;
         h.surgeProgress = 0;
@@ -476,13 +575,186 @@ export class ReefWorld {
       }
     }
 
+    this._updateCurrents(dt);
     this._updateFish(dt);
+    this._updateCrabs(dt);
     this._updateJellies(dt);
     this._updateClam(dt);
+    this._updateChestAndButtons(dt);
     this._updateBonuses(dt);
     this._updateParticles(dt);
 
     this._emitHud();
+  }
+
+  _updateCurrents(dt) {
+    for (let i = this.currents.length - 1; i >= 0; i--) {
+      const c = this.currents[i];
+      c.timer -= dt;
+      if (c.state === 'warning') {
+        c.alpha = Math.min(1, c.alpha + dt * 2.5);
+        if (c.timer <= 0) {
+          c.state = 'active';
+          c.timer = 6.2;
+          if (this.mode === 'playing') this.sound.playCurrentSwoosh();
+        }
+      } else if (c.state === 'active') {
+        c.alpha = 1;
+        if (c.timer <= 0) {
+          c.state = 'fading';
+          c.timer = 1.0;
+        }
+      } else {
+        c.alpha = Math.max(0, c.timer);
+        if (c.timer <= 0) this.currents.splice(i, 1);
+      }
+    }
+  }
+
+  _updateCrabs(dt) {
+    const h = this.hero;
+    const isPlaying = this.mode === 'playing';
+    for (let i = this.crabs.length - 1; i >= 0; i--) {
+      const c = this.crabs[i];
+      c.phase += dt * 4.5;
+      c.squashVel += ((1 - c.squash) * 145 - c.squashVel * 11) * dt;
+      c.squash += c.squashVel * dt;
+
+      if (!c.hopping) {
+        c.x += c.vx * dt;
+        if (c.x < 72) { c.x = 72; c.vx = Math.abs(c.vx); }
+        if (c.x > this.W - 72) { c.x = this.W - 72; c.vx = -Math.abs(c.vx); }
+
+        c.hopTimer -= dt;
+        if (c.hopTimer <= 0.35 && c.hopTimer > 0) {
+          // Anticipation crouch right before playful hop!
+          c.squash = 1.18;
+        } else if (c.hopTimer <= 0) {
+          c.hopping = true;
+          c.vy = -345 - Math.random() * 80;
+          c.squash = 0.80;
+          if (isPlaying) this.sound.playCrabSnap();
+        }
+      } else {
+        c.x += c.vx * 1.15 * dt;
+        c.vy += 680 * dt;
+        c.y += c.vy * dt;
+        if (c.y >= c.groundY) {
+          c.y = c.groundY;
+          c.vy = 0;
+          c.hopping = false;
+          c.squash = 1.24;
+          c.hopTimer = 2.6 + Math.random() * 2.8;
+        }
+      }
+
+      if (!isPlaying) continue;
+      const dist = Math.hypot(c.x - h.x, c.y - h.y);
+      if (dist < h.hitboxR + c.hitboxR * 0.85) {
+        if (h.stage >= c.tier) {
+          // Stage 3 Queen eats the Crab-Clothespin!
+          this.crabs.splice(i, 1);
+          h.combo++;
+          if (h.combo > h.maxCombo) h.maxCombo = h.combo;
+          h.comboTimer = SHARED_RULES.comboWindow;
+          h.chomp = 1.0;
+          h.squash = 1.3;
+          const mult = h.surgeLevel >= 2 ? 3 : h.surgeLevel === 1 ? 2 : 1;
+          const pts = c.score * mult;
+          h.score += pts;
+          h.mass += c.mass;
+          h.buttonsEarned += 2;
+          h.stats.large++;
+          this.sound.playChomp(h.combo, true);
+          this.store?.vibrate(18);
+          this._spawnConfetti(c.x, c.y, 20);
+          this._popup(c.x, c.y - 18, `KRAB +${pts}!`, '#ffe066', 1.25);
+          this._checkGrowthAndVictory();
+        } else {
+          this.sound.playCrabSnap();
+          this._hurtHero(c.x, c.y, 'KŁAP! KRAB!', 'Uszczypnął Cię Krab-Spinacz!');
+        }
+      }
+    }
+  }
+
+  _updateChestAndButtons(dt) {
+    const h = this.hero;
+    if (this.chest) {
+      const ch = this.chest;
+      ch.springVel += ((1 - ch.spring) * 140 - ch.springVel * 11) * dt;
+      ch.spring += ch.springVel * dt;
+      ch.timer -= dt;
+
+      if (ch.state === 'closed' && ch.timer <= 0) {
+        ch.state = 'rattling';
+        ch.timer = 1.4;
+      } else if (ch.state === 'rattling' && ch.timer <= 0) {
+        ch.state = 'open';
+        ch.timer = 5.5;
+        ch.spring = 1.28;
+        if (this.mode === 'playing') {
+          this.sound.playChestOpen();
+          this.cb.onToast('SKRZYNIA SKARBÓW! ŁAP ZŁOTE GUZIKI!');
+        }
+        // Launch fountain of 6 shiny spinning Golden Craft Buttons!
+        for (let k = 0; k < 6; k++) {
+          const spread = (k - 2.5) * 48 + (Math.random() - 0.5) * 20;
+          this.goldButtons.push({
+            x: ch.x + (Math.random() - 0.5) * 26,
+            y: ch.y - 54,
+            vx: spread,
+            vy: -245 - Math.random() * 120,
+            r: 15,
+            phase: Math.random() * 6.28,
+            life: 8.5
+          });
+        }
+        // Plus a joyful surprise school of 3 origami!
+        this._spawnOrigamiSchool(false, ch.x, ch.y - 90, 3);
+      } else if (ch.state === 'open' && ch.timer <= 0) {
+        ch.state = 'closed';
+        ch.timer = 9.5;
+        ch.spring = 0.84;
+      }
+    }
+
+    // Update floating Golden Craft Buttons
+    for (let i = this.goldButtons.length - 1; i >= 0; i--) {
+      const b = this.goldButtons[i];
+      b.life -= dt;
+      b.vx *= Math.pow(0.45, dt);
+      b.vy += (28 - b.vy) * Math.min(1, 2.2 * dt); // gentle buoyant drift!
+      b.x = Math.max(40, Math.min(this.W - 40, b.x + (b.vx + Math.sin(this.time * 2.5 + b.phase) * 18) * dt));
+      b.y = Math.max(85, Math.min(this.H - 72, b.y + b.vy * dt));
+
+      // Magnet pulls Golden Buttons too!
+      const dx = b.x - h.x;
+      const dy = b.y - h.y;
+      const dist = Math.hypot(dx, dy);
+      if (this.mode === 'playing' && h.magnetTimer > 0 && dist < 320 && dist > 6) {
+        b.x -= (dx / dist) * 380 * dt;
+        b.y -= (dy / dist) * 380 * dt;
+      }
+
+      if (this.mode === 'playing' && dist < h.hitboxR + b.r + 8) {
+        this.goldButtons.splice(i, 1);
+        const mult = h.surgeLevel >= 2 ? 3 : h.surgeLevel === 1 ? 2 : 1;
+        const pts = 50 * mult;
+        h.score += pts;
+        h.mass += 1.25;
+        h.buttonsEarned += 1;
+        h.squash = 1.18;
+        this.sound.playButtonPickup();
+        this.store?.vibrate(10);
+        this._spawnConfetti(b.x, b.y, 10);
+        this._popup(b.x, b.y - 12, `GUZIK +${pts}`, '#ffe066', 1.1);
+        this._checkGrowthAndVictory();
+        continue;
+      }
+
+      if (b.life <= 0) this.goldButtons.splice(i, 1);
+    }
   }
 
   _updateParticles(dt) {
@@ -492,15 +764,10 @@ export class ReefWorld {
       b.y -= b.vy * dt;
       b.x += Math.sin(b.w) * 10 * dt;
       if (b.y < -18) {
-        if (this.bubbles.length > 26) {
-          this.bubbles.splice(i, 1);
-        } else {
-          b.y = this.H + 15;
-          b.x = Math.random() * this.W;
-        }
+        if (this.bubbles.length > 26) this.bubbles.splice(i, 1);
+        else { b.y = this.H + 15; b.x = Math.random() * this.W; }
       }
     }
-
     for (let i = this.confetti.length - 1; i >= 0; i--) {
       const c = this.confetti[i];
       c.life -= dt;
@@ -512,7 +779,6 @@ export class ReefWorld {
       c.flip += c.flipSpd * dt;
       if (c.life <= 0) this.confetti.splice(i, 1);
     }
-
     for (let i = this.popups.length - 1; i >= 0; i--) {
       const p = this.popups[i];
       p.life -= dt;
@@ -523,40 +789,55 @@ export class ReefWorld {
 
   _updateSpawners(dt) {
     const stIdx = this.hero.stage - 1;
+    const pop = this.level.population;
+    const tm = this.level.timers;
+
     this.spawnCheckTimer -= dt;
     if (this.spawnCheckTimer <= 0) {
       this.spawnCheckTimer = 0.85;
       const countKind = (k) => this.fish.filter((f) => f.kind === k).length + this.warnings.filter((w) => w.kind === k).length;
 
-      if (countKind('origami') < LEVEL_1.population.origamiSchools - 3) {
-        this._spawnOrigamiSchool(false);
-      }
-      if (countKind('angelfish') < LEVEL_1.population.angelfish[stIdx]) {
-        this._spawnFish('angelfish', false);
-      }
-      if (countKind('puffer') < LEVEL_1.population.pufferfish[stIdx]) {
-        this._spawnFish('puffer', false);
-      }
-      if (this.mode === 'playing' && countKind('barracuda') < LEVEL_1.population.barracuda[stIdx]) {
+      if (countKind('origami') < pop.origamiSchools - 3) this._spawnOrigamiSchool(false);
+      if (countKind('angelfish') < pop.angelfish[stIdx]) this._spawnFish('angelfish', false);
+      if (countKind('puffer') < pop.pufferfish[stIdx]) this._spawnFish('puffer', false);
+      if (this.mode === 'playing' && countKind('barracuda') < pop.barracuda[stIdx]) {
         this._queuePredatorWithWarning('barracuda');
       }
-      if (this.jellies.length < LEVEL_1.population.jellyfish[stIdx]) {
-        this._spawnJellyfish(false);
-      }
+      if (this.jellies.length < pop.jellyfish[stIdx]) this._spawnJellyfish(false);
+      if (this.crabs.length < (pop.crabs?.[stIdx] || 0)) this._spawnCrab(false);
     }
 
     if (this.mode === 'playing') {
-      this.sharkTimer -= dt;
-      if (this.sharkTimer <= 0) {
-        const already = this.fish.some((f) => f.kind === 'shark') || this.warnings.some((w) => w.kind === 'shark');
-        if (!already) this._queuePredatorWithWarning('shark');
-        this.sharkTimer = LEVEL_1.timers.sharkInterval[stIdx];
+      if (tm.sharkInterval) {
+        this.sharkTimer -= dt;
+        if (this.sharkTimer <= 0) {
+          const hasBig = this.fish.some((f) => f.kind === 'shark') || this.warnings.some((w) => w.kind === 'shark');
+          if (!hasBig) this._queuePredatorWithWarning('shark');
+          this.sharkTimer = tm.sharkInterval[stIdx];
+        }
+      }
+
+      if (tm.hammerheadInterval) {
+        this.hammerTimer -= dt;
+        if (this.hammerTimer <= 0) {
+          const hasH = this.fish.some((f) => f.kind === 'hammerhead') || this.warnings.some((w) => w.kind === 'hammerhead');
+          if (!hasH) this._queuePredatorWithWarning('hammerhead');
+          this.hammerTimer = tm.hammerheadInterval[stIdx];
+        }
+      }
+
+      if (tm.currentInterval) {
+        this.currentTimer -= dt;
+        if (this.currentTimer <= 0) {
+          if (this.currents.length < 1) this._spawnRibbonCurrent();
+          this.currentTimer = tm.currentInterval;
+        }
       }
 
       this.bonusTimer -= dt;
       if (this.bonusTimer <= 0) {
         if (this.bonuses.length < 2) this._spawnBonusBubble();
-        this.bonusTimer = LEVEL_1.timers.bonusInterval;
+        this.bonusTimer = tm.bonusInterval;
       }
     }
   }
@@ -581,7 +862,7 @@ export class ReefWorld {
       f.chomp = Math.max(0, f.chomp - dt * 4);
 
       if (f.kind === 'puffer') {
-        const cfg = LEVEL_1.species.puffer;
+        const cfg = SPECIES.puffer;
         f.puffTimer -= dt;
         if (!f.puffed && ((isPlaying && dist < 175 && h.stage >= 2) || f.puffTimer <= 0)) {
           f.puffed = true;
@@ -605,6 +886,15 @@ export class ReefWorld {
         h.chomp = Math.max(h.chomp, 0.52);
       }
 
+      // Ribbon currents gently accelerate origami along the stream too!
+      if (f.kind === 'origami') {
+        for (const cur of this.currents) {
+          if (cur.state === 'active' && Math.abs(f.y - cur.y) < cur.height * 0.5) {
+            f.vx += cur.dir * 160 * dt;
+          }
+        }
+      }
+
       if (isPlaying && f.kind === 'origami') {
         const pullRadius = h.magnetTimer > 0 ? 310 : (h.dashTimer > 0 ? 155 : 0);
         if (pullRadius > 0 && dist < pullRadius && dist > 8) {
@@ -620,20 +910,20 @@ export class ReefWorld {
         f.fleeing = true;
         f.vx += (dx / dist) * 240 * dt;
         f.vy += (dy / dist) * 185 * dt;
-      } else if (isPlaying && !edible && f.kind !== 'puffer' && h.invuln <= 0 && dist < 245 && dist > 1) {
-        const chase = f.kind === 'shark' ? 75 : f.kind === 'barracuda' ? 145 : 95;
+      } else if (isPlaying && !edible && f.kind !== 'puffer' && h.invuln <= 0 && dist < 260 && dist > 1) {
+        const chase = f.kind === 'hammerhead' ? 175 : f.kind === 'shark' ? 75 : f.kind === 'barracuda' ? 145 : 95;
         if (-dx * (f.vx >= 0 ? 1 : -1) > -40) {
           f.vx -= (dx / dist) * chase * dt;
           f.vy -= (dy / dist) * chase * 0.85 * dt;
-          if (dist < 145) f.chomp = Math.max(f.chomp, 0.65);
+          if (dist < 155) f.chomp = Math.max(f.chomp, 0.72);
         }
       }
 
       const spdNow = Math.hypot(f.vx, f.vy);
-      f.swimPhase += dt * (5.5 + Math.min(2.2, spdNow / 90) * 6.5 + (f.fleeing ? 4 : 0));
+      f.swimPhase += dt * (5.5 + Math.min(2.4, spdNow / 90) * 6.5 + (f.fleeing ? 4 : 0));
       f.vy += Math.sin(f.swimPhase * 0.55) * 22 * dt;
 
-      const cap = f.kind === 'origami' ? 195 : f.kind === 'barracuda' ? 275 : f.kind === 'shark' ? 185 : 175;
+      const cap = f.kind === 'origami' ? 220 : f.kind === 'hammerhead' ? 320 : f.kind === 'barracuda' ? 275 : f.kind === 'shark' ? 185 : 175;
       const curSp = Math.hypot(f.vx, f.vy);
       if (curSp > cap) { f.vx = (f.vx / curSp) * cap; f.vy = (f.vy / curSp) * cap; }
 
@@ -664,12 +954,17 @@ export class ReefWorld {
           this._hurtHero(f.x, f.y, 'AUĆ! ROZDYMKA!', 'Ukłuła Cię nadęta Rozdymka-Pompon!');
         } else {
           f.chomp = 1.0;
-          const shortLbl = f.kind === 'shark' ? 'CHAP! REKIN!' : f.kind === 'barracuda' ? 'CHAP! BARAKUDA!' : 'ZA DUŻY SKALAR!';
-          const longLbl = f.kind === 'shark'
-            ? 'Złapał Cię Wielorybi Rekin w kropki!'
-            : f.kind === 'barracuda'
-              ? 'Dopadła Cię głodna Filcowa Barakuda!'
-              : 'Kartonowy Skalar był jeszcze za duży!';
+          const shortLbl = f.kind === 'hammerhead' ? 'CHAP! REKIN-MŁOT!'
+            : f.kind === 'shark' ? 'CHAP! REKIN!'
+            : f.kind === 'barracuda' ? 'CHAP! BARAKUDA!'
+            : 'ZA DUŻY SKALAR!';
+          const longLbl = f.kind === 'hammerhead'
+            ? 'Dopadł Cię błyskawiczny Kartonowy Rekin-Młot!'
+            : f.kind === 'shark'
+              ? 'Złapał Cię Wielorybi Rekin w kropki!'
+              : f.kind === 'barracuda'
+                ? 'Dopadła Cię głodna Filcowa Barakuda!'
+                : 'Kartonowy Skalar był jeszcze za duży!';
           this._hurtHero(f.x, f.y, shortLbl, longLbl);
         }
       }
@@ -682,31 +977,32 @@ export class ReefWorld {
 
     h.combo++;
     if (h.combo > h.maxCombo) h.maxCombo = h.combo;
-    h.comboTimer = LEVEL_1.comboWindow;
+    h.comboTimer = SHARED_RULES.comboWindow;
     h.chomp = 1.0;
     h.squash = 1.28;
 
-    // Złota Fala (x2) & Tęczowa Fala (x3) combo progression
     if (h.surgeLevel === 0) {
-      h.surgeProgress = Math.min(1, h.surgeProgress + 1 / LEVEL_1.surgeNeed);
+      h.surgeProgress = Math.min(1, h.surgeProgress + 1 / SHARED_RULES.surgeNeed);
       if (h.surgeProgress >= 1) {
         h.surgeLevel = 1;
-        h.surgeTimer = LEVEL_1.surgeDuration;
+        h.surgeTimer = SHARED_RULES.surgeDuration;
         this.sound.playSurge(false);
+        this.store?.vibrate([16, 20, 26]);
         this.cb.onToast('ZŁOTA FALA! x2');
         this._spawnConfetti(h.x, h.y, 26);
       }
     } else if (h.surgeLevel === 1) {
-      h.surgeTimer = Math.min(LEVEL_1.surgeDuration, h.surgeTimer + 0.55);
-      if (h.combo >= LEVEL_1.doubleSurgeNeed) {
+      h.surgeTimer = Math.min(SHARED_RULES.surgeDuration, h.surgeTimer + 0.55);
+      if (h.combo >= SHARED_RULES.doubleSurgeNeed) {
         h.surgeLevel = 2;
-        h.surgeTimer = LEVEL_1.surgeDuration;
+        h.surgeTimer = SHARED_RULES.surgeDuration;
         this.sound.playSurge(true);
+        this.store?.vibrate([20, 20, 35]);
         this.cb.onToast('TĘCZOWA FALA! x3');
         this._spawnConfetti(h.x, h.y, 34);
       }
     } else {
-      h.surgeTimer = Math.min(LEVEL_1.surgeDuration, h.surgeTimer + 0.4);
+      h.surgeTimer = Math.min(SHARED_RULES.surgeDuration, h.surgeTimer + 0.4);
     }
 
     const mult = h.surgeLevel >= 2 ? 3 : h.surgeLevel === 1 ? 2 : 1;
@@ -719,6 +1015,7 @@ export class ReefWorld {
     else if (f.kind === 'barracuda') h.stats.large++;
 
     this.sound.playChomp(h.combo, f.tier >= 2);
+    this.store?.vibrate(f.tier >= 2 ? 15 : 8);
     this._spawnConfetti(f.x, f.y, f.tier >= 2 ? 18 : 9);
     this._popup(f.x, f.y - 12, `+${pts}`, mult > 1 ? '#ffe066' : '#fffdf7', f.tier >= 2 ? 1.25 : 1);
 
@@ -727,10 +1024,10 @@ export class ReefWorld {
 
   _checkGrowthAndVictory() {
     const h = this.hero;
-    const pct = h.mass / LEVEL_1.targetMass;
+    const pct = h.mass / this.level.targetMass;
 
-    for (let s = LEVEL_1.stages.length - 1; s >= 0; s--) {
-      const cfg = LEVEL_1.stages[s];
+    for (let s = SHARED_RULES.stages.length - 1; s >= 0; s--) {
+      const cfg = SHARED_RULES.stages[s];
       if (pct >= cfg.threshold && h.stage < cfg.stage) {
         h.stage = cfg.stage;
         h.targetWidth = cfg.heroWidth;
@@ -739,8 +1036,9 @@ export class ReefWorld {
         h.squash = 1.42;
         h.invuln = Math.max(h.invuln, 1.5);
         this.sound.playGrow();
+        this.store?.vibrate([20, 30, 40]);
         this._spawnConfetti(h.x, h.y, 36);
-        this.cb.onToast(cfg.stage === 2 ? 'ROŚNIESZ! ETAP 2 — ZJADAJ SKALARY!' : 'KRÓLOWA RAFY! ETAP 3 — ZJADAJ BARAKUDY!');
+        this.cb.onToast(cfg.stage === 2 ? 'ROŚNIESZ! ETAP 2 — ZJADAJ SKALARY!' : 'KRÓLOWA RAFY! ETAP 3 — ZJADAJ BARAKUDY I KRABY!');
         break;
       }
     }
@@ -750,8 +1048,9 @@ export class ReefWorld {
       this.celebrateTimer = 1.25;
       this.sound.setPlaying(false);
       this.sound.playVictory();
+      this.store?.vibrate([25, 30, 25, 30, 60]);
       this._spawnConfetti(h.x, h.y, 55);
-      this.cb.onToast('KRÓLOWA PAPIEROWEJ RAFY!');
+      this.cb.onToast(`${this.level.shortName.toUpperCase()} — UKOŃCZONO!`);
     }
   }
 
@@ -768,6 +1067,7 @@ export class ReefWorld {
       h.shield = false;
       h.invuln = 1.5;
       this.sound.playBonus();
+      this.store?.vibrate(24);
       this._spawnConfetti(h.x, h.y, 16);
       this._popup(h.x, h.y - 26, 'TARCZA OCHRONIŁA!', '#7ef9ff', 1.15);
       return;
@@ -780,14 +1080,12 @@ export class ReefWorld {
     h.surgeProgress = 0;
     this.screenShake = 11;
 
-    // Comic impact starburst right at collision so you ALWAYS clearly see what happened!
     const midX = (h.x + srcX) * 0.5;
     const midY = (h.y + srcY) * 0.5;
     this.impactBursts.push({ x: midX, y: midY, label: shortMsg, life: 0.95, maxLife: 0.95 });
     this._spawnConfetti(h.x, h.y, 22);
 
     if (h.hearts <= 0) {
-      // Dramatic hit-stop + 1.55s dizzy belly-up defeat animation before Game Over screen!
       this.mode = 'dying';
       this.hitStop = 0.16;
       this.dyingTimer = 1.55;
@@ -796,12 +1094,14 @@ export class ReefWorld {
       h.invuln = 0;
       this.sound.setPlaying(false);
       this.sound.playDefeat();
+      this.store?.vibrate([50, 40, 80]);
       this._emitHud();
       return;
     }
 
     h.invuln = 2.2;
     this.sound.playHurt();
+    this.store?.vibrate([35, 25, 45]);
     this._popup(h.x, h.y - 24, shortMsg, '#ff8fa3', 1.2);
   }
 
@@ -833,6 +1133,7 @@ export class ReefWorld {
             h.vx = Math.cos(ang) * 260;
             h.vy = Math.sin(ang) * 220;
             this.sound.playZap();
+            this.store?.vibrate([20, 20, 20, 20]);
             this._popup(h.x, h.y - 26, 'BZZZT! PARALIŻ!', '#e2c2ff', 1.15);
           }
         }
@@ -843,22 +1144,23 @@ export class ReefWorld {
   _updateClam(dt) {
     const c = this.clam;
     const h = this.hero;
+    const tm = this.level.timers;
     c.springVel += ((1 - c.spring) * 140 - c.springVel * 11) * dt;
     c.spring += c.springVel * dt;
     c.timer -= dt;
 
     if (c.state === 'closed' && c.timer <= 0) {
       c.state = 'open';
-      c.timer = LEVEL_1.timers.clamOpenTime;
+      c.timer = tm.clamOpenTime;
       c.pearlTaken = false;
       c.isGold = Math.random() < 0.28;
       c.spring = 1.24;
     } else if (c.state === 'open' && c.timer <= 0) {
       c.state = 'warning';
-      c.timer = LEVEL_1.timers.clamWarnTime;
+      c.timer = tm.clamWarnTime;
     } else if (c.state === 'warning' && c.timer <= 0) {
       c.state = 'closed';
-      c.timer = LEVEL_1.timers.clamClosedTime;
+      c.timer = tm.clamClosedTime;
       c.spring = 0.80;
       if (this.mode === 'playing') {
         this.sound.playClamSnap();
@@ -873,16 +1175,18 @@ export class ReefWorld {
         c.pearlTaken = true;
         c.spring = 1.18;
         h.stats.pearls++;
+        h.buttonsEarned += c.isGold ? 6 : 3;
         const pts = c.isGold ? 400 : 150;
         h.score += pts;
         h.mass += c.isGold ? 5.0 : 2.5;
         this.sound.playPearl(c.isGold);
+        this.store?.vibrate([15, 20, 25]);
         this._spawnConfetti(c.x, c.y - 45, c.isGold ? 30 : 18);
         this._popup(c.x, c.y - 72, c.isGold ? 'ZŁOTA PERŁA +400!' : 'PERŁA +150!', '#ffe066', 1.3);
 
         if (c.isGold) {
           h.surgeLevel = Math.max(1, h.surgeLevel);
-          h.surgeTimer = LEVEL_1.surgeDuration;
+          h.surgeTimer = SHARED_RULES.surgeDuration;
           this.cb.onToast('ZŁOTA PERŁA! ZŁOTA FALA!');
         }
         this._checkGrowthAndVictory();
@@ -903,6 +1207,7 @@ export class ReefWorld {
       if (this.mode === 'playing' && Math.hypot(h.x - b.x, h.y - b.y) < h.hitboxR + b.r) {
         this.bonuses.splice(i, 1);
         this.sound.playBonus();
+        this.store?.vibrate(16);
         this._spawnConfetti(b.x, b.y, 18);
         if (b.kind === 'shield') {
           h.shield = true;
@@ -915,6 +1220,7 @@ export class ReefWorld {
         } else {
           h.score += 200;
           h.mass += 2.6;
+          h.buttonsEarned += 2;
           this._popup(b.x, b.y - 16, 'GWIAZDKA +200!', '#ffe066', 1.25);
           this._checkGrowthAndVictory();
         }
@@ -924,17 +1230,19 @@ export class ReefWorld {
 
   _emitHud() {
     const h = this.hero;
-    const stageCfg = LEVEL_1.stages[h.stage - 1];
+    const stageCfg = SHARED_RULES.stages[h.stage - 1];
     this.cb.onHud({
+      levelNum: this.level.num,
       score: h.score,
       hearts: h.hearts,
       stageName: stageCfg.name,
-      growthPct: Math.min(100, (h.mass / LEVEL_1.targetMass) * 100),
+      growthPct: Math.min(100, (h.mass / this.level.targetMass) * 100),
       surgePct: Math.min(100, h.surgeProgress * 100),
       surgeLevel: h.surgeLevel,
       combo: h.combo,
       shield: h.shield,
-      magnetSec: Math.ceil(h.magnetTimer)
+      magnetSec: Math.ceil(h.magnetTimer),
+      inCurrent: h.inCurrent
     });
   }
 }

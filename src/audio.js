@@ -166,6 +166,35 @@ export class SoundStudio {
     [523.25, 659.25, 987.77].forEach((f, i) => this._tone(f, f * 1.03, 0.20, 'sine', 0.085, i * 0.05));
   }
 
+  playCrabSnap() {
+    if (!this.sfxEnabled) return;
+    this.unlock();
+    this._tone(420, 190, 0.055, 'triangle', 0.08, 0);
+    this._tone(480, 220, 0.055, 'triangle', 0.08, 0.075);
+  }
+
+  playCurrentSwoosh() {
+    if (!this.sfxEnabled) return;
+    this.unlock();
+    this._tone(260, 620, 0.24, 'sine', 0.055, 0);
+    this._tone(390, 780, 0.22, 'triangle', 0.035, 0.05);
+  }
+
+  playChestOpen() {
+    if (!this.sfxEnabled) return;
+    this.unlock();
+    this._tone(220, 310, 0.12, 'triangle', 0.08, 0);
+    [587.33, 783.99, 987.77, 1174.66, 1567.98].forEach((f, i) => {
+      this._tone(f, f * 1.02, 0.24, 'sine', 0.075, 0.08 + i * 0.048);
+    });
+  }
+
+  playButtonPickup() {
+    if (!this.sfxEnabled) return;
+    this.unlock();
+    this._tone(880, 1318.5, 0.11, 'sine', 0.085, 0);
+  }
+
   playVictory() {
     if (!this.sfxEnabled) return;
     this.unlock();

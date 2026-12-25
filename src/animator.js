@@ -757,7 +757,7 @@ export function drawEdgeWarning(ctx, w, W, t) {
   ctx.fillStyle = 'rgba(18, 42, 56, 0.32)';
   ctx.beginPath(); ctx.arc(4, 6, 24, 0, Math.PI * 2); ctx.fill();
 
-  ctx.fillStyle = w.kind === 'shark' ? '#e63946' : '#f77f00';
+  ctx.fillStyle = w.kind === 'hammerhead' ? '#00a8b5' : w.kind === 'shark' ? '#e63946' : '#f77f00';
   ctx.beginPath(); ctx.arc(0, 0, 24, 0, Math.PI * 2); ctx.fill();
   ctx.strokeStyle = '#fffdf7';
   ctx.lineWidth = 2.2;
@@ -779,6 +779,238 @@ export function drawEdgeWarning(ctx, w, W, t) {
   ctx.lineTo(dir * 22, 7);
   ctx.closePath();
   ctx.fill();
+  ctx.restore();
+}
+
+// ---------- 8. Animated Scuttling & Hopping Krab-Spinacz ----------
+export function drawAnimatedCrab(ctx, img, sil, opts) {
+  if (!img || !img.complete || !img.naturalWidth) return;
+  const { x, y, groundY, width, phase = 0, squash = 1, hopping = false, shadowPx = 12 } = opts;
+  const h = width * (img.naturalHeight / img.naturalWidth);
+  const rows = 10;
+  const rock = Math.sin(phase * 2.2) * (hopping ? 0.16 : 0.095);
+  const sx = squash;
+  const sy = 1 / Math.sqrt(Math.max(0.6, squash));
+
+  const renderCrabRows = (sourceImg) => {
+    const sh = sourceImg.height / rows;
+    const dh = h / rows;
+    const overlap = 1.4;
+    for (let j = 0; j < rows; j++) {
+      const v = (j + 0.5) / rows;
+      let dx = 0;
+      let dy = 0;
+      if (v < 0.36) {
+        // Clothespin claws playfully bob & snap!
+        dy = Math.sin(phase * 5.2) * 3.2 * (1 - v);
+        dx = Math.sin(phase * 4.0) * 2.4;
+      } else if (v > 0.66) {
+        // Little cardstock legs tip-tap horizontally in marching cadence!
+        const legT = (v - 0.66) / 0.34;
+        dx = Math.sin(phase * 7.5 + j * 1.4) * (5.5 * legT);
+      }
+      const srcY = j * sh;
+      ctx.drawImage(
+        sourceImg,
+        0, srcY, sourceImg.width, Math.min(sh + 0.6, sourceImg.height - srcY),
+        -width * 0.5 + dx, -h * 0.5 + j * dh + dy - overlap * 0.4, width, dh + overlap
+      );
+    }
+  };
+
+  // Ground shadow shrinks smoothly when crab hops into the water!
+  const heightAbove = Math.max(0, groundY - y);
+  const shScale = Math.max(0.42, 1 - heightAbove / 220);
+  ctx.save();
+  ctx.fillStyle = `rgba(18, 48, 64, ${0.24 * shScale})`;
+  ctx.beginPath();
+  ctx.ellipse(x + 4, groundY + h * 0.36, width * 0.42 * shScale, 11 * shScale, 0, 0, Math.PI * 2);
+  ctx.fill();
+  ctx.restore();
+
+  if (sil) {
+    ctx.save();
+    ctx.globalAlpha = 0.2;
+    ctx.translate(x + shadowPx * 0.55, y + shadowPx * 0.8);
+    ctx.rotate(rock);
+    ctx.scale(sx, sy);
+    renderCrabRows(sil);
+    ctx.restore();
+  }
+
+  ctx.save();
+  ctx.translate(x, y);
+  ctx.rotate(rock);
+  ctx.scale(sx, sy);
+  renderCrabRows(img);
+  ctx.restore();
+}
+
+// ---------- 9. Flowing Satin & Crepe-Paper Ribbon Current (Prąd Wstążkowy!) ----------
+export function drawRibbonCurrent(ctx, cur, W, t) {
+  const { y, height, dir, state, alpha = 1 } = cur;
+  if (alpha <= 0.01) return;
+
+  ctx.save();
+  ctx.globalAlpha = alpha;
+
+  if (state === 'warning') {
+    // Soft pulsing stitched guide stream before current rushes in!
+    const pulse = 0.35 + 0.25 * Math.sin(t * 14);
+    ctx.strokeStyle = `rgba(255, 250, 224, ${pulse})`;
+    ctx.lineWidth = 3;
+    ctx.setLineDash([12, 10]);
+    ctx.lineDashOffset = -t * 95 * dir;
+    for (const off of [-height * 0.28, 0, height * 0.28]) {
+      ctx.beginPath();
+      ctx.moveTo(0, y + off);
+      ctx.lineTo(W, y + off);
+      ctx.stroke();
+    }
+    ctx.setLineDash([]);
+    ctx.restore();
+    return;
+  }
+
+  // 3 flowing wavy satin ribbons with stitched centers and racing directional chevrons!
+  const ribbons = [
+    { offY: -height * 0.27, amp: 11, w: 22, col: 'rgba(134, 240, 245, 0.34)', spd: 190, ph: 0 },
+    { offY: 0, amp: 13, w: 28, col: 'rgba(255, 236, 140, 0.32)', spd: 250, ph: 1.7 },
+    { offY: height * 0.27, amp: 10, w: 20, col: 'rgba(255, 178, 198, 0.30)', spd: 210, ph: 3.2 }
+  ];
+
+  for (const rb of ribbons) {
+    ctx.save();
+    ctx.lineCap = 'round';
+    ctx.strokeStyle = rb.col;
+    ctx.lineWidth = rb.w;
+    ctx.beginPath();
+    for (let x = -20; x <= W + 20; x += 28) {
+      const wy = y + rb.offY + Math.sin(x * 0.011 - t * 4.5 * dir + rb.ph) * rb.amp;
+      x === -20 ? ctx.moveTo(x, wy) : ctx.lineTo(x, wy);
+    }
+    ctx.stroke();
+
+    // Fine white hand-sewn stitch line dancing along each satin ribbon!
+    ctx.strokeStyle = 'rgba(255, 253, 244, 0.58)';
+    ctx.lineWidth = 1.8;
+    ctx.setLineDash([8, 8]);
+    ctx.lineDashOffset = -t * rb.spd * dir;
+    ctx.stroke();
+    ctx.setLineDash([]);
+    ctx.restore();
+  }
+
+  // Flowing directional paper chevrons (» » »)
+  const step = 135;
+  const shift = ((t * 230 * dir) % step + step) % step;
+  ctx.fillStyle = 'rgba(255, 253, 240, 0.65)';
+  ctx.font = '900 22px system-ui, sans-serif';
+  ctx.textAlign = 'center';
+  ctx.textBaseline = 'middle';
+  const ch = dir > 0 ? '»' : '«';
+  for (let x = -step; x <= W + step; x += step) {
+    const px = x + shift;
+    const py = y + Math.sin(px * 0.011 - t * 4.5 * dir) * 10;
+    ctx.fillText(ch, px, py);
+  }
+  ctx.restore();
+}
+
+// ---------- 10. Animated Corrugated-Cardboard Treasure Chest ----------
+export function drawAnimatedTreasureChest(ctx, openImg, openSil, closedImg, closedSil, opts) {
+  const { x, y, width, state, spring = 1, shadowPx = 12, t = 0 } = opts;
+  const isOpen = state === 'open';
+  const img = isOpen ? openImg : closedImg;
+  const sil = isOpen ? openSil : closedSil;
+  if (!img || !img.complete || !img.naturalWidth) return;
+
+  const h = width * (img.naturalHeight / img.naturalWidth);
+  const rattle = state === 'rattling' ? Math.sin(t * 42) * 4.2 : 0;
+  const rot = state === 'rattling' ? Math.sin(t * 36) * 0.055 : Math.sin(t * 1.6) * 0.012;
+  const breath = 1 + Math.sin(t * 2.2) * 0.018;
+  const sx = spring * breath;
+  const sy = (1 / Math.sqrt(Math.max(0.65, spring))) * (2 - breath);
+
+  // Warm golden tissue-paper glow radiating behind chest when open or rattling!
+  if (isOpen || state === 'rattling') {
+    const pulse = 0.78 + 0.22 * Math.sin(t * 6);
+    const r = (isOpen ? 76 : 44) * pulse;
+    const g = ctx.createRadialGradient(x, y - h * 0.45, 8, x, y - h * 0.45, r);
+    g.addColorStop(0, 'rgba(255, 238, 120, 0.75)');
+    g.addColorStop(0.55, 'rgba(255, 198, 70, 0.25)');
+    g.addColorStop(1, 'rgba(255, 220, 90, 0)');
+    ctx.fillStyle = g;
+    ctx.beginPath(); ctx.arc(x, y - h * 0.45, r, 0, Math.PI * 2); ctx.fill();
+  }
+
+  if (sil) {
+    ctx.save();
+    ctx.globalAlpha = 0.25;
+    ctx.translate(x + rattle + shadowPx * 0.5, y + shadowPx * 0.65);
+    ctx.rotate(rot);
+    ctx.scale(sx, sy);
+    ctx.drawImage(sil, -width / 2, -h * 0.88, width, h);
+    ctx.restore();
+  }
+
+  ctx.save();
+  ctx.translate(x + rattle, y);
+  ctx.rotate(rot);
+  ctx.scale(sx, sy);
+  ctx.drawImage(img, -width / 2, -h * 0.88, width, h);
+  ctx.restore();
+}
+
+// ---------- 11. Spinning 3D Shiny Golden Craft Button Collectible ----------
+export function drawGoldenButton(ctx, btn, t) {
+  const spin = Math.cos(t * 4.5 + btn.phase);
+  const scaleX = Math.abs(spin) < 0.16 ? (spin >= 0 ? 0.16 : -0.16) : spin;
+  const r = btn.r;
+
+  ctx.save();
+  ctx.translate(btn.x, btn.y);
+
+  // Twinkling halo
+  const g = ctx.createRadialGradient(0, 0, 2, 0, 0, r * 1.9);
+  g.addColorStop(0, 'rgba(255, 242, 140, 0.65)');
+  g.addColorStop(1, 'rgba(255, 220, 90, 0)');
+  ctx.fillStyle = g;
+  ctx.beginPath(); ctx.arc(0, 0, r * 1.9, 0, Math.PI * 2); ctx.fill();
+
+  // Cast shadow
+  ctx.save();
+  ctx.translate(5, 7);
+  ctx.scale(scaleX, 1);
+  ctx.fillStyle = 'rgba(18, 48, 64, 0.22)';
+  ctx.beginPath(); ctx.arc(0, 0, r, 0, Math.PI * 2); ctx.fill();
+  ctx.restore();
+
+  // Golden 4-hole craft button
+  ctx.scale(scaleX, 1);
+  const bg = ctx.createRadialGradient(-r * 0.3, -r * 0.3, 1, 0, 0, r);
+  bg.addColorStop(0, '#fff7c2');
+  bg.addColorStop(0.5, '#ffd43b');
+  bg.addColorStop(1, '#d99316');
+  ctx.fillStyle = bg;
+  ctx.strokeStyle = '#9c640c';
+  ctx.lineWidth = 1.6;
+  ctx.beginPath(); ctx.arc(0, 0, r, 0, Math.PI * 2); ctx.fill(); ctx.stroke();
+
+  // Inner rim & 4 button holes + X thread stitch
+  ctx.strokeStyle = 'rgba(255, 250, 210, 0.78)';
+  ctx.lineWidth = 1.4;
+  ctx.beginPath(); ctx.arc(0, 0, r * 0.72, 0, Math.PI * 2); ctx.stroke();
+  ctx.fillStyle = '#7f4f08';
+  for (const [hx, hy] of [[-3.5, -3.5], [3.5, -3.5], [-3.5, 3.5], [3.5, 3.5]]) {
+    ctx.beginPath(); ctx.arc(hx, hy, 1.7, 0, Math.PI * 2); ctx.fill();
+  }
+  ctx.strokeStyle = '#fffdf7';
+  ctx.lineWidth = 1.5;
+  ctx.beginPath();
+  ctx.moveTo(-3.5, -3.5); ctx.lineTo(3.5, 3.5);
+  ctx.moveTo(3.5, -3.5); ctx.lineTo(-3.5, 3.5);
+  ctx.stroke();
   ctx.restore();
 }
 
