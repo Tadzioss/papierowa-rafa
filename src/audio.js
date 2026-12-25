@@ -1,0 +1,175 @@
+// Handcrafted Web Audio API Marimba Music + Tactile Craft SFX (100% offline)
+
+export class SoundStudio {
+  constructor() {
+    this.ctx = null;
+    this.musicEnabled = true;
+    this.sfxEnabled = true;
+    this.musicTimer = 0;
+    this.stepIdx = 0;
+    this.playing = false;
+    this.tempoMult = 1.0;
+  }
+
+  unlock() {
+    if (!this.ctx) {
+      const Ctx = window.AudioContext || window.webkitAudioContext;
+      if (Ctx) this.ctx = new Ctx();
+    }
+    if (this.ctx && this.ctx.state === 'suspended') {
+      this.ctx.resume().catch(() => {});
+    }
+  }
+
+  setPlaying(active, surgeLevel = 0) {
+    this.playing = active;
+    this.tempoMult = surgeLevel >= 2 ? 1.42 : surgeLevel === 1 ? 1.24 : 1.0;
+  }
+
+  toggleMusic() {
+    this.musicEnabled = !this.musicEnabled;
+    return this.musicEnabled;
+  }
+
+  toggleSfx() {
+    this.sfxEnabled = !this.sfxEnabled;
+    return this.sfxEnabled;
+  }
+
+  _tone(freq, endFreq, dur, type = 'triangle', vol = 0.08, delay = 0) {
+    if (!this.ctx) return;
+    const t = this.ctx.currentTime + delay;
+    const osc = this.ctx.createOscillator();
+    const gain = this.ctx.createGain();
+    osc.type = type;
+    osc.frequency.setValueAtTime(freq, t);
+    if (endFreq !== freq) {
+      osc.frequency.exponentialRampToValueAtTime(Math.max(30, endFreq), t + dur);
+    }
+    gain.gain.setValueAtTime(0.0008, t);
+    gain.gain.linearRampToValueAtTime(vol, t + 0.01);
+    gain.gain.exponentialRampToValueAtTime(0.0008, t + dur);
+    osc.connect(gain);
+    gain.connect(this.ctx.destination);
+    osc.start(t);
+    osc.stop(t + dur + 0.02);
+  }
+
+  updateMusic(dt) {
+    if (!this.playing || !this.musicEnabled || !this.ctx || this.ctx.state !== 'running') return;
+    const stepDur = 0.21 / this.tempoMult;
+    this.musicTimer -= dt;
+    if (this.musicTimer > 0) return;
+    this.musicTimer += stepDur;
+
+    const melody = [523.25, 0, 659.25, 587.33, 783.99, 0, 659.25, 523.25, 587.33, 659.25, 783.99, 880.0, 783.99, 0, 659.25, 587.33];
+    const bass = [130.81, 0, 0, 0, 196.0, 0, 0, 0, 146.83, 0, 0, 0, 196.0, 0, 164.81, 0];
+    const i = this.stepIdx % melody.length;
+    this.stepIdx++;
+
+    const m = melody[i];
+    if (m > 0) {
+      const pitch = this.tempoMult > 1.3 ? m * 1.122 : m;
+      this._tone(pitch, pitch * 0.995, 0.16, 'sine', 0.036);
+      this._tone(pitch * 2, pitch * 1.99, 0.07, 'triangle', 0.014);
+    }
+    const b = bass[i];
+    if (b > 0) {
+      this._tone(b, b * 0.98, 0.22, 'triangle', 0.032);
+    }
+  }
+
+  playChomp(combo = 1, isBig = false) {
+    if (!this.sfxEnabled) return;
+    this.unlock();
+    const base = (isBig ? 270 : 390) + Math.min(combo, 10) * 40;
+    this._tone(base, base * 1.55, 0.10, 'triangle', isBig ? 0.12 : 0.095);
+    this._tone(base * 0.6, base * 0.9, 0.06, 'sine', 0.06, 0.02);
+  }
+
+  playDash() {
+    if (!this.sfxEnabled) return;
+    this.unlock();
+    this._tone(240, 560, 0.13, 'sine', 0.08);
+    this._tone(620, 320, 0.09, 'triangle', 0.035, 0.02);
+  }
+
+  playGrow() {
+    if (!this.sfxEnabled) return;
+    this.unlock();
+    [392.0, 493.88, 587.33, 783.99, 1046.5].forEach((f, i) => {
+      this._tone(f, f * 1.03, 0.22, 'triangle', 0.095, i * 0.06);
+    });
+  }
+
+  playSurge(isRainbow = false) {
+    if (!this.sfxEnabled) return;
+    this.unlock();
+    const notes = isRainbow ? [587.33, 739.99, 880, 1174.66, 1479.98] : [523.25, 659.25, 783.99, 1046.5];
+    notes.forEach((f, i) => this._tone(f, f * 1.02, 0.28, 'sine', 0.09, i * 0.055));
+  }
+
+  playPearl(isGold = false) {
+    if (!this.sfxEnabled) return;
+    this.unlock();
+    const notes = isGold ? [659.25, 880, 1046.5, 1318.5, 1567.98] : [659.25, 987.77, 1318.5];
+    notes.forEach((f, i) => this._tone(f, f * 1.01, 0.30, 'sine', 0.09, i * 0.055));
+  }
+
+  playWarn() {
+    if (!this.sfxEnabled) return;
+    this.unlock();
+    this._tone(165, 145, 0.14, 'sawtooth', 0.055, 0);
+    this._tone(165, 135, 0.18, 'sawtooth', 0.06, 0.17);
+  }
+
+  playPuff() {
+    if (!this.sfxEnabled) return;
+    this.unlock();
+    this._tone(180, 420, 0.14, 'sine', 0.09);
+  }
+
+  playZap() {
+    if (!this.sfxEnabled) return;
+    this.unlock();
+    for (let i = 0; i < 4; i++) {
+      this._tone(520 + (i % 2) * 260, 340, 0.06, 'square', 0.04, i * 0.055);
+    }
+  }
+
+  playClamSnap() {
+    if (!this.sfxEnabled) return;
+    this.unlock();
+    this._tone(290, 95, 0.09, 'triangle', 0.11);
+  }
+
+  playHurt() {
+    if (!this.sfxEnabled) return;
+    this.unlock();
+    this._tone(280, 95, 0.24, 'sawtooth', 0.08);
+    this._tone(190, 75, 0.26, 'triangle', 0.09, 0.04);
+  }
+
+  playDefeat() {
+    if (!this.sfxEnabled) return;
+    this.unlock();
+    // Comical descending cartoon slide + sad marimba cadence
+    this._tone(340, 120, 0.28, 'sawtooth', 0.075, 0);
+    [392.0, 349.23, 311.13, 261.63].forEach((f, i) => {
+      this._tone(f, f * 0.94, i === 3 ? 0.45 : 0.20, 'triangle', 0.085, 0.18 + i * 0.18);
+    });
+  }
+
+  playBonus() {
+    if (!this.sfxEnabled) return;
+    this.unlock();
+    [523.25, 659.25, 987.77].forEach((f, i) => this._tone(f, f * 1.03, 0.20, 'sine', 0.085, i * 0.05));
+  }
+
+  playVictory() {
+    if (!this.sfxEnabled) return;
+    this.unlock();
+    const notes = [523.25, 587.33, 659.25, 783.99, 659.25, 783.99, 1046.5];
+    notes.forEach((f, i) => this._tone(f, f * 1.01, i === 6 ? 0.55 : 0.18, 'triangle', 0.10, i * 0.095));
+  }
+}

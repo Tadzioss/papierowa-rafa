@@ -1,0 +1,148 @@
+<!DOCTYPE html>
+<html lang="pl">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover" />
+  <meta name="theme-color" content="#4daec0" />
+  <meta name="apple-mobile-web-app-capable" content="yes" />
+  <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent" />
+  <title>Papierowa Rafa — Filcowa Uczta (Poziom 1)</title>
+  <link rel="manifest" href="./manifest.webmanifest" />
+  <link rel="icon" type="image/png" href="./icons/icon-192.png" />
+  <link rel="apple-touch-icon" href="./icons/icon-192.png" />
+  <link rel="stylesheet" href="./styles.css" />
+</head>
+<body>
+  <div id="app">
+    <canvas id="gameCanvas"></canvas>
+
+    <!-- Stitched Felt Top HUD -->
+    <div id="hudTop" style="display:none;">
+      <div class="hud-group">
+        <div class="felt-pill" style="padding:5px 10px; display:flex; align-items:center; gap:8px;">
+          <span id="hudHearts" style="font-size:16px; letter-spacing:2px; color:#ff6b81;">♥♥♥</span>
+          <span style="opacity:0.45;">|</span>
+          <span style="font-size:13px; font-weight:800;">
+            <span style="opacity:0.78; font-size:10px;">PKT</span>
+            <strong id="hudScore" style="color:#ffe066; font-variant-numeric:tabular-nums; margin-left:3px;">0</strong>
+          </span>
+        </div>
+        <div id="hudActiveBuffs" class="hud-group"></div>
+      </div>
+
+      <div class="felt-pill growth-panel">
+        <div class="growth-header">
+          <span id="hudStageName">Etap 1: Malutka</span>
+          <span id="hudSurgeText" style="color:#ffe066;">ZŁOTA FALA</span>
+        </div>
+        <div class="growth-track" title="Postęp wzrostu">
+          <div id="hudGrowthFill" class="growth-fill"></div>
+          <div class="growth-marker" style="left:32%;"></div>
+          <div class="growth-marker" style="left:68%;"></div>
+        </div>
+        <div class="surge-track" title="Pasek Złotej Fali">
+          <div id="hudSurgeFill" class="surge-fill"></div>
+        </div>
+      </div>
+
+      <div class="hud-group">
+        <button id="btnToggleStopMotion" class="icon-btn" title="Tryb 60 FPS / Stop-motion">🎞️</button>
+        <button id="btnToggleMusic" class="icon-btn" title="Muzyka WŁ/WYŁ">🎵</button>
+        <button id="btnToggleSfx" class="icon-btn" title="Dźwięki WŁ/WYŁ">🔊</button>
+        <button id="btnPause" class="icon-btn" title="Pauza (P / Esc)">⏸️</button>
+      </div>
+    </div>
+
+    <!-- Toast Banner -->
+    <div id="bannerToast">ZŁOTA FALA! x2</div>
+
+    <!-- Mobile Touch Virtual Analog Joystick -->
+    <div id="touchJoyBase" aria-label="Joystick sterowania">
+      <span class="joy-arrow up">▲</span>
+      <span class="joy-arrow down">▼</span>
+      <span class="joy-arrow left">◀</span>
+      <span class="joy-arrow right">▶</span>
+      <div id="touchJoyKnob"></div>
+    </div>
+
+    <!-- Mobile Touch Dash Button -->
+    <button id="touchDashBtn" type="button" aria-label="Zryw">
+      <span>ZRYW</span>
+      <span style="font-size:10px; opacity:0.88;">DASH</span>
+    </button>
+
+    <!-- TITLE OVERLAY -->
+    <div id="overlayTitle" class="overlay">
+      <div class="modal-box">
+        <img id="titleIcon" class="title-icon" src="./assets/paper_icon.webp" alt="Papierowa Rafa" />
+        <h1 class="modal-title">Papierowa Rafa</h1>
+        <p class="modal-sub">Poziom 1: Słoneczna Rafa z Filcu i Origami</p>
+
+        <div class="stage-guide">
+          <div class="guide-tile">
+            <div style="color:#d96226; font-weight:900;">1. Malutka</div>
+            <div>Zjadasz ławice <strong>Origami</strong>. Unikaj większych!</div>
+          </div>
+          <div class="guide-tile">
+            <div style="color:#7b52ab; font-weight:900;">2. Średnia</div>
+            <div>Chrupiesz <strong>Skalary</strong> i spokojne <strong>Rozdymki</strong>!</div>
+          </div>
+          <div class="guide-tile">
+            <div style="color:#c0392b; font-weight:900;">3. Królowa</div>
+            <div>Zjadasz nawet <strong>Barakudy</strong>! Uważaj na Rekina i Meduzy!</div>
+          </div>
+        </div>
+
+        <p style="font-size:12px; color:#526f7d; margin:0 0 10px; font-weight:700; line-height:1.4;">
+          Telefon: <strong>Joystick</strong> po lewej + <strong>ZRYW</strong> po prawej • PC: myszka / klawiatura / pad
+        </p>
+
+        <div style="font-size:12px; font-weight:800; color:#b36522; margin-bottom:12px;">
+          Rekord Poziomu 1: <span id="titleBestScore">0</span> pkt
+        </div>
+
+        <div class="btn-row">
+          <button id="btnPlay" class="felt-btn" type="button">▶ Zagraj — Poziom 1</button>
+        </div>
+      </div>
+    </div>
+
+    <!-- PAUSE OVERLAY -->
+    <div id="overlayPause" class="overlay hidden">
+      <div class="modal-box" style="max-width:380px;">
+        <h2 class="modal-title">Pauza</h2>
+        <p class="modal-sub">Rybki chwilę odpoczywają na kartonowej rafie.</p>
+        <div class="btn-row">
+          <button id="btnResume" class="felt-btn" type="button">▶ Wznów grę</button>
+          <button id="btnPauseRestart" class="felt-btn secondary" type="button">↻ Od nowa</button>
+        </div>
+      </div>
+    </div>
+
+    <!-- VICTORY / GAME OVER OVERLAY -->
+    <div id="overlayEnd" class="overlay hidden">
+      <div class="modal-box">
+        <h2 id="endTitle" class="modal-title">Poziom 1 Ukończony!</h2>
+        <div id="endStars" class="stars-row">⭐⭐⭐</div>
+        <p id="endSubtitle" class="modal-sub">Królowa Papierowej Rafy!</p>
+
+        <div class="stats-grid">
+          <div class="stat-tile"><span>Wynik końcowy</span><strong id="statScore" style="color:#d96226;">0</strong></div>
+          <div class="stat-tile"><span>Najlepszy wynik</span><strong id="statBest" style="color:#2b7a91;">0</strong></div>
+          <div class="stat-tile"><span>Zjedzone Origami</span><strong id="statOrigami">0</strong></div>
+          <div class="stat-tile"><span>Skalary / Rozdymki</span><strong id="statMedium">0</strong></div>
+          <div class="stat-tile"><span>Zjedzone Barakudy</span><strong id="statLarge">0</strong></div>
+          <div class="stat-tile"><span>Perły &amp; Max Kombo</span><strong id="statPearls">0 / x0</strong></div>
+        </div>
+
+        <div class="btn-row">
+          <button id="btnPlayAgain" class="felt-btn" type="button">↻ Zagraj ponownie</button>
+          <button id="btnBackMenu" class="felt-btn secondary" type="button">🏠 Ekran tytułowy</button>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <script type="module" src="./src/main.js"></script>
+</body>
+</html>
