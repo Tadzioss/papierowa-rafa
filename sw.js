@@ -1,5 +1,5 @@
 // Papierowa Rafa — Offline-First & Auto-Updating Service Worker
-const APP_VERSION = '1.4.0';
+const APP_VERSION = '1.5.0';
 const CACHE_NAME = `papierowa-rafa-v${APP_VERSION}`;
 
 const CORE_ASSETS = [
@@ -20,13 +20,17 @@ const CORE_ASSETS = [
   './src/renderer.js',
   './src/levels/world1.js',
   './src/levels/world2.js',
+  './src/levels/world3.js',
   './assets/paper_bg.webp',
   './assets/paper_bg_world2.webp',
+  './assets/paper_bg_world3.webp',
   './assets/paper_map_world1.webp',
   './assets/paper_map_world2.webp',
+  './assets/paper_map_world3.webp',
   './assets/paper_hero.webp',
   './assets/paper_hero_betta.webp',
   './assets/paper_hero_whale.webp',
+  './assets/paper_hero_bead.webp',
   './assets/paper_hero_ninja.webp',
   './assets/paper_shark.webp',
   './assets/paper_hammerhead.webp',
@@ -37,6 +41,9 @@ const CORE_ASSETS = [
   './assets/paper_mine.webp',
   './assets/paper_manta.webp',
   './assets/paper_octopus.webp',
+  './assets/paper_firefly.webp',
+  './assets/paper_angler.webp',
+  './assets/paper_glow_jelly.webp',
   './assets/paper_origami_pink.webp',
   './assets/paper_origami_yellow.webp',
   './assets/paper_origami_mint.webp',

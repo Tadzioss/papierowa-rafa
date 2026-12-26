@@ -20,6 +20,7 @@ body_inner = body_match.group(1).strip()
 modules_order = [
     "src/levels/world1.js",
     "src/levels/world2.js",
+    "src/levels/world3.js",
     "src/meta.js",
     "src/storage.js",
     "src/pwa-update.js",
@@ -51,7 +52,7 @@ tpl = """<!DOCTYPE html>
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover" />
-  <title>Papierowa Rafa — Świat 1 (2.5D PWA)</title>
+  <title>Papierowa Rafa — Filcowa Uczta (Światy 1–3 • v1.5.0)</title>
   <style>
 __INLINE_CSS__
   </style>

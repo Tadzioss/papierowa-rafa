@@ -20,7 +20,10 @@ function defaultSave() {
       level3: { unlocked: false, completed: false, stars: 0, bestScore: 0 },
       level4: { unlocked: true, completed: false, stars: 0, bestScore: 0 },
       level5: { unlocked: false, completed: false, stars: 0, bestScore: 0 },
-      level6: { unlocked: false, completed: false, stars: 0, bestScore: 0 }
+      level6: { unlocked: false, completed: false, stars: 0, bestScore: 0 },
+      level7: { unlocked: true, completed: false, stars: 0, bestScore: 0 },
+      level8: { unlocked: false, completed: false, stars: 0, bestScore: 0 },
+      level9: { unlocked: false, completed: false, stars: 0, bestScore: 0 }
     },
     equippedHero: 'clownfish',
     unlockedHeroes: ['clownfish'],
@@ -30,6 +33,7 @@ function defaultSave() {
     badges: {},
     totals: {
       origami: 0,
+      fireflies: 0,
       pearls: 0,
       crabs: 0,
       inkCleared: 0,
@@ -66,7 +70,10 @@ export class SaveStore {
           level3: { ...base.levels.level3, ...(parsed.levels?.level3 || {}) },
           level4: { ...base.levels.level4, ...(parsed.levels?.level4 || {}), unlocked: true },
           level5: { ...base.levels.level5, ...(parsed.levels?.level5 || {}) },
-          level6: { ...base.levels.level6, ...(parsed.levels?.level6 || {}) }
+          level6: { ...base.levels.level6, ...(parsed.levels?.level6 || {}) },
+          level7: { ...base.levels.level7, ...(parsed.levels?.level7 || {}), unlocked: true },
+          level8: { ...base.levels.level8, ...(parsed.levels?.level8 || {}) },
+          level9: { ...base.levels.level9, ...(parsed.levels?.level9 || {}) }
         },
         equippedHero: parsed.equippedHero || 'clownfish',
         unlockedHeroes: Array.isArray(parsed.unlockedHeroes) && parsed.unlockedHeroes.length
@@ -207,6 +214,7 @@ export class SaveStore {
     const t = this.data.totals;
     t.runs = (t.runs || 0) + 1;
     t.origami = (t.origami || 0) + (runMeta.origami || 0);
+    t.fireflies = (t.fireflies || 0) + (runMeta.fireflies || runMeta.eaten?.firefly || 0);
     t.pearls = (t.pearls || 0) + (runMeta.pearls || 0);
     t.crabs = (t.crabs || 0) + (runMeta.crabs || 0);
     t.inkCleared = (t.inkCleared || 0) + (runMeta.inkCleared || 0);

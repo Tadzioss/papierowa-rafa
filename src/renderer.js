@@ -1,7 +1,8 @@
-// Layered 2.5D Papercraft Shadowbox Renderer (World 1: Levels 1-3)
+// Layered 2.5D Papercraft Shadowbox Renderer (Worlds 1-3 + Zero-Lag Quarter-Res OLED Lightmap)
 
 import {
   buildShadowSilhouette,
+  buildRadialLightCanvas,
   drawArticulatedFish,
   drawArticulatedJellyfish,
   drawAnimatedPufferfish,
@@ -14,6 +15,9 @@ import {
   drawYarnMine,
   drawAnimatedOctopus,
   drawTissueInkCloud,
+  drawAbyssFireflySparkles,
+  drawAuroraRibbons,
+  drawAnglerLureGlow,
   drawImpactStarburst,
   drawTissueSunbeams,
   drawTopScallopedWaves,
@@ -32,11 +36,31 @@ export class PapercraftRenderer {
     this.img = {};
     this.sil = {};
     this.stopMotion = false;
+    this._initLightResources();
     this._loadAssets(assetsMap);
   }
 
+  _initLightResources() {
+    // Quarter-res offscreen lightmap (320x180 = 16x fewer pixels than 1280x720!) + pre-baked radial discs
+    this.lightW = 320;
+    this.lightH = 180;
+    this.lightCanvas = document.createElement('canvas');
+    this.lightCanvas.width = this.lightW;
+    this.lightCanvas.height = this.lightH;
+    this.lightCtx = this.lightCanvas.getContext('2d');
+
+    this.lightCutout = buildRadialLightCanvas(128, 'rgba(255, 255, 255, 1)', 'rgba(255, 255, 255, 0.52)');
+    this.glowCyan = buildRadialLightCanvas(96, 'rgba(92, 248, 255, 0.72)', 'rgba(62, 210, 255, 0.22)');
+    this.glowAmber = buildRadialLightCanvas(96, 'rgba(255, 226, 118, 0.85)', 'rgba(255, 168, 52, 0.24)');
+    this.glowPink = buildRadialLightCanvas(96, 'rgba(255, 108, 228, 0.68)', 'rgba(176, 82, 255, 0.20)');
+  }
+
   _loadAssets(assetsMap) {
-    const skipSil = new Set(['paper_bg', 'paper_bg_world2', 'paper_icon', 'paper_map_world1', 'paper_map_world2']);
+    const skipSil = new Set([
+      'paper_bg', 'paper_bg_world2', 'paper_bg_world3',
+      'paper_icon',
+      'paper_map_world1', 'paper_map_world2', 'paper_map_world3'
+    ]);
     for (const [key, src] of Object.entries(assetsMap)) {
       const im = new Image();
       im.onload = () => {
@@ -49,6 +73,108 @@ export class PapercraftRenderer {
     }
   }
 
+  _renderAbyssLighting(ctx, world, W, H, t) {
+    const darkness = world.level?.darkness || 0;
+    if (darkness <= 0 || !this.lightCtx) return;
+
+    const h = world.hero;
+    const aurora = world.auroraLevel || 0;
+    const effDark = Math.max(0.08, darkness * (1 - aurora * 0.84));
+
+    const lctx = this.lightCtx;
+    const lw = this.lightW;
+    const lh = this.lightH;
+    const sx = lw / W;
+    const sy = lh / H;
+
+    // 1. Fill low-res dark indigo velvet veil
+    lctx.globalCompositeOperation = 'source-over';
+    lctx.clearRect(0, 0, lw, lh);
+    lctx.fillStyle = `rgba(5, 8, 28, ${effDark.toFixed(3)})`;
+    lctx.fillRect(0, 0, lw, lh);
+
+    // 2. Punch smooth soft holes using pre-baked radial lightCutout (zero per-frame gradients!)
+    lctx.globalCompositeOperation = 'destination-out';
+    const punch = (wx, wy, rad) => {
+      const cx = wx * sx;
+      const cy = wy * sy;
+      const rx = rad * sx;
+      const ry = rad * sy;
+      lctx.drawImage(this.lightCutout, cx - rx, cy - ry, rx * 2, ry * 2);
+    };
+
+    const boostExtra = h.lightBoost > 0 ? (92 * Math.min(1, h.lightBoost * 0.8 + 0.25)) : 0;
+    const heroLightR = (195 + h.stage * 28) * (h.lightBonus || 1) + boostExtra + aurora * 240;
+    punch(h.x, h.y, heroLightR);
+
+    for (const f of world.fish) {
+      if (f.kind === 'firefly') {
+        punch(f.x, f.y, 92);
+      } else if (f.kind === 'angler') {
+        punch(f.lureX ?? f.x, f.lureY ?? f.y, 114);
+        punch(f.x, f.y, 76);
+      }
+    }
+    for (const j of world.jellies) {
+      if (j.isGlow) punch(j.x, j.y, 118 + Math.sin(j.phase) * 14);
+    }
+    if (world.clam && (world.clam.state === 'open' || world.clam.state === 'warning')) {
+      punch(world.clam.x, world.clam.y - 36, 115);
+    }
+    if (world.chest && world.chest.state === 'open') {
+      punch(world.chest.x, world.chest.y - 30, 130);
+    }
+    for (const btn of world.goldButtons) punch(btn.x, btn.y, 68);
+    for (const b of world.bonuses) punch(b.x, b.y, 78);
+    for (const cur of world.currents) {
+      if (cur.state === 'active') punch(W * 0.5, cur.y, 210);
+    }
+
+    // 3. Single bilinear-filtered blit of quarter-res lightmap onto main canvas!
+    lctx.globalCompositeOperation = 'source-over';
+    ctx.drawImage(this.lightCanvas, 0, 0, W, H);
+
+    // 4. Additive neon OLED glow pass (fast hardware 'lighter' blend, ZERO shadowBlur, ZERO multiply!)
+    ctx.save();
+    ctx.globalCompositeOperation = 'lighter';
+
+    // Hero warm/cyan tissue glow
+    const hGlow = (h.surgeLevel > 0 || h.lightBoost > 0) ? this.glowAmber : this.glowCyan;
+    const hRad = h.width * (h.lightBoost > 0 ? 1.15 : 0.85);
+    ctx.globalAlpha = h.lightBoost > 0 ? 0.52 : 0.32;
+    ctx.drawImage(hGlow, h.x - hRad, h.y - hRad, hRad * 2, hRad * 2);
+
+    // Firefly & Anglerfish lantern glows (capped so drawImage budget stays super low!)
+    let ffDrawn = 0;
+    ctx.globalAlpha = 0.65;
+    for (const f of world.fish) {
+      if (f.kind === 'firefly' && ffDrawn < 10) {
+        ffDrawn++;
+        const r = 34 + Math.sin(t * 5.0 + (f.glowPhase || 0)) * 5;
+        ctx.drawImage(this.glowCyan, f.x - r, f.y - r, r * 2, r * 2);
+      } else if (f.kind === 'angler') {
+        drawAnglerLureGlow(ctx, this.glowAmber, f, t);
+      }
+    }
+
+    // Neon Lantern Jellyfish magenta pulse halos
+    ctx.globalAlpha = 0.50;
+    for (const j of world.jellies) {
+      if (j.isGlow) {
+        const jr = 46 + Math.sin(j.phase) * 8;
+        ctx.drawImage(this.glowPink, j.x - jr, j.y - jr * 1.15, jr * 2, jr * 2);
+      }
+    }
+
+    // Aurora Borealis tissue-paper ribbons when Złota / Tęczowa Fala illuminates the abyss!
+    if (aurora > 0.02) {
+      ctx.globalAlpha = 1;
+      drawAuroraRibbons(ctx, W, H, t, aurora);
+    }
+
+    ctx.restore();
+  }
+
   render(world, input) {
     const ctx = this.ctx;
     const W = world.W;
@@ -59,13 +185,14 @@ export class PapercraftRenderer {
     const parX = -(h.x / W - 0.5);
     const parY = -(h.y / H - 0.5);
     const shadowPx = 14;
+    const isAbyss = (world.level?.darkness || 0) > 0;
 
     ctx.save();
     if (world.screenShake > 0.2) {
       ctx.translate((Math.random() - 0.5) * world.screenShake, (Math.random() - 0.5) * world.screenShake);
     }
 
-    // 1. Handmade Layered Papercraft Backdrop (World 1 Reef OR World 2 Shipwreck!)
+    // 1. Handmade Layered Papercraft Backdrop (World 1 Reef / World 2 Shipwreck / World 3 Velvet Abyss!)
     const bgKey = world.level?.bgKey || 'paper_bg';
     const bg = this.img[bgKey] || this.img.paper_bg;
     if (bg && bg.complete && bg.naturalWidth) {
@@ -74,12 +201,16 @@ export class PapercraftRenderer {
       const bh = bg.naturalHeight * coverScale;
       ctx.drawImage(bg, (W - bw) / 2 + parX * 24, (H - bh) / 2 + parY * 14, bw, bh);
     } else {
-      ctx.fillStyle = '#3d8a96';
+      ctx.fillStyle = isAbyss ? '#0a1230' : '#3d8a96';
       ctx.fillRect(0, 0, W, H);
     }
 
-    // 2. Breathing Crinkled Tissue-Paper Sunbeams
-    drawTissueSunbeams(ctx, W, H, t, parX);
+    // 2. Breathing Crinkled Tissue-Paper Sunbeams (Worlds 1-2) OR Glowing Abyss Sparkles (World 3)
+    if (isAbyss) {
+      drawAbyssFireflySparkles(ctx, W, H, t, parX);
+    } else {
+      drawTissueSunbeams(ctx, W, H, t, parX);
+    }
 
     // 3. Flowing Satin Ribbon Currents
     for (const cur of world.currents) {
@@ -138,24 +269,24 @@ export class PapercraftRenderer {
       }
     }
 
-    // 8. Midground Whale Sharks, Swift Hammerhead Sharks, Barracudas & Kite Mantas
+    // 8. Midground Whale Sharks, Hammerheads, Barracudas, Kite Mantas & Lantern Anglerfish
     for (const f of world.fish) {
-      if (f.kind !== 'shark' && f.kind !== 'hammerhead' && f.kind !== 'barracuda' && f.kind !== 'manta') continue;
+      if (f.kind !== 'shark' && f.kind !== 'hammerhead' && f.kind !== 'barracuda' && f.kind !== 'manta' && f.kind !== 'angler') continue;
       drawArticulatedFish(ctx, this.img[f.key], this.sil[f.key], {
         x: f.x, y: f.y, width: f.width,
         flipAngle: f.flipAngle, rot: f.rot,
         swimPhase: f.swimPhase,
-        waveAmp: f.kind === 'manta' ? 0.115 : f.kind === 'hammerhead' ? 0.105 : f.kind === 'shark' ? 0.065 : 0.09,
-        waveFreq: f.kind === 'manta' ? 3.5 : f.kind === 'hammerhead' ? 5.2 : f.kind === 'shark' ? 3.8 : 5.0,
+        waveAmp: f.kind === 'manta' ? 0.115 : f.kind === 'hammerhead' ? 0.105 : f.kind === 'angler' ? 0.082 : f.kind === 'shark' ? 0.065 : 0.09,
+        waveFreq: f.kind === 'manta' ? 3.5 : f.kind === 'hammerhead' ? 5.2 : f.kind === 'angler' ? 4.4 : f.kind === 'shark' ? 3.8 : 5.0,
         chomp: f.chomp, depth: f.depth, shadowPx,
-        strips: f.kind === 'manta' ? 7 : 8,
+        strips: (f.kind === 'manta' || f.kind === 'angler') ? 7 : 8,
         fleeing: f.fleeing, t
       });
     }
 
-    // 9. Origami Schools, Striped Angelfish, and Dual-State Inflating Pom-Pom Puffers
+    // 9. Origami Schools, Glowing Origami-Świetliki, Striped Angelfish & Pom-Pom Puffers
     for (const f of world.fish) {
-      if (f.kind === 'shark' || f.kind === 'hammerhead' || f.kind === 'barracuda' || f.kind === 'manta') continue;
+      if (f.kind === 'shark' || f.kind === 'hammerhead' || f.kind === 'barracuda' || f.kind === 'manta' || f.kind === 'angler') continue;
       if (f.kind === 'puffer') {
         drawAnimatedPufferfish(
           ctx,
@@ -175,10 +306,10 @@ export class PapercraftRenderer {
           x: f.x, y: f.y, width: f.width,
           flipAngle: f.flipAngle, rot: f.rot,
           swimPhase: f.swimPhase,
-          waveAmp: f.kind === 'origami' ? 0.115 : 0.085,
-          waveFreq: f.kind === 'origami' ? 5.6 : 4.4,
+          waveAmp: (f.kind === 'origami' || f.kind === 'firefly') ? 0.115 : 0.085,
+          waveFreq: (f.kind === 'origami' || f.kind === 'firefly') ? 5.6 : 4.4,
           chomp: f.chomp, depth: f.depth, shadowPx,
-          strips: f.kind === 'origami' ? 5 : 7,
+          strips: (f.kind === 'origami' || f.kind === 'firefly') ? 4 : 7,
           fleeing: f.fleeing, t
         });
       }
@@ -200,9 +331,10 @@ export class PapercraftRenderer {
       });
     }
 
-    // 12. Articulated Crocheted Ribbon Jellyfish
+    // 12. Articulated Crocheted Ribbon Jellyfish & World 3 Neon Lantern Jellyfish
     for (const j of world.jellies) {
-      drawArticulatedJellyfish(ctx, this.img.paper_jellyfish, this.sil.paper_jellyfish, {
+      const jKey = j.key || 'paper_jellyfish';
+      drawArticulatedJellyfish(ctx, this.img[jKey] || this.img.paper_jellyfish, this.sil[jKey] || this.sil.paper_jellyfish, {
         x: j.x, y: j.y, width: j.width, phase: j.phase, shadowPx
       });
     }
@@ -277,6 +409,11 @@ export class PapercraftRenderer {
         ctx.arc(sx, sy, sr, 0, Math.PI * 2);
       }
       ctx.fill();
+    }
+
+    // 18b. World 3 Zero-Lag OLED Dynamic Velvet Lightmap + Neon Halos + Aurora Ribbons!
+    if (isAbyss) {
+      this._renderAbyssLighting(ctx, world, W, H, t);
     }
 
     // 15. Tumbling 3D Paper-Punch Confetti

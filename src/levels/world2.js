@@ -121,35 +121,3 @@ export const WORLD_2_LEVELS = [
     hasChest: true
   }
 ];
-
-export const ALL_CAMPAIGN_LEVELS = [...WORLD_1_LEVELS, ...WORLD_2_LEVELS];
-
-export const WORLDS_META = [
-  {
-    id: 'world1',
-    tabLabel: '☀️ Świat 1: Rafa',
-    subtitle: 'Świat 1: Słoneczna Rafa z Filcu',
-    mapKey: 'paper_map_world1',
-    levels: WORLD_1_LEVELS,
-    trails: [
-      { id: 'level2', d: 'M 25.5 76.5 C 46 75, 56 59, 77 54.5', dShadow: 'M 25.5 77.3 C 46 75.8, 56 59.8, 77 55.3' },
-      { id: 'level3', d: 'M 77 54.5 C 58 43, 47 36, 27.5 35.5', dShadow: 'M 77 55.3 C 58 43.8, 47 36.8, 27.5 36.3' }
-    ]
-  },
-  {
-    id: 'world2',
-    tabLabel: '🏴‍☠️ Świat 2: Wrak',
-    subtitle: 'Świat 2: Zatopiony Statek z Tektury',
-    mapKey: 'paper_map_world2',
-    levels: WORLD_2_LEVELS,
-    trails: [
-      { id: 'level5', d: 'M 28.5 73 C 48 72, 66 78, 72 51.5', dShadow: 'M 28.5 73.8 C 48 72.8, 66 78.8, 72 52.3' },
-      { id: 'level6', d: 'M 72 51.5 C 52 54, 43 47, 30 30.5', dShadow: 'M 72 52.3 C 52 54.8, 43 47.8, 30 31.3' }
-    ]
-  }
-];
-
-export function findLevelById(id) {
-  if (id === 'endless') return ENDLESS_CONFIG;
-  return ALL_CAMPAIGN_LEVELS.find((l) => l.id === id) || WORLD_1_LEVELS[0];
-}

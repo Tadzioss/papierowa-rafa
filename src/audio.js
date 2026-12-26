@@ -62,10 +62,31 @@ export class SoundStudio {
 
   updateMusic(dt) {
     if (!this.playing || !this.musicEnabled || !this.ctx || this.ctx.state !== 'running') return;
-    const stepDur = (this.theme === 'world2' ? 0.20 : 0.21) / this.tempoMult;
+    const stepDur = (this.theme === 'world3' ? 0.23 : this.theme === 'world2' ? 0.20 : 0.21) / this.tempoMult;
     this.musicTimer -= dt;
     if (this.musicTimer > 0) return;
     this.musicTimer += stepDur;
+
+    if (this.theme === 'world3') {
+      // Ethereal Underwater Music-Box Celesta + Crystal Bell Chimes (E minor / pentatonic shimmer)
+      const box = [659.25, 0, 783.99, 987.77, 1174.66, 0, 987.77, 783.99, 739.99, 0, 987.77, 880.0, 659.25, 0, 587.33, 0];
+      const pad = [164.81, 0, 0, 0, 196.0, 0, 0, 0, 146.83, 0, 0, 0, 123.47, 0, 164.81, 0];
+      const i = this.stepIdx % box.length;
+      this.stepIdx++;
+      const m = box[i];
+      if (m > 0) {
+        const pitch = this.tempoMult > 1.3 ? m * 1.122 : m;
+        this._tone(pitch, pitch * 1.003, 0.28, 'sine', 0.032);
+        this._tone(pitch * 2, pitch * 2.005, 0.14, 'sine', 0.011, 0.01);
+      }
+      const p = pad[i];
+      if (p > 0) this._tone(p, p * 0.995, 0.42, 'sine', 0.028);
+      if (i % 4 === 3) {
+        const bell = (i === 7 || i === 15) ? 1975.53 : 1567.98;
+        this._tone(bell, bell * 1.002, 0.18, 'sine', 0.012);
+      }
+      return;
+    }
 
     if (this.theme === 'world2') {
       // Jaunty Pirate D-Dorian Kalimba + rhythmic Wooden Claves
@@ -272,6 +293,28 @@ export class SoundStudio {
     if (!this.sfxEnabled) return;
     this.unlock();
     [440, 659.25, 987.77].forEach((f, i) => this._tone(f, f * 1.06, 0.15, 'sine', 0.08, i * 0.04));
+  }
+
+  playFireflyChime() {
+    if (!this.sfxEnabled) return;
+    this.unlock();
+    this._tone(1046.5, 1318.5, 0.14, 'sine', 0.065, 0);
+    this._tone(1567.98, 1975.53, 0.18, 'sine', 0.045, 0.035);
+  }
+
+  playAnglerSnap() {
+    if (!this.sfxEnabled) return;
+    this.unlock();
+    this._tone(210, 82, 0.13, 'sawtooth', 0.08, 0);
+    this._tone(340, 140, 0.09, 'triangle', 0.075, 0.04);
+  }
+
+  playAuroraSwell() {
+    if (!this.sfxEnabled) return;
+    this.unlock();
+    [523.25, 659.25, 783.99, 1046.5, 1318.5, 1567.98].forEach((f, i) => {
+      this._tone(f, f * 1.015, 0.34, 'sine', 0.065, i * 0.048);
+    });
   }
 
   playVictory() {

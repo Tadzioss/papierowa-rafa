@@ -1523,6 +1523,101 @@ export function drawTissueInkCloud(ctx, cloud, t) {
   ctx.restore();
 }
 
+// ---------- 16. World 3: Pre-Baked Soft Light Discs, Aurora Tissue Ribbons & Abyss Sparkles ----------
+// Called ONCE at renderer init (zero per-frame gradient allocation!)
+export function buildRadialLightCanvas(size, innerColor, midColor) {
+  const c = document.createElement('canvas');
+  c.width = size;
+  c.height = size;
+  const g = c.getContext('2d');
+  const half = size * 0.5;
+  const grad = g.createRadialGradient(half, half, 0, half, half, half);
+  grad.addColorStop(0, innerColor);
+  grad.addColorStop(0.45, midColor);
+  grad.addColorStop(1, 'rgba(0, 0, 0, 0)');
+  g.fillStyle = grad;
+  g.fillRect(0, 0, size, size);
+  return c;
+}
+
+export function drawAbyssFireflySparkles(ctx, W, H, t, parX) {
+  ctx.save();
+  // Batched into 2 flat fills (zero per-mote save/restore or blur!)
+  const cols = ['rgba(120, 248, 255, 0.42)', 'rgba(255, 224, 128, 0.36)'];
+  for (let group = 0; group < 2; group++) {
+    ctx.fillStyle = cols[group];
+    ctx.beginPath();
+    for (let i = group; i < 16; i += 2) {
+      const mx = ((i * 197 + t * (12 + (i % 4) * 5) + parX * 16) % (W + 40)) - 20;
+      const my = 70 + ((i * 131 + Math.sin(t * 1.4 + i) * 34 + H) % (H - 160));
+      const r = 1.8 + (i % 3) * 0.85 + Math.sin(t * 3.2 + i * 1.7) * 0.6;
+      ctx.moveTo(mx + r, my);
+      ctx.arc(mx, my, Math.max(0.8, r), 0, Math.PI * 2);
+    }
+    ctx.fill();
+  }
+  ctx.restore();
+}
+
+export function drawAuroraRibbons(ctx, W, H, t, intensity) {
+  if (intensity <= 0.02) return;
+  const bands = [
+    { yBase: H * 0.20, amp: 34, freq: 0.0045, speed: 1.25, h: 74, fill: 'rgba(72, 242, 255, 0.22)', stitch: 'rgba(182, 255, 255, 0.48)' },
+    { yBase: H * 0.36, amp: 40, freq: 0.0038, speed: -1.05, h: 86, fill: 'rgba(248, 102, 226, 0.20)', stitch: 'rgba(255, 198, 246, 0.44)' },
+    { yBase: H * 0.54, amp: 30, freq: 0.0052, speed: 1.45, h: 68, fill: 'rgba(255, 214, 96, 0.18)', stitch: 'rgba(255, 242, 176, 0.44)' }
+  ];
+
+  ctx.save();
+  ctx.globalAlpha = Math.min(1, intensity);
+  const steps = 10;
+  for (let b = 0; b < bands.length; b++) {
+    const bd = bands[b];
+    ctx.fillStyle = bd.fill;
+    ctx.beginPath();
+    for (let s = 0; s <= steps; s++) {
+      const px = (s / steps) * W;
+      const py = bd.yBase + Math.sin(px * bd.freq + t * bd.speed + b * 1.8) * bd.amp;
+      if (s === 0) ctx.moveTo(px, py);
+      else ctx.lineTo(px, py);
+    }
+    for (let s = steps; s >= 0; s--) {
+      const px = (s / steps) * W;
+      const py = bd.yBase + bd.h + Math.sin(px * bd.freq + t * bd.speed + b * 1.8 + 0.7) * (bd.amp * 0.75);
+      ctx.lineTo(px, py);
+    }
+    ctx.closePath();
+    ctx.fill();
+
+    ctx.strokeStyle = bd.stitch;
+    ctx.lineWidth = 2;
+    ctx.setLineDash([8, 6]);
+    ctx.beginPath();
+    for (let s = 0; s <= steps; s++) {
+      const px = (s / steps) * W;
+      const py = bd.yBase + bd.h * 0.45 + Math.sin(px * bd.freq + t * bd.speed + b * 1.8) * bd.amp;
+      if (s === 0) ctx.moveTo(px, py);
+      else ctx.lineTo(px, py);
+    }
+    ctx.stroke();
+  }
+  ctx.setLineDash([]);
+  ctx.restore();
+}
+
+export function drawAnglerLureGlow(ctx, glowAmber, f, t) {
+  const lx = f.lureX ?? f.x;
+  const ly = f.lureY ?? f.y;
+  const pulse = 1 + Math.sin(t * 7.5 + (f.lurePhase || 0)) * 0.18 + (f.lungeTimer > 0 ? 0.35 : 0);
+  const rad = 42 * pulse;
+  if (glowAmber) {
+    ctx.drawImage(glowAmber, lx - rad, ly - rad, rad * 2, rad * 2);
+  }
+  ctx.fillStyle = f.lungeTimer > 0 ? 'rgba(255, 252, 210, 0.95)' : 'rgba(255, 236, 150, 0.85)';
+  ctx.beginPath();
+  ctx.arc(lx, ly, 4.8 * pulse, 0, Math.PI * 2);
+  ctx.fill();
+}
+
 export function drawCraftCursor(ctx, x, y, dashReady, t) {
   ctx.save();
   ctx.translate(x, y);

@@ -1,4 +1,4 @@
-// Phase B Meta-Game Catalog: 4 Playable Craft Heroes, 5 Animated Accessories, 10 Atlas Entries & 12 Felt Badges
+// Meta-Game Catalog: 5 Playable Craft Heroes, 5 Animated Accessories, 17 Atlas Entries & 20 Felt Badges
 
 export const HERO_SKINS = [
   {
@@ -11,7 +11,7 @@ export const HERO_SKINS = [
     eyePos: { x: 0.275, y: -0.055 },
     hatAnchor: { x: 0.16, y: -0.34 },
     scarfAnchor: { x: 0.12, y: 0.08 },
-    stats: { maxHearts: 3, surgeDurationMult: 1.0, dashCdMult: 1.0, turnMult: 1.0 }
+    stats: { maxHearts: 3, surgeDurationMult: 1.0, dashCdMult: 1.0, turnMult: 1.0, passiveMagnet: 0 }
   },
   {
     id: 'betta',
@@ -23,7 +23,7 @@ export const HERO_SKINS = [
     eyePos: { x: 0.34, y: -0.05 },
     hatAnchor: { x: 0.24, y: -0.26 },
     scarfAnchor: { x: 0.19, y: 0.08 },
-    stats: { maxHearts: 3, surgeDurationMult: 1.3, dashCdMult: 1.0, turnMult: 1.05 }
+    stats: { maxHearts: 3, surgeDurationMult: 1.3, dashCdMult: 1.0, turnMult: 1.05, passiveMagnet: 0 }
   },
   {
     id: 'whale',
@@ -35,7 +35,19 @@ export const HERO_SKINS = [
     eyePos: { x: 0.24, y: -0.01 },
     hatAnchor: { x: 0.14, y: -0.38 },
     scarfAnchor: { x: 0.08, y: 0.14 },
-    stats: { maxHearts: 4, surgeDurationMult: 1.0, dashCdMult: 1.04, turnMult: 0.96 }
+    stats: { maxHearts: 4, surgeDurationMult: 1.0, dashCdMult: 1.04, turnMult: 0.96, passiveMagnet: 0 }
+  },
+  {
+    id: 'bead',
+    name: 'Rybka-Koralik',
+    cost: 55,
+    assetKey: 'paper_hero_bead',
+    perkLabel: '🧲 Stały Magnes',
+    perkDesc: 'Ręcznie wyszywana koralikami! Delikatnie przyciąga Złote Guziki, bąbelki i Świetliki + jaśniejszy blask w głębinach!',
+    eyePos: { x: 0.26, y: -0.04 },
+    hatAnchor: { x: 0.15, y: -0.44 },
+    scarfAnchor: { x: 0.05, y: 0.14 },
+    stats: { maxHearts: 3, surgeDurationMult: 1.1, dashCdMult: 0.95, turnMult: 1.08, passiveMagnet: 185, lightBonus: 1.18 }
   },
   {
     id: 'ninja',
@@ -47,7 +59,7 @@ export const HERO_SKINS = [
     eyePos: { x: 0.31, y: -0.02 },
     hatAnchor: { x: 0.18, y: -0.30 },
     scarfAnchor: { x: 0.18, y: 0.10 },
-    stats: { maxHearts: 3, surgeDurationMult: 1.05, dashCdMult: 0.70, turnMult: 1.24 }
+    stats: { maxHearts: 3, surgeDurationMult: 1.05, dashCdMult: 0.70, turnMult: 1.24, passiveMagnet: 0 }
   }
 ];
 
@@ -172,6 +184,30 @@ export const ATLAS_SPECIES = [
     tierLabel: 'Etap 3 (+3 🟡)',
     canEat: true,
     funFact: 'Kapitan wraku z fioletowej włóczki! Puszcza zasłony dymne z czarnej bibułki — rozwiejesz je Zrywem!'
+  },
+  {
+    id: 'firefly',
+    name: 'Origami-Świetlik',
+    assetKey: 'paper_firefly',
+    tierLabel: 'Etap 1+ (Blask!)',
+    canEat: true,
+    funFact: 'Składana z neonowej bibułki rybka-latarenka! Po zjedzeniu poszerza Twój krąg światła w ciemnych głębinach!'
+  },
+  {
+    id: 'angler',
+    name: 'Żabnica-Latarenka',
+    assetKey: 'paper_angler',
+    tierLabel: 'Etap 3 (+3 🟡)',
+    canEat: true,
+    funFact: 'Wabi w mroku dyndającą żarówką z koralika i szarżuje z kłapnięciem — ale na Etapie 3 zjesz ją za 3 Złote Guziki!'
+  },
+  {
+    id: 'glow_jelly',
+    name: 'Meduza-Lampka',
+    assetKey: 'paper_glow_jelly',
+    tierLabel: 'Świeci i razi!',
+    canEat: false,
+    funFact: 'Plisowana lampka z neonowej bibułki i koralików! Rozświetla welurową głębię, ale jej wstążki paraliżują!'
   }
 ];
 
@@ -241,6 +277,38 @@ export const BADGES = [
     check: (d) => (d.totals?.inkCleared || 0) >= 3
   },
   {
+    id: 'abyss_diver',
+    icon: '🌌',
+    name: 'Nurek Głębin',
+    desc: 'Ukończ Poziom 7: Bibułkowy Jar.',
+    reward: 14,
+    check: (d) => !!d.levels?.level7?.completed
+  },
+  {
+    id: 'lantern_dodger',
+    icon: '🏮',
+    name: 'Pogromczyni Latarni',
+    desc: 'Ukończ Poziom 8: Latarnie Żabnic.',
+    reward: 16,
+    check: (d) => !!d.levels?.level8?.completed
+  },
+  {
+    id: 'aurora_queen',
+    icon: '✨',
+    name: 'Królowa Zorzy Głębin',
+    desc: 'Ukończ Poziom 9: Zorza Głębin.',
+    reward: 24,
+    check: (d) => !!d.levels?.level9?.completed
+  },
+  {
+    id: 'firefly_feast',
+    icon: '💡',
+    name: 'Świetlikowa Uczta',
+    desc: 'Zjedz łącznie 15 Origami-Świetlików.',
+    reward: 15,
+    check: (d) => (d.totals?.fireflies || 0) >= 15
+  },
+  {
     id: 'star_collector',
     icon: '⭐',
     name: 'Gwiazdkowy Skarbiec',
@@ -300,7 +368,7 @@ export const BADGES = [
     id: 'atlas_keeper',
     icon: '📖',
     name: 'Kustoszka Atlasu',
-    desc: 'Odkryj wszystkie 14 wpisów w Atlasie Wycinanek.',
+    desc: 'Odkryj wszystkie 17 wpisów w Atlasie Wycinanek.',
     reward: 25,
     check: (d) => ATLAS_SPECIES.every((sp) => !!d.atlas?.[sp.id]?.seen)
   }

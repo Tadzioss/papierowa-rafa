@@ -111,6 +111,31 @@ export const SPECIES = {
     mass: 6.2,
     score: 180,
     speed: [68, 105]
+  },
+  firefly: {
+    tier: 1, // Glowing Origami-Świetlik: edible Stage 1+, boosts light halo in dark abyss!
+    key: 'paper_firefly',
+    width: 60,
+    hitboxR: 18,
+    mass: 1.55,
+    score: 25,
+    speed: [82, 138]
+  },
+  angler: {
+    tier: 3, // Velvet Żabnica-Latarenka: dangles glowing glass-bead lure, lunges, edible Stage 3 (+3 buttons!)
+    key: 'paper_angler',
+    width: 176,
+    hitboxR: 40,
+    mass: 6.4,
+    score: 165,
+    speed: [74, 114]
+  },
+  glow_jelly: {
+    tier: 99, // Neon Tissue-Paper Lantern Jellyfish: glows brightly in the abyss, shocks on contact!
+    key: 'paper_glow_jelly',
+    width: 92,
+    hitboxR: 28,
+    riseSpeed: [34, 52]
   }
 };
 

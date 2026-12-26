@@ -1,7 +1,7 @@
-// Entry point for Papierowa Rafa — Worlds 1 & 2 Diorama Maps, Workshop, Atlas, 16 Badges, Endless & PWA v1.4.0
+// Entry point for Papierowa Rafa — Worlds 1-3 Diorama Maps, OLED Abyss, Workshop (5 Heroes), Atlas (17), 20 Badges & PWA v1.5.0
 
 import { LOGICAL_W, LOGICAL_H, ENDLESS_CONFIG } from './levels/world1.js';
-import { WORLDS_META, findLevelById } from './levels/world2.js';
+import { WORLDS_META, findLevelById } from './levels/world3.js';
 import { HERO_SKINS, ACCESSORIES, ATLAS_SPECIES, BADGES, getHeroById, getAccessoryById } from './meta.js';
 import { SaveStore } from './storage.js';
 import { SoundStudio } from './audio.js';
@@ -14,11 +14,14 @@ import { setupPwaUpdates, APP_VERSION } from './pwa-update.js';
 const DEFAULT_ASSETS = {
   paper_bg: './assets/paper_bg.webp',
   paper_bg_world2: './assets/paper_bg_world2.webp',
+  paper_bg_world3: './assets/paper_bg_world3.webp',
   paper_map_world1: './assets/paper_map_world1.webp',
   paper_map_world2: './assets/paper_map_world2.webp',
+  paper_map_world3: './assets/paper_map_world3.webp',
   paper_hero: './assets/paper_hero.webp',
   paper_hero_betta: './assets/paper_hero_betta.webp',
   paper_hero_whale: './assets/paper_hero_whale.webp',
+  paper_hero_bead: './assets/paper_hero_bead.webp',
   paper_hero_ninja: './assets/paper_hero_ninja.webp',
   paper_shark: './assets/paper_shark.webp',
   paper_hammerhead: './assets/paper_hammerhead.webp',
@@ -29,6 +32,9 @@ const DEFAULT_ASSETS = {
   paper_mine: './assets/paper_mine.webp',
   paper_manta: './assets/paper_manta.webp',
   paper_octopus: './assets/paper_octopus.webp',
+  paper_firefly: './assets/paper_firefly.webp',
+  paper_angler: './assets/paper_angler.webp',
+  paper_glow_jelly: './assets/paper_glow_jelly.webp',
   paper_origami_pink: './assets/paper_origami_pink.webp',
   paper_origami_yellow: './assets/paper_origami_yellow.webp',
   paper_origami_mint: './assets/paper_origami_mint.webp',
@@ -73,8 +79,10 @@ export function bootGame(embeddedAssets = null) {
   const hubWorldSubtitle = document.getElementById('hubWorldSubtitle');
   const btnWorld1 = document.getElementById('btnWorld1');
   const btnWorld2 = document.getElementById('btnWorld2');
+  const btnWorld3 = document.getElementById('btnWorld3');
   const w1StarsChip = document.getElementById('w1StarsChip');
   const w2StarsChip = document.getElementById('w2StarsChip');
+  const w3StarsChip = document.getElementById('w3StarsChip');
   const reefMapImg = document.getElementById('reefMapImg');
   const mapHeroPin = document.getElementById('mapHeroPin');
   const mapHeroPinImg = document.getElementById('mapHeroPinImg');
@@ -152,8 +160,12 @@ export function bootGame(embeddedAssets = null) {
     return bestId;
   }
 
-  // Default to World 2 if player already beat World 1 Level 3, else World 1!
-  let activeWorldId = store.getLevel('level3').completed ? 'world2' : 'world1';
+  // Default to World 3 if player beat World 2 Level 6, else World 2 if beat Level 3, else World 1!
+  let activeWorldId = store.getLevel('level6').completed
+    ? 'world3'
+    : store.getLevel('level3').completed
+      ? 'world2'
+      : 'world1';
   let selectedLevelId = getHighestUnlockedInWorld(activeWorldId);
   let currentLevelId = selectedLevelId;
   let pendingNextLevelId = null;
@@ -292,6 +304,7 @@ export function bootGame(embeddedAssets = null) {
 
     if (w1StarsChip) w1StarsChip.textContent = `${store.getWorldStars(['level1', 'level2', 'level3'])}/9⭐`;
     if (w2StarsChip) w2StarsChip.textContent = `${store.getWorldStars(['level4', 'level5', 'level6'])}/9⭐`;
+    if (w3StarsChip) w3StarsChip.textContent = `${store.getWorldStars(['level7', 'level8', 'level9'])}/9⭐`;
     if (btnWorld1) {
       btnWorld1.classList.toggle('active', activeWorldId === 'world1');
       btnWorld1.setAttribute('aria-selected', activeWorldId === 'world1' ? 'true' : 'false');
@@ -299,6 +312,10 @@ export function bootGame(embeddedAssets = null) {
     if (btnWorld2) {
       btnWorld2.classList.toggle('active', activeWorldId === 'world2');
       btnWorld2.setAttribute('aria-selected', activeWorldId === 'world2' ? 'true' : 'false');
+    }
+    if (btnWorld3) {
+      btnWorld3.classList.toggle('active', activeWorldId === 'world3');
+      btnWorld3.setAttribute('aria-selected', activeWorldId === 'world3' ? 'true' : 'false');
     }
 
     const earnedBadges = Object.keys(store.data.badges || {}).length;
@@ -723,8 +740,12 @@ export function bootGame(embeddedAssets = null) {
             : 'Ukończyłeś Słoneczną Rafę! Czeka na Ciebie Świat 2 — Zatopiony Statek!';
         } else if (lv.id === 'level6') {
           document.getElementById('endSubtitle').textContent = data.stars === 3
-            ? 'Legenda Rafy i Wraku! Perfekcyjny finał Świata 2!'
-            : 'Kapitan Wraku! Ukończyłeś wszystkie 6 poziomów Świata 1 i 2!';
+            ? 'Kapitan Wraku! Czas zanurkować w Świat 3 — Świecące Głębiny z Bibułki!'
+            : 'Ukończyłeś Zatopiony Statek! Otwierają się neonowe Głębiny Świata 3!';
+        } else if (lv.id === 'level9') {
+          document.getElementById('endSubtitle').textContent = data.stars === 3
+            ? 'Królowa Zorzy Głębin! Perfekcyjny finał Świata 3 (wszystkie 9 poziomów)!'
+            : 'Rozświetliłeś Świecące Głębiny! Ukończyłeś wszystkie 9 poziomów Światów 1–3!';
         } else {
           document.getElementById('endSubtitle').textContent = data.stars === 3
             ? 'Absolutna Królowa Głębin! Odblokowano kolejny poziom!'
@@ -757,7 +778,7 @@ export function bootGame(embeddedAssets = null) {
     document.getElementById('statPearls').textContent = `${data.stats.pearls} / x${data.maxCombo}`;
 
     const nextCandidate = !isEnd && isVictory
-      ? (data.nextLevelId || (lv.id === 'level3' ? 'level4' : null))
+      ? (data.nextLevelId || (lv.id === 'level3' ? 'level4' : lv.id === 'level6' ? 'level7' : null))
       : null;
     pendingNextLevelId = nextCandidate;
     if (btnNextLevel) {
@@ -765,7 +786,9 @@ export function bootGame(embeddedAssets = null) {
         const nextLv = findLevelById(pendingNextLevelId);
         btnNextLevel.textContent = lv.id === 'level3'
           ? `🏴‍☠️ Świat 2 — Poziom 4: ${nextLv.shortName}`
-          : `▶ Poziom ${nextLv.num}: ${nextLv.shortName}`;
+          : lv.id === 'level6'
+            ? `✨ Świat 3 — Poziom 7: ${nextLv.shortName}`
+            : `▶ Poziom ${nextLv.num}: ${nextLv.shortName}`;
         btnNextLevel.classList.remove('hidden');
         if (btnPlayAgain) btnPlayAgain.classList.add('secondary');
       } else {
@@ -835,12 +858,13 @@ export function bootGame(embeddedAssets = null) {
         hudSurgeText.textContent = sText;
       }
 
-      const buffsKey = `${h.shield ? 1 : 0}|${h.magnetSec}|${h.inCurrent ? 1 : 0}`;
+      const buffsKey = `${h.shield ? 1 : 0}|${h.magnetSec}|${h.lightBoostSec || 0}|${h.inCurrent ? 1 : 0}`;
       if (hudCache.buffsKey !== buffsKey) {
         hudCache.buffsKey = buffsKey;
         const buffs = [];
         if (h.shield) buffs.push('<span class="felt-pill" style="padding:4px 8px; font-size:11px; font-weight:800; color:#8ef5ff;">🛡️ Tarcza</span>');
         if (h.magnetSec > 0) buffs.push(`<span class="felt-pill" style="padding:4px 8px; font-size:11px; font-weight:800; color:#ffd6e4;">🧲 ${h.magnetSec}s</span>`);
+        if (h.lightBoostSec > 0) buffs.push(`<span class="felt-pill" style="padding:4px 8px; font-size:11px; font-weight:800; color:#9af9ff;">💡 ${h.lightBoostSec}s</span>`);
         if (h.inCurrent) buffs.push('<span class="felt-pill" style="padding:4px 8px; font-size:11px; font-weight:800; color:#fff2a8;">💨 Prąd!</span>');
         hudActiveBuffs.innerHTML = buffs.join('');
       }
@@ -943,6 +967,7 @@ export function bootGame(embeddedAssets = null) {
 
   btnWorld1?.addEventListener('click', () => switchWorld('world1'));
   btnWorld2?.addEventListener('click', () => switchWorld('world2'));
+  btnWorld3?.addEventListener('click', () => switchWorld('world3'));
 
   if (btnPlaySelected) {
     btnPlaySelected.addEventListener('click', () => {
