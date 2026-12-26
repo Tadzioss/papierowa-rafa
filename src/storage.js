@@ -1,4 +1,6 @@
-// Persistent localStorage Save Manager (Campaign progress, stars, golden buttons & mobile prefs)
+// Persistent localStorage Save Manager v2 (Campaign, Heroes, Accessories, Atlas, 12 Badges, Endless Top 5 & Prefs)
+
+import { BADGES } from './meta.js';
 
 const SAVE_KEY = 'papierowa_rafa_save_v1';
 const LEGACY_L1_KEY = 'papierowa_rafa_l1_best_v1';
@@ -17,6 +19,20 @@ function defaultSave() {
       level2: { unlocked: false, completed: false, stars: 0, bestScore: 0 },
       level3: { unlocked: false, completed: false, stars: 0, bestScore: 0 }
     },
+    equippedHero: 'clownfish',
+    unlockedHeroes: ['clownfish'],
+    equippedAccessory: 'none',
+    unlockedAccessories: ['none'],
+    atlas: {},
+    badges: {},
+    totals: {
+      origami: 0,
+      pearls: 0,
+      crabs: 0,
+      rainbowWaves: 0,
+      runs: 0
+    },
+    endlessTop5: [],
     prefs: {
       haptics: true,
       leftHanded: false,
@@ -45,6 +61,18 @@ export class SaveStore {
           level2: { ...base.levels.level2, ...(parsed.levels?.level2 || {}) },
           level3: { ...base.levels.level3, ...(parsed.levels?.level3 || {}) }
         },
+        equippedHero: parsed.equippedHero || 'clownfish',
+        unlockedHeroes: Array.isArray(parsed.unlockedHeroes) && parsed.unlockedHeroes.length
+          ? [...new Set(['clownfish', ...parsed.unlockedHeroes])]
+          : ['clownfish'],
+        equippedAccessory: parsed.equippedAccessory || 'none',
+        unlockedAccessories: Array.isArray(parsed.unlockedAccessories) && parsed.unlockedAccessories.length
+          ? [...new Set(['none', ...parsed.unlockedAccessories])]
+          : ['none'],
+        atlas: (parsed.atlas && typeof parsed.atlas === 'object') ? parsed.atlas : {},
+        badges: (parsed.badges && typeof parsed.badges === 'object') ? parsed.badges : {},
+        totals: { ...base.totals, ...(parsed.totals || {}) },
+        endlessTop5: Array.isArray(parsed.endlessTop5) ? parsed.endlessTop5.slice(0, 5) : [],
         prefs: { ...base.prefs, ...(parsed.prefs || {}) }
       };
     } catch {
@@ -72,7 +100,59 @@ export class SaveStore {
     return Object.keys(this.data.levels).length * 3;
   }
 
-  recordRun(levelId, score, isVictory, stars = 0, buttonsEarned = 0, nextLevelId = null) {
+  recordAtlasSeen(speciesId) {
+    if (!speciesId) return;
+    if (!this.data.atlas[speciesId]) {
+      this.data.atlas[speciesId] = { seen: true, eaten: 0 };
+    } else if (!this.data.atlas[speciesId].seen) {
+      this.data.atlas[speciesId].seen = true;
+    }
+  }
+
+  recordAtlasEaten(speciesId, count = 1) {
+    if (!speciesId) return;
+    if (!this.data.atlas[speciesId]) {
+      this.data.atlas[speciesId] = { seen: true, eaten: 0 };
+    }
+    this.data.atlas[speciesId].seen = true;
+    this.data.atlas[speciesId].eaten = (this.data.atlas[speciesId].eaten || 0) + count;
+  }
+
+  buyOrEquipHero(heroId, cost) {
+    if (this.data.unlockedHeroes.includes(heroId)) {
+      this.data.equippedHero = heroId;
+      this.save();
+      return { ok: true, bought: false, newBadges: [] };
+    }
+    if ((this.data.buttons || 0) < cost) {
+      return { ok: false, bought: false, newBadges: [] };
+    }
+    this.data.buttons -= cost;
+    this.data.unlockedHeroes.push(heroId);
+    this.data.equippedHero = heroId;
+    const newBadges = this.evaluateBadges();
+    this.save();
+    return { ok: true, bought: true, newBadges };
+  }
+
+  buyOrEquipAccessory(accId, cost) {
+    if (this.data.unlockedAccessories.includes(accId)) {
+      this.data.equippedAccessory = accId;
+      this.save();
+      return { ok: true, bought: false, newBadges: [] };
+    }
+    if ((this.data.buttons || 0) < cost) {
+      return { ok: false, bought: false, newBadges: [] };
+    }
+    this.data.buttons -= cost;
+    this.data.unlockedAccessories.push(accId);
+    this.data.equippedAccessory = accId;
+    const newBadges = this.evaluateBadges();
+    this.save();
+    return { ok: true, bought: true, newBadges };
+  }
+
+  recordRun(levelId, score, isVictory, stars = 0, buttonsEarned = 0, nextLevelId = null, runMeta = null) {
     const lv = this.data.levels[levelId];
     if (lv) {
       lv.bestScore = Math.max(lv.bestScore || 0, score);
@@ -85,8 +165,61 @@ export class SaveStore {
       }
     }
     this.data.buttons = (this.data.buttons || 0) + (buttonsEarned || 0);
+    this._mergeRunMeta(runMeta);
+    const newBadges = this.evaluateBadges();
     this.save();
-    return lv ? lv.bestScore : score;
+    return { bestScore: lv ? lv.bestScore : score, newBadges };
+  }
+
+  recordEndlessRun(score, wave, heroId, buttonsEarned = 0, runMeta = null) {
+    this.data.buttons = (this.data.buttons || 0) + (buttonsEarned || 0);
+    this._mergeRunMeta(runMeta);
+
+    const entry = {
+      score: Math.round(score || 0),
+      wave: Math.max(1, wave || 1),
+      heroId: heroId || this.data.equippedHero || 'clownfish',
+      ts: Date.now()
+    };
+    const list = [...(this.data.endlessTop5 || []), entry]
+      .sort((a, b) => b.score - a.score)
+      .slice(0, 5);
+    this.data.endlessTop5 = list;
+    const rank = list.indexOf(entry) + 1;
+    const newBadges = this.evaluateBadges();
+    this.save();
+    return { bestScore: list[0]?.score || score, rank: rank > 0 ? rank : null, newBadges };
+  }
+
+  _mergeRunMeta(runMeta) {
+    if (!runMeta) return;
+    const t = this.data.totals;
+    t.runs = (t.runs || 0) + 1;
+    t.origami = (t.origami || 0) + (runMeta.origami || 0);
+    t.pearls = (t.pearls || 0) + (runMeta.pearls || 0);
+    t.crabs = (t.crabs || 0) + (runMeta.crabs || 0);
+    if (runMeta.hitRainbow) t.rainbowWaves = (t.rainbowWaves || 0) + 1;
+    if (runMeta.seen) {
+      for (const sp of runMeta.seen) this.recordAtlasSeen(sp);
+    }
+    if (runMeta.eaten) {
+      for (const [sp, cnt] of Object.entries(runMeta.eaten)) {
+        if (cnt > 0) this.recordAtlasEaten(sp, cnt);
+      }
+    }
+  }
+
+  evaluateBadges() {
+    const unlockedNow = [];
+    for (const b of BADGES) {
+      if (this.data.badges[b.id]) continue;
+      if (b.check(this.data, this)) {
+        this.data.badges[b.id] = true;
+        this.data.buttons = (this.data.buttons || 0) + (b.reward || 0);
+        unlockedNow.push(b);
+      }
+    }
+    return unlockedNow;
   }
 
   setPref(key, val) {

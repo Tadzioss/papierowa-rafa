@@ -1,9 +1,11 @@
-// Entry point for Papierowa Rafa — World 1 Diorama Map, Mobile-Optimized 60/120 FPS Loop & PWA
+// Entry point for Papierowa Rafa — World 1 Diorama Map, Workshop, Atlas, 12 Badges, Endless Arcade & PWA v1.3.0
 
-import { LOGICAL_W, LOGICAL_H, WORLD_1_LEVELS, getLevelById } from './levels/world1.js';
+import { LOGICAL_W, LOGICAL_H, WORLD_1_LEVELS, ENDLESS_CONFIG, getLevelById } from './levels/world1.js';
+import { HERO_SKINS, ACCESSORIES, ATLAS_SPECIES, BADGES, getHeroById, getAccessoryById } from './meta.js';
 import { SaveStore } from './storage.js';
 import { SoundStudio } from './audio.js';
 import { InputController } from './input.js';
+import { drawArticulatedFish } from './animator.js';
 import { ReefWorld } from './entities.js';
 import { PapercraftRenderer } from './renderer.js';
 import { setupPwaUpdates, APP_VERSION } from './pwa-update.js';
@@ -12,6 +14,9 @@ const DEFAULT_ASSETS = {
   paper_bg: './assets/paper_bg.webp',
   paper_map_world1: './assets/paper_map_world1.webp',
   paper_hero: './assets/paper_hero.webp',
+  paper_hero_betta: './assets/paper_hero_betta.webp',
+  paper_hero_whale: './assets/paper_hero_whale.webp',
+  paper_hero_ninja: './assets/paper_hero_ninja.webp',
   paper_shark: './assets/paper_shark.webp',
   paper_hammerhead: './assets/paper_hammerhead.webp',
   paper_crab: './assets/paper_crab.webp',
@@ -51,8 +56,12 @@ export function bootGame(embeddedAssets = null) {
   const touchDashBtn = document.getElementById('touchDashBtn');
 
   const overlayTitle = document.getElementById('overlayTitle');
+  const overlayWorkshop = document.getElementById('overlayWorkshop');
+  const overlayAtlas = document.getElementById('overlayAtlas');
+  const overlayEndless = document.getElementById('overlayEndless');
   const overlayPause = document.getElementById('overlayPause');
   const overlayEnd = document.getElementById('overlayEnd');
+
   const titleIcon = document.getElementById('titleIcon');
   const reefMapImg = document.getElementById('reefMapImg');
   const mapHeroPin = document.getElementById('mapHeroPin');
@@ -68,6 +77,7 @@ export function bootGame(embeddedAssets = null) {
 
   const walletStars = document.getElementById('walletStars');
   const walletButtons = document.getElementById('walletButtons');
+  const hubBadgeCount = document.getElementById('hubBadgeCount');
   const settingsDrawer = document.getElementById('settingsDrawer');
   const btnToggleSettings = document.getElementById('btnToggleSettings');
   const btnPrefHaptics = document.getElementById('btnPrefHaptics');
@@ -77,6 +87,27 @@ export function bootGame(embeddedAssets = null) {
   const pauseLevelSub = document.getElementById('pauseLevelSub');
   const btnNextLevel = document.getElementById('btnNextLevel');
   const btnPlayAgain = document.getElementById('btnPlayAgain');
+  const endBadgesBanner = document.getElementById('endBadgesBanner');
+
+  // Workshop elements
+  const workshopButtons = document.getElementById('workshopButtons');
+  const workshopPreviewCanvas = document.getElementById('workshopPreviewCanvas');
+  const workshopPreviewCtx = workshopPreviewCanvas ? workshopPreviewCanvas.getContext('2d') : null;
+  const previewHeroName = document.getElementById('previewHeroName');
+  const previewHeroPerk = document.getElementById('previewHeroPerk');
+  const previewHeroDesc = document.getElementById('previewHeroDesc');
+  const tabShopHeroes = document.getElementById('tabShopHeroes');
+  const tabShopAccessories = document.getElementById('tabShopAccessories');
+  const workshopGrid = document.getElementById('workshopGrid');
+
+  // Atlas & Badges elements
+  const atlasSubtitle = document.getElementById('atlasSubtitle');
+  const tabAtlasSpecies = document.getElementById('tabAtlasSpecies');
+  const tabAtlasBadges = document.getElementById('tabAtlasBadges');
+  const atlasContentGrid = document.getElementById('atlasContentGrid');
+
+  // Endless elements
+  const endlessLeaderboard = document.getElementById('endlessLeaderboard');
 
   const btnToggleMusic = document.getElementById('btnToggleMusic');
   const btnToggleSfx = document.getElementById('btnToggleSfx');
@@ -84,7 +115,6 @@ export function bootGame(embeddedAssets = null) {
 
   if (titleIcon && assets.paper_icon) titleIcon.src = assets.paper_icon;
   if (reefMapImg && assets.paper_map_world1) reefMapImg.src = assets.paper_map_world1;
-  if (mapHeroPinImg && assets.paper_hero) mapHeroPinImg.src = assets.paper_hero;
 
   const sound = new SoundStudio();
   sound.musicEnabled = store.data.prefs.music !== false;
@@ -96,7 +126,6 @@ export function bootGame(embeddedAssets = null) {
   let world = null;
   let input = null;
 
-  // Start map selection on the player's highest unlocked level!
   function getHighestUnlockedLevelId() {
     let bestId = WORLD_1_LEVELS[0].id;
     for (const lv of WORLD_1_LEVELS) {
@@ -109,6 +138,10 @@ export function bootGame(embeddedAssets = null) {
   let currentLevelId = selectedLevelId;
   let pendingNextLevelId = null;
   let lastHeroPinX = getLevelById(selectedLevelId).mapPos.x;
+  let workshopTab = 'heroes'; // 'heroes' | 'accessories'
+  let atlasTab = 'species';   // 'species' | 'badges'
+  let workshopOpen = false;
+  let previewPhase = 0;
 
   function setTouchControlsActive(active) {
     touchJoyBase.classList.toggle('active-play', active);
@@ -121,7 +154,15 @@ export function bootGame(embeddedAssets = null) {
     bannerToast.textContent = msg;
     bannerToast.classList.add('show');
     clearTimeout(toastTimer);
-    toastTimer = setTimeout(() => bannerToast.classList.remove('show'), 2200);
+    toastTimer = setTimeout(() => bannerToast.classList.remove('show'), 2400);
+  }
+
+  function syncEquippedMapSprite() {
+    const heroSkin = getHeroById(store.data.equippedHero);
+    if (mapHeroPinImg && assets[heroSkin.assetKey]) {
+      mapHeroPinImg.src = assets[heroSkin.assetKey];
+    }
+    if (world) world.applyEquippedCosmetics();
   }
 
   function syncPrefsUI() {
@@ -193,6 +234,7 @@ export function bootGame(embeddedAssets = null) {
 
   function renderSelectedDock() {
     const lv = getLevelById(selectedLevelId);
+    if (!lv || lv.isEndless) return;
     const prog = store.getLevel(lv.id);
     const locked = !prog.unlocked;
 
@@ -222,6 +264,11 @@ export function bootGame(embeddedAssets = null) {
   function renderReefMap() {
     if (walletStars) walletStars.textContent = `${store.getTotalStars()}/${store.getMaxStars()}`;
     if (walletButtons) walletButtons.textContent = String(store.data.buttons || 0);
+    if (workshopButtons) workshopButtons.textContent = String(store.data.buttons || 0);
+    const earnedBadges = Object.keys(store.data.badges || {}).length;
+    if (hubBadgeCount) hubBadgeCount.textContent = `${earnedBadges}/${BADGES.length}`;
+
+    syncEquippedMapSprite();
 
     if (mapTrail1) mapTrail1.classList.toggle('unlocked', !!store.getLevel('level2').unlocked);
     if (mapTrail2) mapTrail2.classList.toggle('unlocked', !!store.getLevel('level3').unlocked);
@@ -268,7 +315,6 @@ export function bootGame(embeddedAssets = null) {
         }
         selectedLevelId = lv.id;
         store.vibrate(10);
-        // Update node highlight cleanly without rebuilding DOM!
         for (const child of mapNodesLayer.children) child.classList.remove('selected');
         node.classList.add('selected');
         renderSelectedDock();
@@ -278,6 +324,271 @@ export function bootGame(embeddedAssets = null) {
     }
 
     renderSelectedDock();
+  }
+
+  // ---------- Pracownia Rękodzieła (Workshop) ----------
+  function renderWorkshop() {
+    if (workshopButtons) workshopButtons.textContent = String(store.data.buttons || 0);
+    if (walletButtons) walletButtons.textContent = String(store.data.buttons || 0);
+
+    const activeHero = getHeroById(store.data.equippedHero);
+    const activeAcc = getAccessoryById(store.data.equippedAccessory);
+    if (previewHeroName) {
+      previewHeroName.textContent = activeAcc.id !== 'none'
+        ? `${activeHero.name} + ${activeAcc.icon}`
+        : activeHero.name;
+    }
+    if (previewHeroPerk) previewHeroPerk.textContent = activeHero.perkLabel;
+    if (previewHeroDesc) previewHeroDesc.textContent = activeHero.perkDesc;
+
+    if (tabShopHeroes) tabShopHeroes.classList.toggle('active', workshopTab === 'heroes');
+    if (tabShopAccessories) tabShopAccessories.classList.toggle('active', workshopTab === 'accessories');
+    if (!workshopGrid) return;
+
+    workshopGrid.innerHTML = '';
+    const coins = store.data.buttons || 0;
+
+    if (workshopTab === 'heroes') {
+      for (const hero of HERO_SKINS) {
+        const owned = store.data.unlockedHeroes.includes(hero.id);
+        const equipped = store.data.equippedHero === hero.id;
+        const canAfford = coins >= hero.cost;
+
+        const card = document.createElement('div');
+        card.className = `shop-card${equipped ? ' equipped' : ''}`;
+        const btnCls = equipped ? 'equipped' : owned ? 'owned' : canAfford ? '' : 'cant-afford';
+        const btnLabel = equipped
+          ? '✓ Wybrana rybka'
+          : owned
+            ? 'Załóż rybkę'
+            : canAfford
+              ? `🟡 ${hero.cost} — Uszyj!`
+              : `🔒 ${hero.cost} 🟡`;
+
+        card.innerHTML = `
+          <div>
+            <div class="shop-card-head">
+              <img class="shop-card-thumb" src="${assets[hero.assetKey] || ''}" alt="${hero.name}" />
+              <div>
+                <h4 class="shop-card-title">${hero.name}</h4>
+                <span class="shop-card-perk">${hero.perkLabel}</span>
+              </div>
+            </div>
+            <p class="shop-card-desc" style="margin-top:5px;">${hero.perkDesc}</p>
+          </div>
+          <button type="button" class="shop-action-btn ${btnCls}">${btnLabel}</button>
+        `;
+
+        card.querySelector('button').addEventListener('click', () => {
+          if (equipped) return;
+          const res = store.buyOrEquipHero(hero.id, hero.cost);
+          if (!res.ok) {
+            store.vibrate([15, 20, 15]);
+            showToast(`POTRZEBUJESZ ${hero.cost} ZŁOTYCH GUZIKÓW!`);
+            return;
+          }
+          sound.unlock();
+          if (res.bought) {
+            sound.playBuyCraft();
+            store.vibrate([18, 20, 26]);
+            showToast(`USZYTO: ${hero.name.toUpperCase()}!`);
+          } else {
+            sound.playButtonPickup();
+            store.vibrate(12);
+          }
+          if (res.newBadges.length > 0) {
+            sound.playBadgeUnlock();
+            showToast(`🏅 NASZYWKA: ${res.newBadges[0].name} (+${res.newBadges[0].reward} 🟡)!`);
+          }
+          renderReefMap();
+          renderWorkshop();
+        });
+
+        workshopGrid.appendChild(card);
+      }
+    } else {
+      for (const acc of ACCESSORIES) {
+        const owned = store.data.unlockedAccessories.includes(acc.id);
+        const equipped = store.data.equippedAccessory === acc.id;
+        const canAfford = coins >= acc.cost;
+
+        const card = document.createElement('div');
+        card.className = `shop-card${equipped ? ' equipped' : ''}`;
+        const btnCls = equipped ? 'equipped' : owned ? 'owned' : canAfford ? '' : 'cant-afford';
+        const btnLabel = equipped
+          ? '✓ Założone'
+          : owned
+            ? 'Załóż'
+            : canAfford
+              ? `🟡 ${acc.cost} — Kup!`
+              : `🔒 ${acc.cost} 🟡`;
+
+        card.innerHTML = `
+          <div>
+            <div class="shop-card-head">
+              <div class="shop-card-emoji">${acc.icon}</div>
+              <div>
+                <h4 class="shop-card-title">${acc.name}</h4>
+                <span class="shop-card-perk">${acc.cost === 0 ? 'Darmowe' : `${acc.cost} 🟡`}</span>
+              </div>
+            </div>
+            <p class="shop-card-desc" style="margin-top:5px;">${acc.desc}</p>
+          </div>
+          <button type="button" class="shop-action-btn ${btnCls}">${btnLabel}</button>
+        `;
+
+        card.querySelector('button').addEventListener('click', () => {
+          if (equipped) return;
+          const res = store.buyOrEquipAccessory(acc.id, acc.cost);
+          if (!res.ok) {
+            store.vibrate([15, 20, 15]);
+            showToast(`POTRZEBUJESZ ${acc.cost} ZŁOTYCH GUZIKÓW!`);
+            return;
+          }
+          sound.unlock();
+          if (res.bought) {
+            sound.playBuyCraft();
+            store.vibrate([18, 20, 26]);
+            showToast(`DODATEK: ${acc.name.toUpperCase()}!`);
+          } else {
+            sound.playButtonPickup();
+            store.vibrate(12);
+          }
+          if (res.newBadges.length > 0) {
+            sound.playBadgeUnlock();
+            showToast(`🏅 NASZYWKA: ${res.newBadges[0].name} (+${res.newBadges[0].reward} 🟡)!`);
+          }
+          renderReefMap();
+          renderWorkshop();
+        });
+
+        workshopGrid.appendChild(card);
+      }
+    }
+  }
+
+  function renderWorkshopPreview(dt) {
+    if (!workshopOpen || !workshopPreviewCtx || !workshopPreviewCanvas) return;
+    previewPhase += dt * 4.2;
+    const ctx = workshopPreviewCtx;
+    const W = workshopPreviewCanvas.width;
+    const H = workshopPreviewCanvas.height;
+    ctx.clearRect(0, 0, W, H);
+
+    // Subtle rising craft bubbles inside preview porthole
+    ctx.fillStyle = 'rgba(255, 255, 255, 0.30)';
+    for (let i = 0; i < 6; i++) {
+      const bx = 28 + i * 48 + Math.sin(previewPhase * 0.6 + i) * 6;
+      const by = H - (((previewPhase * 18 + i * 31) % (H + 16)));
+      ctx.beginPath();
+      ctx.arc(bx, by, 3 + (i % 3), 0, Math.PI * 2);
+      ctx.fill();
+    }
+
+    const heroSkin = getHeroById(store.data.equippedHero);
+    const img = renderer.img[heroSkin.assetKey] || renderer.img.paper_hero;
+    const sil = renderer.sil[heroSkin.assetKey] || renderer.sil.paper_hero;
+    drawArticulatedFish(ctx, img, sil, {
+      x: W * 0.5,
+      y: H * 0.56 + Math.sin(previewPhase * 0.65) * 6,
+      width: 146,
+      flipAngle: 0,
+      rot: Math.sin(previewPhase * 0.5) * 0.06,
+      swimPhase: previewPhase * 1.45,
+      waveAmp: 0.085,
+      waveFreq: 4.5,
+      strips: 8,
+      depth: 0.7,
+      shadowPx: 10,
+      eyePos: heroSkin.eyePos,
+      hatAnchor: heroSkin.hatAnchor,
+      scarfAnchor: heroSkin.scarfAnchor,
+      accessory: store.data.equippedAccessory || 'none',
+      t: previewPhase * 0.25
+    });
+  }
+
+  // ---------- Atlas Wycinanek & 12 Filcowych Naszywek ----------
+  function renderAtlasModal() {
+    if (tabAtlasSpecies) tabAtlasSpecies.classList.toggle('active', atlasTab === 'species');
+    if (tabAtlasBadges) tabAtlasBadges.classList.toggle('active', atlasTab === 'badges');
+
+    const seenCount = ATLAS_SPECIES.filter((s) => !!store.data.atlas?.[s.id]?.seen).length;
+    const badgeCount = Object.keys(store.data.badges || {}).length;
+    if (atlasSubtitle) {
+      atlasSubtitle.textContent = `Odkryto ${seenCount}/${ATLAS_SPECIES.length} gatunków • Zdobyto ${badgeCount}/${BADGES.length} naszywek`;
+    }
+    if (!atlasContentGrid) return;
+    atlasContentGrid.innerHTML = '';
+
+    if (atlasTab === 'species') {
+      for (const sp of ATLAS_SPECIES) {
+        const entry = store.data.atlas?.[sp.id];
+        const seen = !!entry?.seen;
+        const eaten = entry?.eaten || 0;
+
+        const card = document.createElement('div');
+        card.className = `atlas-card${seen ? '' : ' unseen'}`;
+        const eatenBadge = seen && sp.canEat ? `<span class="atlas-tag">Zjedzono: ${eaten}</span>` : '';
+
+        card.innerHTML = `
+          <img class="atlas-thumb" src="${assets[sp.assetKey] || ''}" alt="${seen ? sp.name : '?'}" />
+          <div class="atlas-meta">
+            <h4 class="atlas-name">${seen ? sp.name : '??? (Nieodkryty)'}</h4>
+            <div class="atlas-tags">
+              <span class="atlas-tag">${sp.tierLabel}</span>
+              ${eatenBadge}
+            </div>
+            <p class="atlas-fact">${seen ? sp.funFact : 'Wypłyń na rafę, aby spotkać tego mieszkańca!'}</p>
+          </div>
+        `;
+        atlasContentGrid.appendChild(card);
+      }
+    } else {
+      for (const b of BADGES) {
+        const earned = !!store.data.badges?.[b.id];
+        const card = document.createElement('div');
+        card.className = `badge-card${earned ? ' earned' : ''}`;
+        card.innerHTML = `
+          <div class="badge-patch">${earned ? b.icon : '🔒'}</div>
+          <div class="atlas-meta">
+            <h4 class="atlas-name">${b.name}</h4>
+            <p class="atlas-fact">${b.desc}</p>
+          </div>
+          <div class="badge-reward">${earned ? '✓' : `+${b.reward} 🟡`}</div>
+        `;
+        atlasContentGrid.appendChild(card);
+      }
+    }
+  }
+
+  // ---------- Wieczna Uczta (Endless Top 5) ----------
+  function renderEndlessModal() {
+    if (!endlessLeaderboard) return;
+    const rows = store.data.endlessTop5 || [];
+    if (rows.length === 0) {
+      endlessLeaderboard.innerHTML = `
+        <div class="lb-row" style="justify-content:center; color:#5e7987;">
+          Brak jeszcze rekordów — wskakuj i ustanów pierwszy wynik Top 5!
+        </div>
+      `;
+      return;
+    }
+
+    const medals = ['🥇', '🥈', '🥉', '4.', '5.'];
+    endlessLeaderboard.innerHTML = rows.map((r, idx) => {
+      const hero = getHeroById(r.heroId);
+      return `
+        <div class="lb-row${idx === 0 ? ' top1' : ''}">
+          <div class="lb-left">
+            <span style="min-width:24px;">${medals[idx] || `${idx + 1}.`}</span>
+            <img class="lb-hero-mini" src="${assets[hero.assetKey] || ''}" alt="" />
+            <span>Fala ${r.wave || 1}</span>
+          </div>
+          <strong style="color:#c8561e; font-variant-numeric:tabular-nums;">${r.score} pkt</strong>
+        </div>
+      `;
+    }).join('');
   }
 
   // Automatic PWA update lifecycle (skipped in embedded single-file preview)
@@ -298,42 +609,79 @@ export function bootGame(embeddedAssets = null) {
   }
 
   function showEndModal(isVictory, data) {
-    const lv = getLevelById(data.levelId || currentLevelId);
+    const isEnd = !!data.isEndless;
     const earned = data.buttonsEarned || 0;
-    const best = store.recordRun(
-      lv.id,
-      data.score,
-      isVictory,
-      isVictory ? data.stars : 0,
-      earned,
-      data.nextLevelId || null
-    );
-    if (isVictory && data.nextLevelId) {
-      selectedLevelId = data.nextLevelId;
+    let best = data.score;
+    let newBadges = [];
+    let endlessRank = null;
+
+    if (isEnd) {
+      const res = store.recordEndlessRun(data.score, data.wave || 1, data.heroId, earned, data.runMeta);
+      best = res.bestScore;
+      endlessRank = res.rank;
+      newBadges = res.newBadges;
+    } else {
+      const lv = getLevelById(data.levelId || currentLevelId);
+      const res = store.recordRun(
+        lv.id,
+        data.score,
+        isVictory,
+        isVictory ? data.stars : 0,
+        earned,
+        data.nextLevelId || null,
+        data.runMeta
+      );
+      best = res.bestScore;
+      newBadges = res.newBadges;
+      if (isVictory && data.nextLevelId) {
+        selectedLevelId = data.nextLevelId;
+      }
     }
+
     renderReefMap();
 
-    document.getElementById('endTitle').textContent = isVictory
-      ? `Poziom ${lv.num} Ukończony!`
-      : 'Koniec Przygody!';
-
-    document.getElementById('endStars').textContent = isVictory
-      ? ('⭐'.repeat(data.stars) + '☆'.repeat(3 - data.stars))
-      : '💫🐠💫';
-
-    if (isVictory) {
-      if (!data.nextLevelId) {
-        document.getElementById('endSubtitle').textContent = data.stars === 3
-          ? 'Mistrzyni całego Świata 1! Perfekcyjny wynik!'
-          : 'Ukończyłeś wszystkie 3 poziomy Słonecznej Rafy!';
-      } else {
-        document.getElementById('endSubtitle').textContent = data.stars === 3
-          ? 'Absolutna Królowa Rafy! Odblokowano kolejny poziom!'
-          : 'Świetne pływanie! Kolejny poziom jest już otwarty!';
-      }
-    } else {
+    if (isEnd) {
+      document.getElementById('endTitle').textContent = `Wieczna Uczta — Fala ${data.wave || 1}!`;
+      document.getElementById('endStars').textContent = endlessRank
+        ? `🏆 #${endlessRank} W TOP 5!`
+        : '♾️🐠♾️';
       document.getElementById('endSubtitle').textContent =
-        data.causeText || 'Rafa była dziś groźna — spróbuj jeszcze raz!';
+        data.causeText || 'Świetny bieg bez końca — spróbuj pobić swój rekord!';
+    } else {
+      const lv = getLevelById(data.levelId || currentLevelId);
+      document.getElementById('endTitle').textContent = isVictory
+        ? `Poziom ${lv.num} Ukończony!`
+        : 'Koniec Przygody!';
+      document.getElementById('endStars').textContent = isVictory
+        ? ('⭐'.repeat(data.stars) + '☆'.repeat(3 - data.stars))
+        : '💫🐠💫';
+
+      if (isVictory) {
+        if (!data.nextLevelId) {
+          document.getElementById('endSubtitle').textContent = data.stars === 3
+            ? 'Mistrzyni całego Świata 1! Perfekcyjny wynik!'
+            : 'Ukończyłeś wszystkie 3 poziomy Słonecznej Rafy!';
+        } else {
+          document.getElementById('endSubtitle').textContent = data.stars === 3
+            ? 'Absolutna Królowa Rafy! Odblokowano kolejny poziom!'
+            : 'Świetne pływanie! Kolejny poziom jest już otwarty!';
+        }
+      } else {
+        document.getElementById('endSubtitle').textContent =
+          data.causeText || 'Rafa była dziś groźna — spróbuj jeszcze raz!';
+      }
+    }
+
+    if (endBadgesBanner) {
+      if (newBadges.length > 0) {
+        sound.playBadgeUnlock();
+        const totalBonus = newBadges.reduce((acc, b) => acc + (b.reward || 0), 0);
+        const names = newBadges.map((b) => `${b.icon} ${b.name}`).join(' • ');
+        endBadgesBanner.textContent = `🏅 Nowa naszywka: ${names} (+${totalBonus} 🟡!)`;
+        endBadgesBanner.classList.remove('hidden');
+      } else {
+        endBadgesBanner.classList.add('hidden');
+      }
     }
 
     document.getElementById('statScore').textContent = String(data.score);
@@ -344,7 +692,7 @@ export function bootGame(embeddedAssets = null) {
     document.getElementById('statLarge').textContent = String(data.stats.large);
     document.getElementById('statPearls').textContent = `${data.stats.pearls} / x${data.maxCombo}`;
 
-    pendingNextLevelId = isVictory && data.nextLevelId ? data.nextLevelId : null;
+    pendingNextLevelId = !isEnd && isVictory && data.nextLevelId ? data.nextLevelId : null;
     if (btnNextLevel) {
       if (pendingNextLevelId) {
         const nextLv = getLevelById(pendingNextLevelId);
@@ -363,8 +711,8 @@ export function bootGame(embeddedAssets = null) {
 
   // Zero-thrash diffed HUD state cache (eliminates 120Hz DOM/innerHTML churn on high-refresh phones!)
   const hudCache = {
-    levelNum: -1,
-    hearts: -1,
+    badgeKey: '',
+    heartsKey: '',
     score: -1,
     stageName: '',
     growthStep: -1,
@@ -376,14 +724,19 @@ export function bootGame(embeddedAssets = null) {
   world = new ReefWorld(sound, store, {
     onToast: showToast,
     onHud(h) {
-      const lvNum = h.levelNum || 1;
-      if (hudCache.levelNum !== lvNum) {
-        hudCache.levelNum = lvNum;
-        if (hudLevelBadge) hudLevelBadge.textContent = `P${lvNum}`;
+      const badgeKey = h.isEndless ? `∞ F${h.wave || 1}` : `P${h.levelNum || 1}`;
+      if (hudCache.badgeKey !== badgeKey) {
+        hudCache.badgeKey = badgeKey;
+        if (hudLevelBadge) {
+          hudLevelBadge.textContent = badgeKey;
+          hudLevelBadge.classList.toggle('endless', !!h.isEndless);
+        }
       }
-      if (hudCache.hearts !== h.hearts) {
-        hudCache.hearts = h.hearts;
-        hudHearts.textContent = '♥'.repeat(Math.max(0, h.hearts)) + '♡'.repeat(Math.max(0, 3 - h.hearts));
+      const maxH = h.maxHearts || 3;
+      const heartsKey = `${h.hearts}/${maxH}`;
+      if (hudCache.heartsKey !== heartsKey) {
+        hudCache.heartsKey = heartsKey;
+        hudHearts.textContent = '♥'.repeat(Math.max(0, h.hearts)) + '♡'.repeat(Math.max(0, maxH - h.hearts));
       }
       if (hudCache.score !== h.score) {
         hudCache.score = h.score;
@@ -427,11 +780,19 @@ export function bootGame(embeddedAssets = null) {
     onGameOver: (data) => showEndModal(false, data)
   });
 
+  function hideAllHubSubmodals() {
+    workshopOpen = false;
+    if (overlayWorkshop) overlayWorkshop.classList.add('hidden');
+    if (overlayAtlas) overlayAtlas.classList.add('hidden');
+    if (overlayEndless) overlayEndless.classList.add('hidden');
+  }
+
   function startLevel(levelId = selectedLevelId) {
-    const lv = getLevelById(levelId);
+    const lv = levelId === 'endless' ? ENDLESS_CONFIG : getLevelById(levelId);
     currentLevelId = lv.id;
-    selectedLevelId = lv.id;
+    if (!lv.isEndless) selectedLevelId = lv.id;
     sound.unlock();
+    hideAllHubSubmodals();
     overlayTitle.classList.add('hidden');
     overlayPause.classList.add('hidden');
     overlayEnd.classList.add('hidden');
@@ -445,6 +806,7 @@ export function bootGame(embeddedAssets = null) {
 
   function returnToMap() {
     sound.setPlaying(false);
+    hideAllHubSubmodals();
     overlayPause.classList.add('hidden');
     overlayEnd.classList.add('hidden');
     hudTop.style.display = 'none';
@@ -480,7 +842,6 @@ export function bootGame(embeddedAssets = null) {
     const appEl = document.getElementById('app');
     const cw = Math.max(320, appEl.clientWidth || window.innerWidth);
     const ch = Math.max(240, appEl.clientHeight || window.innerHeight);
-    // Smart mobile DPR cap (1.5x on high-DPI phones cuts GPU pixel fill by 44% while staying razor-sharp!)
     const isCoarse = !!(window.matchMedia && window.matchMedia('(pointer: coarse)').matches);
     const dpr = Math.min(window.devicePixelRatio || 1, isCoarse ? 1.5 : 2);
 
@@ -519,6 +880,41 @@ export function bootGame(embeddedAssets = null) {
       startLevel(lv.id);
     });
   }
+
+  // Hub Submodal Open/Close Listeners
+  document.getElementById('btnOpenWorkshop')?.addEventListener('click', () => {
+    hideAllHubSubmodals();
+    workshopOpen = true;
+    renderWorkshop();
+    overlayWorkshop?.classList.remove('hidden');
+  });
+  document.getElementById('btnCloseWorkshop')?.addEventListener('click', () => {
+    workshopOpen = false;
+    overlayWorkshop?.classList.add('hidden');
+  });
+  tabShopHeroes?.addEventListener('click', () => { workshopTab = 'heroes'; renderWorkshop(); });
+  tabShopAccessories?.addEventListener('click', () => { workshopTab = 'accessories'; renderWorkshop(); });
+
+  document.getElementById('btnOpenAtlas')?.addEventListener('click', () => {
+    hideAllHubSubmodals();
+    renderAtlasModal();
+    overlayAtlas?.classList.remove('hidden');
+  });
+  document.getElementById('btnCloseAtlas')?.addEventListener('click', () => {
+    overlayAtlas?.classList.add('hidden');
+  });
+  tabAtlasSpecies?.addEventListener('click', () => { atlasTab = 'species'; renderAtlasModal(); });
+  tabAtlasBadges?.addEventListener('click', () => { atlasTab = 'badges'; renderAtlasModal(); });
+
+  document.getElementById('btnOpenEndless')?.addEventListener('click', () => {
+    hideAllHubSubmodals();
+    renderEndlessModal();
+    overlayEndless?.classList.remove('hidden');
+  });
+  document.getElementById('btnCloseEndless')?.addEventListener('click', () => {
+    overlayEndless?.classList.add('hidden');
+  });
+  document.getElementById('btnStartEndless')?.addEventListener('click', () => startLevel('endless'));
 
   if (btnToggleSettings && settingsDrawer) {
     btnToggleSettings.addEventListener('click', () => {
@@ -570,7 +966,10 @@ export function bootGame(embeddedAssets = null) {
     const dt = Math.min(0.05, Math.max(0, (ts - lastTs) / 1000));
     lastTs = ts;
 
-    // Skip redundant canvas rendering when fully paused or showing end screen; throttle subtle map backdrop to ~24 FPS
+    if (workshopOpen) {
+      renderWorkshopPreview(dt);
+    }
+
     if (world.mode === 'paused' || world.mode === 'victory' || world.mode === 'gameover') {
       requestAnimationFrame(loop);
       return;

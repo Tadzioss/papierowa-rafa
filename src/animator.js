@@ -125,6 +125,175 @@ function _getGoldenButtonSprite() {
   return _spriteCache.goldButton;
 }
 
+// ---------- 5 Animated Handcrafted Accessories (Zero gradients, zero shadowBlur -> 120 FPS safe!) ----------
+export function drawHeroAccessory(ctx, accessory, width, h, anchors, swimPhase, t) {
+  if (!accessory || accessory === 'none') return;
+  const hat = anchors?.hatAnchor || { x: 0.16, y: -0.34 };
+  const eye = anchors?.eyePos || { x: 0.275, y: -0.055 };
+  const scarf = anchors?.scarfAnchor || { x: 0.12, y: 0.08 };
+  const bob = Math.sin(swimPhase * 0.9) * (h * 0.025);
+  const tilt = Math.sin(swimPhase * 0.8) * 0.08;
+
+  ctx.save();
+  if (accessory === 'crown') {
+    const cx = width * hat.x;
+    const cy = h * hat.y + bob;
+    const cw = width * 0.28;
+    const ch = h * 0.28;
+    ctx.translate(cx, cy);
+    ctx.rotate(tilt + 0.08);
+    // Cast shadow on forehead
+    ctx.fillStyle = 'rgba(20, 46, 62, 0.24)';
+    ctx.fillRect(-cw * 0.48, 2, cw * 0.96, 4);
+    // Corrugated gold paper crown
+    ctx.fillStyle = '#ffd43b';
+    ctx.strokeStyle = '#b57612';
+    ctx.lineWidth = Math.max(1.5, width * 0.016);
+    ctx.beginPath();
+    ctx.moveTo(-cw * 0.5, 2);
+    ctx.lineTo(-cw * 0.56, -ch * 0.85);
+    ctx.lineTo(-cw * 0.18, -ch * 0.32);
+    ctx.lineTo(0, -ch * 1.05);
+    ctx.lineTo(cw * 0.18, -ch * 0.32);
+    ctx.lineTo(cw * 0.56, -ch * 0.85);
+    ctx.lineTo(cw * 0.5, 2);
+    ctx.closePath();
+    ctx.fill();
+    ctx.stroke();
+    // Stitched jewel dots
+    ctx.fillStyle = '#ff6b81';
+    ctx.beginPath(); ctx.arc(0, -ch * 0.25, cw * 0.10, 0, Math.PI * 2); ctx.fill();
+    ctx.fillStyle = '#72efdd';
+    ctx.beginPath();
+    ctx.arc(-cw * 0.30, -ch * 0.22, cw * 0.075, 0, Math.PI * 2);
+    ctx.arc(cw * 0.30, -ch * 0.22, cw * 0.075, 0, Math.PI * 2);
+    ctx.fill();
+  } else if (accessory === 'pirate') {
+    const cx = width * hat.x;
+    const cy = h * hat.y + bob;
+    const hw = width * 0.44;
+    const hh = h * 0.32;
+    ctx.translate(cx, cy);
+    ctx.rotate(tilt + 0.06);
+    // Folded newspaper dark felt tricorn hat
+    ctx.fillStyle = '#33414d';
+    ctx.strokeStyle = '#1d2730';
+    ctx.lineWidth = Math.max(1.5, width * 0.015);
+    ctx.beginPath();
+    ctx.moveTo(-hw * 0.55, 4);
+    ctx.quadraticCurveTo(0, -hh * 1.35, hw * 0.55, 4);
+    ctx.quadraticCurveTo(0, hh * 0.22, -hw * 0.55, 4);
+    ctx.closePath();
+    ctx.fill();
+    ctx.stroke();
+    // White stitched hat seam
+    ctx.strokeStyle = 'rgba(255, 250, 236, 0.82)';
+    ctx.lineWidth = Math.max(1.2, width * 0.012);
+    ctx.setLineDash([4, 3]);
+    ctx.beginPath();
+    ctx.moveTo(-hw * 0.42, 0);
+    ctx.quadraticCurveTo(0, -hh * 0.92, hw * 0.42, 0);
+    ctx.stroke();
+    ctx.setLineDash([]);
+    // Cute golden button emblem in center
+    ctx.fillStyle = '#ffe066';
+    ctx.beginPath();
+    ctx.arc(0, -hh * 0.35, hw * 0.11, 0, Math.PI * 2);
+    ctx.fill();
+    ctx.fillStyle = '#33414d';
+    ctx.beginPath();
+    ctx.arc(-hw * 0.03, -hh * 0.36, hw * 0.025, 0, Math.PI * 2);
+    ctx.arc(hw * 0.03, -hh * 0.36, hw * 0.025, 0, Math.PI * 2);
+    ctx.fill();
+  } else if (accessory === 'bow') {
+    const cx = width * (hat.x - 0.02);
+    const cy = h * (hat.y + 0.04) + bob;
+    const bw = width * 0.28;
+    const bh = h * 0.20;
+    ctx.translate(cx, cy);
+    ctx.rotate(-0.18 + Math.sin(swimPhase * 1.2) * 0.10);
+    ctx.fillStyle = '#ff6b9d';
+    ctx.strokeStyle = '#c23b6b';
+    ctx.lineWidth = Math.max(1.4, width * 0.014);
+    // Left & right felt loops
+    ctx.beginPath();
+    ctx.moveTo(0, 0);
+    ctx.quadraticCurveTo(-bw * 0.58, -bh * 0.72, -bw * 0.52, bh * 0.12);
+    ctx.quadraticCurveTo(-bw * 0.48, bh * 0.72, 0, 0);
+    ctx.moveTo(0, 0);
+    ctx.quadraticCurveTo(bw * 0.58, -bh * 0.72, bw * 0.52, bh * 0.12);
+    ctx.quadraticCurveTo(bw * 0.48, bh * 0.72, 0, 0);
+    ctx.fill();
+    ctx.stroke();
+    // Center white stitched knot button
+    ctx.fillStyle = '#fff9e6';
+    ctx.beginPath();
+    ctx.arc(0, 0, bw * 0.15, 0, Math.PI * 2);
+    ctx.fill();
+    ctx.stroke();
+  } else if (accessory === 'glasses') {
+    const ex = width * eye.x;
+    const ey = h * eye.y;
+    const r = width * 0.095;
+    // Frame arms
+    ctx.strokeStyle = '#2d3a45';
+    ctx.lineWidth = Math.max(2, width * 0.022);
+    ctx.beginPath();
+    ctx.moveTo(ex - r * 2.1, ey - r * 0.15);
+    ctx.lineTo(ex - r, ey);
+    ctx.stroke();
+    // Round tinted button-lens spectacle over eye
+    ctx.fillStyle = 'rgba(26, 48, 66, 0.72)';
+    ctx.strokeStyle = '#ffd43b';
+    ctx.lineWidth = Math.max(2.2, width * 0.024);
+    ctx.beginPath();
+    ctx.arc(ex, ey, r, 0, Math.PI * 2);
+    ctx.fill();
+    ctx.stroke();
+    // Gloss reflection slash
+    ctx.strokeStyle = 'rgba(255, 255, 255, 0.85)';
+    ctx.lineWidth = Math.max(1.5, width * 0.015);
+    ctx.lineCap = 'round';
+    ctx.beginPath();
+    ctx.moveTo(ex - r * 0.45, ey - r * 0.35);
+    ctx.lineTo(ex - r * 0.05, ey - r * 0.55);
+    ctx.stroke();
+  } else if (accessory === 'scarf') {
+    const sxp = width * scarf.x;
+    const syp = h * scarf.y;
+    const wave1 = Math.sin(swimPhase * 1.15) * (h * 0.08);
+    const wave2 = Math.cos(swimPhase * 1.15 - 0.8) * (h * 0.10);
+    const sw = width * 0.32;
+    const sh = h * 0.12;
+    // Flowing striped yarn scarf tails trailing backward!
+    ctx.lineCap = 'round';
+    ctx.strokeStyle = '#d93b48';
+    ctx.lineWidth = Math.max(5, sh * 0.95);
+    ctx.beginPath();
+    ctx.moveTo(sxp, syp);
+    ctx.quadraticCurveTo(sxp - sw * 0.55, syp + wave1, sxp - sw, syp + sh * 0.5 + wave2);
+    ctx.stroke();
+    // Cream yarn dashes along scarf tail
+    ctx.strokeStyle = '#fff6dc';
+    ctx.lineWidth = Math.max(3, sh * 0.52);
+    ctx.setLineDash([5, 6]);
+    ctx.beginPath();
+    ctx.moveTo(sxp - 2, syp);
+    ctx.quadraticCurveTo(sxp - sw * 0.55, syp + wave1, sxp - sw * 0.96, syp + sh * 0.5 + wave2);
+    ctx.stroke();
+    ctx.setLineDash([]);
+    // Cozy wrapped neck collar
+    ctx.fillStyle = '#e84552';
+    ctx.strokeStyle = '#9e2430';
+    ctx.lineWidth = Math.max(1.3, width * 0.013);
+    ctx.beginPath();
+    ctx.ellipse(sxp, syp, width * 0.07, h * 0.24, 0.16, 0, Math.PI * 2);
+    ctx.fill();
+    ctx.stroke();
+  }
+  ctx.restore();
+}
+
 // ---------- 1. Articulated Multi-Strip Swimming Fish + 3D Card-Flip + Synced Shadow ----------
 export function drawArticulatedFish(ctx, img, sil, opts) {
   if (!img || !img.complete || !img.naturalWidth) return;
@@ -136,6 +305,10 @@ export function drawArticulatedFish(ctx, img, sil, opts) {
     shield = false, magnet = false, stunned = 0,
     blinking = false, startled = 0, fleeing = false,
     dizzy = false,
+    eyePos = null,
+    hatAnchor = null,
+    scarfAnchor = null,
+    accessory = 'none',
     t = 0
   } = opts;
 
@@ -230,6 +403,8 @@ export function drawArticulatedFish(ctx, img, sil, opts) {
   ctx.scale(sx, sy);
   renderStrips(img, strips);
 
+  const ep = eyePos || { x: 0.275, y: -0.055 };
+
   if (chomp > 0.15 && !dizzy) {
     ctx.fillStyle = 'rgba(125, 38, 28, 0.72)';
     ctx.beginPath();
@@ -238,9 +413,9 @@ export function drawArticulatedFish(ctx, img, sil, opts) {
   }
 
   if (dizzy) {
-    const ex = width * 0.275;
-    const ey = -h * 0.055;
-    const er = width * 0.076;
+    const ex = width * ep.x;
+    const ey = h * ep.y;
+    const er = width * 0.074;
     ctx.fillStyle = '#241b1c';
     ctx.beginPath();
     ctx.arc(ex, ey, er, 0, Math.PI * 2);
@@ -255,16 +430,23 @@ export function drawArticulatedFish(ctx, img, sil, opts) {
     ctx.lineTo(ex - er * 0.52, ey + er * 0.52);
     ctx.stroke();
   } else if (blinking) {
-    ctx.fillStyle = '#f39237';
+    const ex = width * ep.x;
+    const ey = h * ep.y;
+    ctx.fillStyle = 'rgba(255, 240, 218, 0.88)';
     ctx.beginPath();
-    ctx.arc(width * 0.275, -h * 0.055, width * 0.075, 0, Math.PI * 2);
+    ctx.arc(ex, ey, width * 0.068, 0, Math.PI * 2);
     ctx.fill();
     ctx.strokeStyle = '#3d2212';
-    ctx.lineWidth = 2.6;
+    ctx.lineWidth = 2.4;
     ctx.lineCap = 'round';
     ctx.beginPath();
-    ctx.arc(width * 0.275, -h * 0.03, width * 0.05, Math.PI * 1.15, Math.PI * 1.85);
+    ctx.arc(ex, ey + h * 0.015, width * 0.048, Math.PI * 1.15, Math.PI * 1.85);
     ctx.stroke();
+  }
+
+  // Animated Craft Head/Neck Accessory (moves, tilts & 3D-flips organically with the fish!)
+  if (accessory && accessory !== 'none') {
+    drawHeroAccessory(ctx, accessory, width, h, { eyePos: ep, hatAnchor, scarfAnchor }, swimPhase, t);
   }
 
   const edge = Math.abs(Math.sin(flipAngle));

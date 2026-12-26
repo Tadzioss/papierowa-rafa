@@ -1,6 +1,6 @@
 // Automatic PWA Update Manager (foreground checks, online recovery, safe reload banner)
 
-export const APP_VERSION = '1.2.1';
+export const APP_VERSION = '1.3.0';
 
 export function setupPwaUpdates({ bannerEl, applyBtn, dismissBtn, checkBtn, versionEl, onToast }) {
   if (versionEl) versionEl.textContent = `v${APP_VERSION}`;

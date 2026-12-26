@@ -150,13 +150,100 @@
           </div>
         </div>
 
+        <div class="hub-actions-row">
+          <button id="btnOpenWorkshop" class="hub-action-btn workshop" type="button">✂️ Pracownia</button>
+          <button id="btnOpenAtlas" class="hub-action-btn" type="button">📖 Atlas <span id="hubBadgeCount">0/12</span></button>
+          <button id="btnOpenEndless" class="hub-action-btn endless" type="button">♾️ Wieczna Uczta</button>
+        </div>
+
         <p class="hub-controls-hint">
           Kliknij punkt na mapie, żeby podpłynąć • Telefon: <strong>Joystick</strong> + <strong>ZRYW</strong>
         </p>
 
         <div class="version-row">
-          <span id="appVersionBadge">v1.2.1</span>
+          <span id="appVersionBadge">v1.3.0</span>
           <button id="btnCheckUpdate" class="version-check-btn" type="button">↻ Sprawdź aktualizacje</button>
+        </div>
+      </div>
+    </div>
+
+    <!-- WORKSHOP OVERLAY ("Pracownia Rękodzieła") -->
+    <div id="overlayWorkshop" class="overlay hidden">
+      <div class="modal-box campaign-box" style="max-width:600px;">
+        <div class="modal-header-bar">
+          <div>
+            <h2 class="modal-title" style="font-size:22px;">✂️ Pracownia Rękodzieła</h2>
+            <p class="modal-sub" style="margin:2px 0 0;">Wymieniaj Złote Guziki na nowe rybki i animowane dodatki!</p>
+          </div>
+          <div style="display:flex; align-items:center; gap:8px;">
+            <span class="wallet-pill gold">🟡 <strong id="workshopButtons">0</strong></span>
+            <button id="btnCloseWorkshop" class="modal-close-btn" type="button" aria-label="Zamknij">✕</button>
+          </div>
+        </div>
+
+        <div class="workshop-preview-wrap">
+          <canvas id="workshopPreviewCanvas" width="300" height="184"></canvas>
+          <div class="workshop-preview-meta">
+            <h3 id="previewHeroName" class="workshop-preview-name">Błazenek z Filcu</h3>
+            <span id="previewHeroPerk" class="workshop-preview-perk">Zbalansowany</span>
+            <p id="previewHeroDesc" class="workshop-preview-desc"></p>
+          </div>
+        </div>
+
+        <div class="tab-row">
+          <button id="tabShopHeroes" class="tab-btn active" type="button">🐠 Rybki (4)</button>
+          <button id="tabShopAccessories" class="tab-btn" type="button">👑 Akcesoria (5)</button>
+        </div>
+
+        <div id="workshopGrid" class="shop-grid"></div>
+      </div>
+    </div>
+
+    <!-- ATLAS & 12 FELT BADGES OVERLAY -->
+    <div id="overlayAtlas" class="overlay hidden">
+      <div class="modal-box campaign-box" style="max-width:620px;">
+        <div class="modal-header-bar">
+          <div>
+            <h2 class="modal-title" style="font-size:22px;">📖 Księga Papierowej Rafy</h2>
+            <p id="atlasSubtitle" class="modal-sub" style="margin:2px 0 0;">Odkryte wycinanki i zdobyte filcowe naszywki</p>
+          </div>
+          <button id="btnCloseAtlas" class="modal-close-btn" type="button" aria-label="Zamknij">✕</button>
+        </div>
+
+        <div class="tab-row">
+          <button id="tabAtlasSpecies" class="tab-btn active" type="button">📘 Atlas Wycinanek</button>
+          <button id="tabAtlasBadges" class="tab-btn" type="button">🏅 Filcowe Naszywki</button>
+        </div>
+
+        <div id="atlasContentGrid" class="atlas-grid"></div>
+      </div>
+    </div>
+
+    <!-- ENDLESS MODE ("Wieczna Uczta") OVERLAY -->
+    <div id="overlayEndless" class="overlay hidden">
+      <div class="modal-box" style="max-width:480px;">
+        <div class="modal-header-bar">
+          <div>
+            <h2 class="modal-title" style="font-size:22px; color:#6849b8;">♾️ Wieczna Uczta</h2>
+            <p class="modal-sub" style="margin:2px 0 0;">Tryb Arcade — rosnące fale i lokalne Top 5!</p>
+          </div>
+          <button id="btnCloseEndless" class="modal-close-btn" type="button" aria-label="Zamknij">✕</button>
+        </div>
+
+        <div class="wave-strip">
+          <div class="wave-pill">🌊 <strong>Fala 1</strong><br/>Słoneczna Rafa</div>
+          <div class="wave-pill">🎀 <strong>Fala 2</strong><br/>Prądy &amp; Kraby</div>
+          <div class="wave-pill">🦈 <strong>Fala 3+</strong><br/>Młot &amp; Skrzynia</div>
+        </div>
+
+        <p style="font-size:11.5px; color:#526f7d; font-weight:700; margin:0 0 10px;">
+          Każda nowa fala daje <strong>+3 🟡 Guziki</strong>, a co 2 fale odzyskujesz <strong>+1 ♥</strong>!
+        </p>
+
+        <div id="endlessLeaderboard" class="leaderboard-list"></div>
+
+        <div class="btn-row">
+          <button id="btnStartEndless" class="felt-btn" style="background:linear-gradient(180deg,#8b6cd9 0%,#6849b8 100%); box-shadow:0 5px 0 #482e8a;" type="button">▶ Start Wiecznej Uczty!</button>
         </div>
       </div>
     </div>
@@ -191,6 +278,7 @@
         <h2 id="endTitle" class="modal-title">Poziom Ukończony!</h2>
         <div id="endStars" class="stars-row">⭐⭐⭐</div>
         <p id="endSubtitle" class="modal-sub">Królowa Papierowej Rafy!</p>
+        <div id="endBadgesBanner" class="end-badges-banner hidden"></div>
 
         <div class="stats-grid">
           <div class="stat-tile"><span>Wynik końcowy</span><strong id="statScore" style="color:#d96226;">0</strong></div>

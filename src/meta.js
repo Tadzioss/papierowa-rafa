@@ -1,0 +1,251 @@
+// Phase B Meta-Game Catalog: 4 Playable Craft Heroes, 5 Animated Accessories, 10 Atlas Entries & 12 Felt Badges
+
+export const HERO_SKINS = [
+  {
+    id: 'clownfish',
+    name: 'Błazenek z Filcu',
+    cost: 0,
+    assetKey: 'paper_hero',
+    perkLabel: 'Zbalansowany',
+    perkDesc: 'Klasyczna, zwinna rybka ze ściegami — świetna na każdą rafę.',
+    eyePos: { x: 0.275, y: -0.055 },
+    hatAnchor: { x: 0.16, y: -0.34 },
+    scarfAnchor: { x: 0.12, y: 0.08 },
+    stats: { maxHearts: 3, surgeDurationMult: 1.0, dashCdMult: 1.0, turnMult: 1.0 }
+  },
+  {
+    id: 'betta',
+    name: 'Bojownik z Bibułki',
+    cost: 25,
+    assetKey: 'paper_hero_betta',
+    perkLabel: '+30% Złota Fala',
+    perkDesc: 'Złota i Tęczowa Fala trwają aż o 30% dłużej! Falujące płetwy z bibułki.',
+    eyePos: { x: 0.34, y: -0.05 },
+    hatAnchor: { x: 0.24, y: -0.26 },
+    scarfAnchor: { x: 0.19, y: 0.08 },
+    stats: { maxHearts: 3, surgeDurationMult: 1.3, dashCdMult: 1.0, turnMult: 1.05 }
+  },
+  {
+    id: 'whale',
+    name: 'Wielorybek z Pluszu',
+    cost: 45,
+    assetKey: 'paper_hero_whale',
+    perkLabel: '4 Serduszka ♥♥♥♥',
+    perkDesc: 'Zaczynasz z 4 serduszkami zamiast 3! Mięciutki pluszak ze sztruksowym brzuszkiem.',
+    eyePos: { x: 0.24, y: -0.01 },
+    hatAnchor: { x: 0.14, y: -0.38 },
+    scarfAnchor: { x: 0.08, y: 0.14 },
+    stats: { maxHearts: 4, surgeDurationMult: 1.0, dashCdMult: 1.04, turnMult: 0.96 }
+  },
+  {
+    id: 'ninja',
+    name: 'Origami-Ninja',
+    cost: 65,
+    assetKey: 'paper_hero_ninja',
+    perkLabel: 'Zryw -30% CD',
+    perkDesc: 'Zryw ładuje się o 30% szybciej, a skręty są błyskawiczne jak składanie papieru!',
+    eyePos: { x: 0.31, y: -0.02 },
+    hatAnchor: { x: 0.18, y: -0.30 },
+    scarfAnchor: { x: 0.18, y: 0.10 },
+    stats: { maxHearts: 3, surgeDurationMult: 1.05, dashCdMult: 0.70, turnMult: 1.24 }
+  }
+];
+
+export const ACCESSORIES = [
+  { id: 'none', name: 'Bez dodatku', cost: 0, icon: '✨', desc: 'Czysty, naturalny urok filcu.' },
+  { id: 'bow', name: 'Różowa Kokardka', cost: 12, icon: '🎀', desc: 'Filcowa kokardka ze środkiem z białego guziczka.' },
+  { id: 'crown', name: 'Papierowa Korona', cost: 15, icon: '👑', desc: 'Złota korona z tektury falistej dla Królowej Rafy.' },
+  { id: 'glasses', name: 'Okularki-Guziczki', cost: 18, icon: '🕶️', desc: 'Stylowe okrągłe okularki z błyszczących guzików.' },
+  { id: 'pirate', name: 'Piracki Kapelusz', cost: 20, icon: '🏴‍☠️', desc: 'Ręcznie złożony kapelusz z gazety z białym ściegiem.' },
+  { id: 'scarf', name: 'Szaliczek z Włóczki', cost: 24, icon: '🧣', desc: 'Pasiasty szaliczek falujący podczas pływania!' }
+];
+
+export const ATLAS_SPECIES = [
+  {
+    id: 'origami',
+    name: 'Ławica Origami',
+    assetKey: 'paper_origami_pink',
+    tierLabel: 'Etap 1+',
+    canEat: true,
+    funFact: 'Złożone z kolorowego papieru kwadraciki — w ławicy czują się bezpiecznie, ale świetne na przekąskę!'
+  },
+  {
+    id: 'angelfish',
+    name: 'Kartonowy Skalar',
+    assetKey: 'paper_angelfish',
+    tierLabel: 'Etap 2+',
+    canEat: true,
+    funFact: 'Elegancki brystol w paski z delikatnym ściegiem. Ucieka, gdy urośniesz do Etapu 2.'
+  },
+  {
+    id: 'puffer',
+    name: 'Rozdymka z Pomponu',
+    assetKey: 'paper_puffer_calm',
+    tierLabel: 'Etap 2+ (spokojna)',
+    canEat: true,
+    funFact: 'Gdy się zdenerwuje, nadyma się jak włóczkowy pompon z papierowymi kolcami — wtedy trzymaj dystans!'
+  },
+  {
+    id: 'barracuda',
+    name: 'Filcowa Barakuda',
+    assetKey: 'paper_barracuda',
+    tierLabel: 'Etap 3',
+    canEat: true,
+    funFact: 'Smukła, szybka i głodna na Etapie 1–2, ale jako Królowa Rafy chrupiesz ją bez wahania!'
+  },
+  {
+    id: 'crab',
+    name: 'Krab-Spinacz',
+    assetKey: 'paper_crab',
+    tierLabel: 'Etap 3 (+2 🟡)',
+    canEat: true,
+    funFact: 'Maszeruje po dnie i podskakuje z drewnianymi spinaczami zamiast szczypiec. Na Etapie 3 wart 2 Złote Guziki!'
+  },
+  {
+    id: 'shark',
+    name: 'Wielorybi Rekin',
+    assetKey: 'paper_shark',
+    tierLabel: 'Unikaj!',
+    canEat: false,
+    funFact: 'Olbrzym z niebieskiego filcu w białe guziki-kropki. Zawsze zwiastuje go czerwony wykrzyknik „!”.'
+  },
+  {
+    id: 'hammerhead',
+    name: 'Kartonowy Rekin-Młot',
+    assetKey: 'paper_hammerhead',
+    tierLabel: 'Unikaj!',
+    canEat: false,
+    funFact: 'Błyskawiczny turkusowy drapieżnik Poziomu 3 i Wiecznej Uczty — reaguj natychmiast na turkusowe „!”.'
+  },
+  {
+    id: 'jellyfish',
+    name: 'Szydełkowa Meduza',
+    assetKey: 'paper_jellyfish',
+    tierLabel: 'Paraliżuje!',
+    canEat: false,
+    funFact: 'Nie odbiera serduszka, ale jej włóczkowe macki chwilowo Cię paraliżują. Tarcza chroni przed prądem!'
+  },
+  {
+    id: 'clam',
+    name: 'Papierowa Małża',
+    assetKey: 'paper_clam_open',
+    tierLabel: 'Skarb!',
+    canEat: false,
+    funFact: 'Skrywa Białą (+3 🟡) lub Złotą Perłę (+6 🟡 i Złota Fala!). Gdy zaczyna drżeć — uciekaj zanim klapnie!'
+  },
+  {
+    id: 'chest',
+    name: 'Skrzynia Skarbów',
+    assetKey: 'paper_chest_open',
+    tierLabel: 'Skarb!',
+    canEat: false,
+    funFact: 'Tekturowa skrzynia z guzikowym zamkiem. Otwiera się z hukiem i wyrzuca fontannę 6 Złotych Guzików!'
+  }
+];
+
+export const BADGES = [
+  {
+    id: 'first_bite',
+    icon: '🐠',
+    name: 'Pierwsze Chapnięcie',
+    desc: 'Zjedz pierwszą rybkę Origami.',
+    reward: 5,
+    check: (d) => (d.totals?.origami || 0) >= 1
+  },
+  {
+    id: 'sun_queen',
+    icon: '☀️',
+    name: 'Królowa Słonecznej Rafy',
+    desc: 'Ukończ Poziom 1.',
+    reward: 8,
+    check: (d) => !!d.levels?.level1?.completed
+  },
+  {
+    id: 'ribbon_rider',
+    icon: '🎀',
+    name: 'Ujeżdżaczka Wstążek',
+    desc: 'Ukończ Poziom 2.',
+    reward: 10,
+    check: (d) => !!d.levels?.level2?.completed
+  },
+  {
+    id: 'reef_legend',
+    icon: '🏆',
+    name: 'Legenda Świata 1',
+    desc: 'Ukończ Poziom 3.',
+    reward: 15,
+    check: (d) => !!d.levels?.level3?.completed
+  },
+  {
+    id: 'star_collector',
+    icon: '⭐',
+    name: 'Gwiazdkowy Skarbiec',
+    desc: 'Zdobądź łącznie 6 gwiazdek w Świecie 1.',
+    reward: 12,
+    check: (d, st) => st.getTotalStars() >= 6
+  },
+  {
+    id: 'perfectionist',
+    icon: '🌟',
+    name: 'Mistrzyni Filcu',
+    desc: 'Zdobądź komplet 9/9 gwiazdek w Świecie 1.',
+    reward: 25,
+    check: (d, st) => st.getTotalStars() >= 9
+  },
+  {
+    id: 'rainbow_wave',
+    icon: '🌈',
+    name: 'Tęczowa Fala!',
+    desc: 'Rozpędź kombo aż do Tęczowej Fali x3.',
+    reward: 10,
+    check: (d) => (d.totals?.rainbowWaves || 0) >= 1
+  },
+  {
+    id: 'pearl_hunter',
+    icon: '🦪',
+    name: 'Łowczyni Pereł',
+    desc: 'Zbierz łącznie 5 pereł z małży.',
+    reward: 10,
+    check: (d) => (d.totals?.pearls || 0) >= 5
+  },
+  {
+    id: 'crab_feast',
+    icon: '🦀',
+    name: 'Krabowa Uczta',
+    desc: 'Zjedz 3 Kraby-Spinacze na Etapie 3.',
+    reward: 12,
+    check: (d) => (d.totals?.crabs || 0) >= 3
+  },
+  {
+    id: 'fashion_fish',
+    icon: '👑',
+    name: 'Rybka z Klasą',
+    desc: 'Odblokuj nową rybkę lub dodatek w Pracowni.',
+    reward: 8,
+    check: (d) => (d.unlockedHeroes?.length || 1) > 1 || (d.unlockedAccessories?.length || 1) > 1
+  },
+  {
+    id: 'endless_survivor',
+    icon: '♾️',
+    name: 'Długa Fala',
+    desc: 'Zdobądź co najmniej 3 000 pkt w Wiecznej Uczcie.',
+    reward: 15,
+    check: (d) => (d.endlessTop5?.[0]?.score || 0) >= 3000
+  },
+  {
+    id: 'atlas_keeper',
+    icon: '📖',
+    name: 'Kustoszka Atlasu',
+    desc: 'Odkryj wszystkie 10 wpisów w Atlasie Wycinanek.',
+    reward: 20,
+    check: (d) => ATLAS_SPECIES.every((sp) => !!d.atlas?.[sp.id]?.seen)
+  }
+];
+
+export function getHeroById(id) {
+  return HERO_SKINS.find((h) => h.id === id) || HERO_SKINS[0];
+}
+
+export function getAccessoryById(id) {
+  return ACCESSORIES.find((a) => a.id === id) || ACCESSORIES[0];
+}

@@ -19,6 +19,7 @@ body_inner = body_match.group(1).strip()
 
 modules_order = [
     "src/levels/world1.js",
+    "src/meta.js",
     "src/storage.js",
     "src/pwa-update.js",
     "src/audio.js",

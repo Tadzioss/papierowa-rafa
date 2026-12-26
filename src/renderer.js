@@ -188,10 +188,11 @@ export class PapercraftRenderer {
       drawBonusBubble(ctx, b, t);
     }
 
-    // 11. Hero Stitched Felt Clownfish
+    // 11. Equipped Playable Hero Craft Fish + Live Animated Accessory
     const isDefeated = world.mode === 'dying' || world.mode === 'gameover';
     const invulnAlpha = (!isDefeated && h.invuln > 0) ? (0.55 + 0.45 * Math.sin(world.time * 28)) : 1.0;
-    drawArticulatedFish(ctx, this.img.paper_hero, this.sil.paper_hero, {
+    const heroKey = h.assetKey || 'paper_hero';
+    drawArticulatedFish(ctx, this.img[heroKey] || this.img.paper_hero, this.sil[heroKey] || this.sil.paper_hero, {
       x: h.x, y: h.y, width: h.width,
       flipAngle: h.flipAngle, rot: h.rot, squash: h.squash,
       swimPhase: h.swimPhase, waveAmp: isDefeated ? 0.04 : 0.09, waveFreq: 4.8,
@@ -204,6 +205,10 @@ export class PapercraftRenderer {
       blinking: h.blink > 0,
       startled: h.startle,
       dizzy: isDefeated,
+      eyePos: h.eyePos,
+      hatAnchor: h.hatAnchor,
+      scarfAnchor: h.scarfAnchor,
+      accessory: h.accessory,
       t
     });
 
