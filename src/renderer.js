@@ -10,6 +10,10 @@ import {
   drawRibbonCurrent,
   drawAnimatedTreasureChest,
   drawGoldenButton,
+  drawPortholeAndEel,
+  drawYarnMine,
+  drawAnimatedOctopus,
+  drawTissueInkCloud,
   drawImpactStarburst,
   drawTissueSunbeams,
   drawTopScallopedWaves,
@@ -32,10 +36,11 @@ export class PapercraftRenderer {
   }
 
   _loadAssets(assetsMap) {
+    const skipSil = new Set(['paper_bg', 'paper_bg_world2', 'paper_icon', 'paper_map_world1', 'paper_map_world2']);
     for (const [key, src] of Object.entries(assetsMap)) {
       const im = new Image();
       im.onload = () => {
-        if (key !== 'paper_bg' && key !== 'paper_icon' && key !== 'paper_map_world1') {
+        if (!skipSil.has(key)) {
           this.sil[key] = buildShadowSilhouette(im);
         }
       };
@@ -60,30 +65,38 @@ export class PapercraftRenderer {
       ctx.translate((Math.random() - 0.5) * world.screenShake, (Math.random() - 0.5) * world.screenShake);
     }
 
-    // 1. Handmade Layered Papercraft Backdrop (object-fit: cover + 2.5D parallax)
-    const bg = this.img.paper_bg;
+    // 1. Handmade Layered Papercraft Backdrop (World 1 Reef OR World 2 Shipwreck!)
+    const bgKey = world.level?.bgKey || 'paper_bg';
+    const bg = this.img[bgKey] || this.img.paper_bg;
     if (bg && bg.complete && bg.naturalWidth) {
       const coverScale = Math.max(W / bg.naturalWidth, H / bg.naturalHeight) * 1.07;
       const bw = bg.naturalWidth * coverScale;
       const bh = bg.naturalHeight * coverScale;
       ctx.drawImage(bg, (W - bw) / 2 + parX * 24, (H - bh) / 2 + parY * 14, bw, bh);
     } else {
-      ctx.fillStyle = '#82cbd4';
+      ctx.fillStyle = '#3d8a96';
       ctx.fillRect(0, 0, W, H);
     }
 
-    // 2. Breathing Crinkled Yellow Tissue-Paper Sunbeams
+    // 2. Breathing Crinkled Tissue-Paper Sunbeams
     drawTissueSunbeams(ctx, W, H, t, parX);
 
-    // 3. Flowing Satin Ribbon Currents (Levels 2 & 3!)
+    // 3. Flowing Satin Ribbon Currents
     for (const cur of world.currents) {
       drawRibbonCurrent(ctx, cur, W, t);
     }
 
-    // 4. Swinging Glass-Bead Bubble Strings
+    // 4. World 2 Ship Portholes & Emerging Shoelace Eels
+    if (world.portholes) {
+      for (const ph of world.portholes) {
+        drawPortholeAndEel(ctx, this.img.paper_eel, this.sil.paper_eel, ph, t);
+      }
+    }
+
+    // 5. Swinging Glass-Bead Bubble Strings
     drawBeadStrings(ctx, W, t, parX);
 
-    // 5. Seabed Props: Animated Pearl Clam & Corrugated Treasure Chest (Level 3!)
+    // 6. Seabed Props: Animated Pearl Clam & Corrugated Treasure Chest
     if (world.chest) {
       drawAnimatedTreasureChest(
         ctx,
@@ -118,24 +131,31 @@ export class PapercraftRenderer {
       }
     );
 
-    // 6. Midground Whale Sharks, Swift Hammerhead Sharks & Barracudas
+    // 7. World 2 Tethered Yarn-Ball Sea Mines
+    if (world.mines) {
+      for (const m of world.mines) {
+        drawYarnMine(ctx, this.img.paper_mine, this.sil.paper_mine, m, H, t);
+      }
+    }
+
+    // 8. Midground Whale Sharks, Swift Hammerhead Sharks, Barracudas & Kite Mantas
     for (const f of world.fish) {
-      if (f.kind !== 'shark' && f.kind !== 'hammerhead' && f.kind !== 'barracuda') continue;
+      if (f.kind !== 'shark' && f.kind !== 'hammerhead' && f.kind !== 'barracuda' && f.kind !== 'manta') continue;
       drawArticulatedFish(ctx, this.img[f.key], this.sil[f.key], {
         x: f.x, y: f.y, width: f.width,
         flipAngle: f.flipAngle, rot: f.rot,
         swimPhase: f.swimPhase,
-        waveAmp: f.kind === 'hammerhead' ? 0.105 : f.kind === 'shark' ? 0.065 : 0.09,
-        waveFreq: f.kind === 'hammerhead' ? 5.2 : f.kind === 'shark' ? 3.8 : 5.0,
+        waveAmp: f.kind === 'manta' ? 0.115 : f.kind === 'hammerhead' ? 0.105 : f.kind === 'shark' ? 0.065 : 0.09,
+        waveFreq: f.kind === 'manta' ? 3.5 : f.kind === 'hammerhead' ? 5.2 : f.kind === 'shark' ? 3.8 : 5.0,
         chomp: f.chomp, depth: f.depth, shadowPx,
-        strips: 8,
+        strips: f.kind === 'manta' ? 7 : 8,
         fleeing: f.fleeing, t
       });
     }
 
-    // 7. Origami Schools, Striped Angelfish, and Dual-State Inflating Pom-Pom Puffers
+    // 9. Origami Schools, Striped Angelfish, and Dual-State Inflating Pom-Pom Puffers
     for (const f of world.fish) {
-      if (f.kind === 'shark' || f.kind === 'hammerhead' || f.kind === 'barracuda') continue;
+      if (f.kind === 'shark' || f.kind === 'hammerhead' || f.kind === 'barracuda' || f.kind === 'manta') continue;
       if (f.kind === 'puffer') {
         drawAnimatedPufferfish(
           ctx,
@@ -164,7 +184,14 @@ export class PapercraftRenderer {
       }
     }
 
-    // 8. Scuttling & Hopping Kraby-Spinacze (Levels 2 & 3!)
+    // 10. World 2 Knit-Glove Octopuses
+    if (world.octopuses) {
+      for (const oct of world.octopuses) {
+        drawAnimatedOctopus(ctx, this.img.paper_octopus, this.sil.paper_octopus, oct, t);
+      }
+    }
+
+    // 11. Scuttling & Hopping Kraby-Spinacze
     for (const c of world.crabs) {
       drawAnimatedCrab(ctx, this.img.paper_crab, this.sil.paper_crab, {
         x: c.x, y: c.y, groundY: c.groundY,
@@ -173,14 +200,14 @@ export class PapercraftRenderer {
       });
     }
 
-    // 9. Articulated Crocheted Ribbon Jellyfish
+    // 12. Articulated Crocheted Ribbon Jellyfish
     for (const j of world.jellies) {
       drawArticulatedJellyfish(ctx, this.img.paper_jellyfish, this.sil.paper_jellyfish, {
         x: j.x, y: j.y, width: j.width, phase: j.phase, shadowPx
       });
     }
 
-    // 10. Spinning Shiny Golden Craft Buttons & Wobbling Bonus Bubbles
+    // 13. Spinning Shiny Golden Craft Buttons & Wobbling Bonus Bubbles
     for (const btn of world.goldButtons) {
       drawGoldenButton(ctx, btn, t);
     }
@@ -188,7 +215,7 @@ export class PapercraftRenderer {
       drawBonusBubble(ctx, b, t);
     }
 
-    // 11. Equipped Playable Hero Craft Fish + Live Animated Accessory
+    // 14. Equipped Playable Hero Craft Fish + Live Animated Accessory
     const isDefeated = world.mode === 'dying' || world.mode === 'gameover';
     const invulnAlpha = (!isDefeated && h.invuln > 0) ? (0.55 + 0.45 * Math.sin(world.time * 28)) : 1.0;
     const heroKey = h.assetKey || 'paper_hero';
@@ -212,15 +239,22 @@ export class PapercraftRenderer {
       t
     });
 
-    // 12. Foreground Swaying Felt Kelp & Pom-Pom Urchin (shifts gracefully when Treasure Chest is present!)
+    // 15. World 2 Crinkled Black Tissue-Paper Ink Clouds (shattered by ZRYW!)
+    if (world.inkClouds) {
+      for (const cl of world.inkClouds) {
+        drawTissueInkCloud(ctx, cl, t);
+      }
+    }
+
+    // 16. Foreground Swaying Felt Kelp & Pom-Pom Urchin (shifts gracefully when Treasure Chest is present!)
     drawForegroundFeltKelp(ctx, W, H, t, parX);
     const urchinX = W * (world.chest ? 0.13 : 0.24) + parX * 20;
     drawPomPomUrchin(ctx, urchinX, H - 96 + parY * 8, h.x, h.y, t);
 
-    // 13. Top Drifting Scalloped Paper Waves
+    // 17. Top Drifting Scalloped Paper Waves
     drawTopScallopedWaves(ctx, W, t, parX);
 
-    // 14. Rising Glass Bubbles (Batched into 2 single paths -> 0 per-bubble save/restore!)
+    // 18. Rising Glass Bubbles (Batched into 2 single paths -> 0 per-bubble save/restore!)
     if (world.bubbles.length > 0) {
       ctx.fillStyle = 'rgba(255, 255, 255, 0.34)';
       ctx.strokeStyle = 'rgba(255, 255, 255, 0.78)';

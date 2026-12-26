@@ -17,7 +17,10 @@ function defaultSave() {
     levels: {
       level1: { unlocked: true, completed: false, stars: 0, bestScore: legacyBest },
       level2: { unlocked: false, completed: false, stars: 0, bestScore: 0 },
-      level3: { unlocked: false, completed: false, stars: 0, bestScore: 0 }
+      level3: { unlocked: false, completed: false, stars: 0, bestScore: 0 },
+      level4: { unlocked: true, completed: false, stars: 0, bestScore: 0 },
+      level5: { unlocked: false, completed: false, stars: 0, bestScore: 0 },
+      level6: { unlocked: false, completed: false, stars: 0, bestScore: 0 }
     },
     equippedHero: 'clownfish',
     unlockedHeroes: ['clownfish'],
@@ -29,6 +32,7 @@ function defaultSave() {
       origami: 0,
       pearls: 0,
       crabs: 0,
+      inkCleared: 0,
       rainbowWaves: 0,
       runs: 0
     },
@@ -59,7 +63,10 @@ export class SaveStore {
         levels: {
           level1: { ...base.levels.level1, ...(parsed.levels?.level1 || {}), unlocked: true },
           level2: { ...base.levels.level2, ...(parsed.levels?.level2 || {}) },
-          level3: { ...base.levels.level3, ...(parsed.levels?.level3 || {}) }
+          level3: { ...base.levels.level3, ...(parsed.levels?.level3 || {}) },
+          level4: { ...base.levels.level4, ...(parsed.levels?.level4 || {}), unlocked: true },
+          level5: { ...base.levels.level5, ...(parsed.levels?.level5 || {}) },
+          level6: { ...base.levels.level6, ...(parsed.levels?.level6 || {}) }
         },
         equippedHero: parsed.equippedHero || 'clownfish',
         unlockedHeroes: Array.isArray(parsed.unlockedHeroes) && parsed.unlockedHeroes.length
@@ -94,6 +101,10 @@ export class SaveStore {
 
   getTotalStars() {
     return Object.values(this.data.levels).reduce((acc, lv) => acc + (lv.stars || 0), 0);
+  }
+
+  getWorldStars(levelIds) {
+    return levelIds.reduce((acc, id) => acc + (this.data.levels[id]?.stars || 0), 0);
   }
 
   getMaxStars() {
@@ -198,6 +209,7 @@ export class SaveStore {
     t.origami = (t.origami || 0) + (runMeta.origami || 0);
     t.pearls = (t.pearls || 0) + (runMeta.pearls || 0);
     t.crabs = (t.crabs || 0) + (runMeta.crabs || 0);
+    t.inkCleared = (t.inkCleared || 0) + (runMeta.inkCleared || 0);
     if (runMeta.hitRainbow) t.rainbowWaves = (t.rainbowWaves || 0) + 1;
     if (runMeta.seen) {
       for (const sp of runMeta.seen) this.recordAtlasSeen(sp);

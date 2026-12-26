@@ -80,11 +80,11 @@
             <img id="titleIcon" class="title-icon" src="./assets/paper_icon.webp" alt="Papierowa Rafa" />
             <div>
               <h1 class="modal-title">Papierowa Rafa</h1>
-              <p class="modal-sub">Świat 1: Słoneczna Rafa z Filcu</p>
+              <p id="hubWorldSubtitle" class="modal-sub">Świat 1: Słoneczna Rafa z Filcu</p>
             </div>
           </div>
           <div class="wallet-row">
-            <span class="wallet-pill" title="Zdobyte gwiazdki">⭐ <strong id="walletStars">0/9</strong></span>
+            <span class="wallet-pill" title="Zdobyte gwiazdki">⭐ <strong id="walletStars">0/18</strong></span>
             <span class="wallet-pill gold" title="Zebrane Złote Guziki">🟡 <strong id="walletButtons">0</strong></span>
             <button id="btnToggleSettings" class="wallet-pill settings-btn" type="button" aria-expanded="false">⚙️ Opcje</button>
           </div>
@@ -98,14 +98,20 @@
           <p class="settings-hint">Układ leworęczny przenosi Joystick na prawą stronę, a przycisk ZRYW na lewą.</p>
         </div>
 
+        <!-- World 1 <-> World 2 Pop-Up Book Switcher -->
+        <div id="worldTabsRow" class="world-tabs-row" role="tablist" aria-label="Wybór świata">
+          <button id="btnWorld1" class="world-tab-btn active" type="button" role="tab" aria-selected="true">☀️ Świat 1: Rafa <span id="w1StarsChip">0/9⭐</span></button>
+          <button id="btnWorld2" class="world-tab-btn world2" type="button" role="tab" aria-selected="false">🏴‍☠️ Świat 2: Wrak <span id="w2StarsChip">0/9⭐</span></button>
+        </div>
+
         <!-- Living Hand-Stitched 2.5D Diorama Treasure Map -->
-        <div id="reefMapStage" class="reef-map-stage" aria-label="Interaktywna Mapa Świata 1">
-          <img id="reefMapImg" class="reef-map-img" src="./assets/paper_map_world1.webp" alt="Kartonowa Mapa Słonecznej Rafy" />
+        <div id="reefMapStage" class="reef-map-stage" aria-label="Interaktywna Mapa Kampanii">
+          <img id="reefMapImg" class="reef-map-img" src="./assets/paper_map_world1.webp" alt="Kartonowa Mapa Świata" />
 
           <svg class="reef-map-svg" viewBox="0 0 100 100" preserveAspectRatio="none" aria-hidden="true">
-            <path class="map-trail-shadow" d="M 25.5 77.3 C 46 75.8, 56 59.8, 77 55.3" />
+            <path id="mapTrailShadow1" class="map-trail-shadow" d="M 25.5 77.3 C 46 75.8, 56 59.8, 77 55.3" />
             <path id="mapTrail1" class="map-trail-thread" d="M 25.5 76.5 C 46 75, 56 59, 77 54.5" />
-            <path class="map-trail-shadow" d="M 77 55.3 C 58 43.8, 47 36.8, 27.5 36.3" />
+            <path id="mapTrailShadow2" class="map-trail-shadow" d="M 77 55.3 C 58 43.8, 47 36.8, 27.5 36.3" />
             <path id="mapTrail2" class="map-trail-thread" d="M 77 54.5 C 58 43, 47 36, 27.5 35.5" />
           </svg>
 
@@ -128,7 +134,7 @@
             </svg>
           </div>
 
-          <div id="mapNodesLayer" role="list" aria-label="Lokacje na rafie"></div>
+          <div id="mapNodesLayer" role="list" aria-label="Lokacje na mapie"></div>
 
           <div id="mapHeroPin" aria-hidden="true">
             <img id="mapHeroPinImg" src="./assets/paper_hero.webp" alt="" />
@@ -152,7 +158,7 @@
 
         <div class="hub-actions-row">
           <button id="btnOpenWorkshop" class="hub-action-btn workshop" type="button">✂️ Pracownia</button>
-          <button id="btnOpenAtlas" class="hub-action-btn" type="button">📖 Atlas <span id="hubBadgeCount">0/12</span></button>
+          <button id="btnOpenAtlas" class="hub-action-btn" type="button">📖 Atlas <span id="hubBadgeCount">0/16</span></button>
           <button id="btnOpenEndless" class="hub-action-btn endless" type="button">♾️ Wieczna Uczta</button>
         </div>
 
@@ -161,7 +167,7 @@
         </p>
 
         <div class="version-row">
-          <span id="appVersionBadge">v1.3.0</span>
+          <span id="appVersionBadge">v1.4.0</span>
           <button id="btnCheckUpdate" class="version-check-btn" type="button">↻ Sprawdź aktualizacje</button>
         </div>
       </div>

@@ -1264,6 +1264,265 @@ export function drawGoldenButton(ctx, btn, t) {
   ctx.restore();
 }
 
+// ---------- 12. World 2: Ship Porthole + Slithering Shoelace Eel (Węgorz-Sznurówka) ----------
+export function drawPortholeAndEel(ctx, eelImg, eelSil, ph, t) {
+  const r = 36;
+  ctx.save();
+  ctx.translate(ph.x, ph.y);
+
+  // Corrugated cardboard porthole drop shadow
+  ctx.fillStyle = 'rgba(14, 38, 52, 0.28)';
+  ctx.beginPath();
+  ctx.arc(5, 7, r + 6, 0, Math.PI * 2);
+  ctx.fill();
+
+  // Outer brass-cardboard rim
+  ctx.fillStyle = '#9c6e3b';
+  ctx.strokeStyle = '#5c3c1b';
+  ctx.lineWidth = 2.4;
+  ctx.beginPath();
+  ctx.arc(0, 0, r + 6, 0, Math.PI * 2);
+  ctx.fill();
+  ctx.stroke();
+
+  // Dark shipwreck cabin hole
+  ctx.fillStyle = '#122630';
+  ctx.beginPath();
+  ctx.arc(0, 0, r - 3, 0, Math.PI * 2);
+  ctx.fill();
+
+  // 6 tiny brass button rivets around porthole rim
+  ctx.fillStyle = '#e5bd6a';
+  for (let i = 0; i < 6; i++) {
+    const a = (i / 6) * Math.PI * 2 + 0.2;
+    ctx.beginPath();
+    ctx.arc(Math.cos(a) * (r + 1.5), Math.sin(a) * (r + 1.5), 2.8, 0, Math.PI * 2);
+    ctx.fill();
+  }
+
+  // Telegraphing: glowing golden button eyes blinking inside the dark porthole!
+  if (ph.state === 'peeking') {
+    const pulse = 0.55 + 0.45 * Math.sin(t * 15);
+    ctx.strokeStyle = `rgba(255, 214, 72, ${0.35 + pulse * 0.5})`;
+    ctx.lineWidth = 2.4;
+    ctx.setLineDash([6, 4]);
+    ctx.beginPath();
+    ctx.arc(0, 0, r + 11 + pulse * 3, 0, Math.PI * 2);
+    ctx.stroke();
+    ctx.setLineDash([]);
+
+    const ex = ph.dir * 7 + Math.sin(t * 9) * 2;
+    const blinkH = Math.sin(t * 11) > 0.88 ? 1.5 : 5.2;
+    ctx.fillStyle = '#ffe066';
+    ctx.beginPath();
+    ctx.ellipse(ex - 7, -4, 5.2, blinkH, 0, 0, Math.PI * 2);
+    ctx.ellipse(ex + 7, -4, 5.2, blinkH, 0, 0, Math.PI * 2);
+    ctx.fill();
+    if (blinkH > 2) {
+      ctx.fillStyle = '#1b1d24';
+      ctx.beginPath();
+      ctx.arc(ex - 6 + ph.dir * 1.5, -4, 2.2, 0, Math.PI * 2);
+      ctx.arc(ex + 8 + ph.dir * 1.5, -4, 2.2, 0, Math.PI * 2);
+      ctx.fill();
+    }
+  }
+  ctx.restore();
+
+  // Articulated 7-strip slithering Shoelace Eel emerging from porthole!
+  if (ph.extend > 0.04 && eelImg && eelImg.complete && eelImg.naturalWidth) {
+    const ew = ph.eelWidth || 174;
+    const eh = ew * (eelImg.naturalHeight / eelImg.naturalWidth);
+    const outX = ph.x + ph.dir * (ph.extend * (ew * 0.72));
+    const outY = ph.y + Math.sin(t * 8 + ph.phase) * 7 * ph.extend;
+
+    const drawEelBody = (srcImg, alpha, ox, oy) => {
+      ctx.save();
+      ctx.globalAlpha = alpha;
+      ctx.translate(ox, oy);
+      ctx.scale(ph.dir, 1);
+      const strips = 7;
+      const sw = srcImg.width / strips;
+      const dw = ew / strips;
+      const overlap = 1.6;
+      // Clip behind porthole entry so tail stays tucked cleanly inside the hole!
+      const visibleFrac = Math.min(1, ph.extend * 1.15);
+      const startStrip = Math.max(0, Math.floor((1 - visibleFrac) * strips));
+      for (let i = startStrip; i < strips; i++) {
+        const u = (i + 0.5) / strips;
+        const dy = Math.sin(t * 10 - u * 5.5 + ph.phase) * (eh * 0.18) * (1 - u * 0.35);
+        const srcX = i * sw;
+        const dstX = -ew * 0.5 + i * dw;
+        ctx.drawImage(
+          srcImg,
+          srcX, 0, Math.min(sw + 0.6, srcImg.width - srcX), srcImg.height,
+          dstX - overlap * 0.4, -eh * 0.5 + dy, dw + overlap, eh
+        );
+      }
+      ctx.restore();
+    };
+
+    if (eelSil) drawEelBody(eelSil, 0.22, outX + 7, outY + 10);
+    drawEelBody(eelImg, 1.0, outX, outY);
+  }
+}
+
+// ---------- 13. World 2: Tethered Yarn-Ball Sea Mine on Cut-Paper Chain (Mina z Włóczki) ----------
+export function drawYarnMine(ctx, mineImg, mineSil, mine, H, t) {
+  if (!mineImg || !mineImg.complete || !mineImg.naturalWidth) return;
+  const x = mine.x;
+  const y = mine.y;
+  const w = mine.width;
+  const h = w * (mineImg.naturalHeight / mineImg.naturalWidth);
+
+  // Swinging cut-paper chain links anchored to seabed
+  const anchorX = mine.anchorX;
+  const anchorY = H - 18;
+  const links = 7;
+  ctx.save();
+  ctx.strokeStyle = '#705841';
+  ctx.lineWidth = 3.2;
+  for (let i = 0; i < links; i++) {
+    const f = (i + 0.5) / links;
+    const lx = anchorX + (x - anchorX) * f + Math.sin(t * 2.4 + mine.phase + f * 3) * (4 * Math.sin(f * Math.PI));
+    const ly = anchorY + (y + h * 0.42 - anchorY) * f;
+    ctx.fillStyle = i % 2 === 0 ? '#c2a683' : '#9c7f5e';
+    ctx.beginPath();
+    ctx.ellipse(lx, ly, 4.5, 8.5, 0.12 * Math.sin(t * 2 + i), 0, Math.PI * 2);
+    ctx.fill();
+    ctx.stroke();
+  }
+
+  // Danger proximity dashed stitch ring
+  if (mine.warn > 0.05) {
+    ctx.strokeStyle = `rgba(255, 86, 86, ${0.35 + mine.warn * 0.55})`;
+    ctx.lineWidth = 2.6;
+    ctx.setLineDash([7, 5]);
+    ctx.beginPath();
+    ctx.arc(x, y, mine.hitboxR + 12 + Math.sin(t * 18) * 3, 0, Math.PI * 2);
+    ctx.stroke();
+    ctx.setLineDash([]);
+  }
+  ctx.restore();
+
+  const rot = Math.sin(t * 1.9 + mine.phase) * 0.14;
+  const pulse = 1 + Math.sin(t * 3.5 + mine.phase) * 0.025 + mine.warn * 0.06;
+
+  if (mineSil) {
+    ctx.save();
+    ctx.globalAlpha = 0.22;
+    ctx.translate(x + 8, y + 11);
+    ctx.rotate(rot);
+    ctx.scale(pulse, pulse);
+    ctx.drawImage(mineSil, -w * 0.5, -h * 0.5, w, h);
+    ctx.restore();
+  }
+
+  ctx.save();
+  ctx.translate(x, y);
+  ctx.rotate(rot);
+  ctx.scale(pulse, pulse);
+  ctx.drawImage(mineImg, -w * 0.5, -h * 0.5, w, h);
+  ctx.restore();
+}
+
+// ---------- 14. World 2: Knit-Glove Octopus (Ośmiornica z Rękawiczki — 6 Articulated Rows!) ----------
+export function drawAnimatedOctopus(ctx, octImg, octSil, oct, t) {
+  if (!octImg || !octImg.complete || !octImg.naturalWidth) return;
+  const w = oct.width;
+  const h = w * (octImg.naturalHeight / octImg.naturalWidth);
+  const rows = 6;
+  const bobRot = Math.sin(oct.phase * 0.7) * 0.085;
+  const puffSq = oct.puffWindup > 0 ? (1 + Math.sin(t * 28) * 0.09) : 1;
+  const sx = (oct.facing < 0 ? -1 : 1) * puffSq;
+  const sy = 1 / Math.sqrt(puffSq);
+
+  if (octSil) {
+    ctx.save();
+    ctx.globalAlpha = 0.21;
+    ctx.translate(oct.x + 8, oct.y + 11);
+    ctx.rotate(bobRot);
+    ctx.scale(sx, sy);
+    ctx.drawImage(octSil, -w * 0.5, -h * 0.5, w, h);
+    ctx.restore();
+  }
+
+  ctx.save();
+  ctx.translate(oct.x, oct.y);
+  ctx.rotate(bobRot);
+  ctx.scale(sx, sy);
+  const sh = octImg.height / rows;
+  const dh = h / rows;
+  const overlap = 1.6;
+  const pulse = Math.sin(oct.phase);
+
+  for (let j = 0; j < rows; j++) {
+    const v = (j + 0.5) / rows;
+    let dx = 0;
+    let rowW = w;
+    if (v < 0.52) {
+      rowW = w * (1 + pulse * 0.06);
+    } else {
+      const armT = (v - 0.52) / 0.48;
+      dx = Math.sin(oct.phase * 1.5 - armT * 4.2) * (10 * armT);
+      rowW = w * (1 - pulse * 0.05 * armT);
+    }
+    const srcY = j * sh;
+    ctx.drawImage(
+      octImg,
+      0, srcY, octImg.width, Math.min(sh + 0.6, octImg.height - srcY),
+      -rowW * 0.5 + dx, -h * 0.5 + j * dh - overlap * 0.4, rowW, dh + overlap
+    );
+  }
+  ctx.restore();
+}
+
+// ---------- 15. World 2: Crinkled Black Tissue-Paper Ink Cloud (Shattered by ZRYW/Dash!) ----------
+export function drawTissueInkCloud(ctx, cloud, t) {
+  const fade = Math.min(1, cloud.life / 1.1) * Math.min(1, (cloud.maxLife - cloud.life) * 3.5 + 0.25);
+  if (fade <= 0.02) return;
+  const r = cloud.r;
+
+  ctx.save();
+  ctx.globalAlpha = fade * 0.86;
+  ctx.translate(cloud.x, cloud.y);
+
+  // Layered rotating crinkled charcoal tissue-paper lobes (zero blur, crisp craft look!)
+  const lobes = [
+    { ox: -r * 0.34, oy: -r * 0.16, rad: r * 0.62, col: '#1c202c' },
+    { ox: r * 0.32, oy: -r * 0.12, rad: r * 0.58, col: '#232838' },
+    { ox: -r * 0.16, oy: r * 0.26, rad: r * 0.56, col: '#181c26' },
+    { ox: r * 0.22, oy: r * 0.24, rad: r * 0.52, col: '#262c3d' },
+    { ox: 0, oy: 0, rad: r * 0.68, col: '#1e2230' }
+  ];
+
+  for (let i = 0; i < lobes.length; i++) {
+    const lb = lobes[i];
+    const wob = Math.sin(t * 2.2 + cloud.phase + i * 1.3) * 5;
+    ctx.fillStyle = lb.col;
+    ctx.beginPath();
+    ctx.arc(lb.ox + wob, lb.oy - wob * 0.5, lb.rad, 0, Math.PI * 2);
+    ctx.fill();
+  }
+
+  // Subtle stitched dark-violet paper crease ring + ZRYW hint when fresh
+  ctx.strokeStyle = 'rgba(182, 160, 214, 0.45)';
+  ctx.lineWidth = 2;
+  ctx.setLineDash([7, 6]);
+  ctx.beginPath();
+  ctx.arc(0, 0, r * 0.78, 0, Math.PI * 2);
+  ctx.stroke();
+  ctx.setLineDash([]);
+
+  if (cloud.heroNear) {
+    ctx.globalAlpha = fade;
+    ctx.font = '900 13px system-ui, sans-serif';
+    ctx.textAlign = 'center';
+    ctx.fillStyle = '#ffe066';
+    ctx.fillText('💨 ZRYW!', 0, 4);
+  }
+  ctx.restore();
+}
+
 export function drawCraftCursor(ctx, x, y, dashReady, t) {
   ctx.save();
   ctx.translate(x, y);

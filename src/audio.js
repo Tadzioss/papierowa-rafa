@@ -9,6 +9,11 @@ export class SoundStudio {
     this.stepIdx = 0;
     this.playing = false;
     this.tempoMult = 1.0;
+    this.theme = 'world1'; // 'world1' | 'world2'
+  }
+
+  setTheme(theme) {
+    this.theme = theme || 'world1';
   }
 
   unlock() {
@@ -57,10 +62,32 @@ export class SoundStudio {
 
   updateMusic(dt) {
     if (!this.playing || !this.musicEnabled || !this.ctx || this.ctx.state !== 'running') return;
-    const stepDur = 0.21 / this.tempoMult;
+    const stepDur = (this.theme === 'world2' ? 0.20 : 0.21) / this.tempoMult;
     this.musicTimer -= dt;
     if (this.musicTimer > 0) return;
     this.musicTimer += stepDur;
+
+    if (this.theme === 'world2') {
+      // Jaunty Pirate D-Dorian Kalimba + rhythmic Wooden Claves
+      const kalimba = [293.66, 0, 349.23, 440.0, 523.25, 0, 440.0, 392.0, 349.23, 0, 329.63, 293.66, 392.0, 440.0, 523.25, 0];
+      const bass = [146.83, 0, 0, 0, 174.61, 0, 0, 0, 130.81, 0, 0, 0, 164.81, 0, 146.83, 0];
+      const i = this.stepIdx % kalimba.length;
+      this.stepIdx++;
+      const m = kalimba[i];
+      if (m > 0) {
+        const pitch = this.tempoMult > 1.3 ? m * 1.122 : m;
+        this._tone(pitch, pitch * 0.996, 0.16, 'sine', 0.042);
+        this._tone(pitch * 2, pitch * 1.99, 0.065, 'triangle', 0.016);
+      }
+      const b = bass[i];
+      if (b > 0) this._tone(b, b * 0.98, 0.23, 'triangle', 0.036);
+      // Syncopated wooden claves click on beats 2, 5, 7
+      const beat = i % 8;
+      if (beat === 2 || beat === 5 || beat === 7) {
+        this._tone(1620, 1080, 0.026, 'sine', 0.024);
+      }
+      return;
+    }
 
     const melody = [523.25, 0, 659.25, 587.33, 783.99, 0, 659.25, 523.25, 587.33, 659.25, 783.99, 880.0, 783.99, 0, 659.25, 587.33];
     const bass = [130.81, 0, 0, 0, 196.0, 0, 0, 0, 146.83, 0, 0, 0, 196.0, 0, 164.81, 0];
@@ -217,6 +244,34 @@ export class SoundStudio {
     [440, 554.37, 659.25, 880].forEach((f, i) => {
       this._tone(f, f * 1.02, 0.20, 'triangle', 0.085, i * 0.065);
     });
+  }
+
+  playMineBoom() {
+    if (!this.sfxEnabled) return;
+    this.unlock();
+    this._tone(160, 42, 0.34, 'sawtooth', 0.12, 0);
+    this._tone(240, 58, 0.28, 'triangle', 0.11, 0.03);
+    this._tone(520, 180, 0.14, 'square', 0.05, 0.02);
+  }
+
+  playEelLunge() {
+    if (!this.sfxEnabled) return;
+    this.unlock();
+    this._tone(260, 640, 0.14, 'sawtooth', 0.065, 0);
+    this._tone(520, 210, 0.12, 'triangle', 0.07, 0.08);
+  }
+
+  playInkPuff() {
+    if (!this.sfxEnabled) return;
+    this.unlock();
+    this._tone(190, 88, 0.22, 'sine', 0.08, 0);
+    this._tone(310, 140, 0.18, 'triangle', 0.05, 0.04);
+  }
+
+  playInkClear() {
+    if (!this.sfxEnabled) return;
+    this.unlock();
+    [440, 659.25, 987.77].forEach((f, i) => this._tone(f, f * 1.06, 0.15, 'sine', 0.08, i * 0.04));
   }
 
   playVictory() {

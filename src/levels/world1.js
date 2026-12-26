@@ -85,6 +85,32 @@ export const SPECIES = {
     width: 88,
     hitboxR: 28,
     riseSpeed: [38, 56]
+  },
+  eel: {
+    tier: 3, // Edible at Stage 3; bites Stages 1-2 from ship porthole!
+    key: 'paper_eel',
+    width: 174,
+    hitboxR: 32,
+    mass: 5.0,
+    score: 130
+  },
+  manta: {
+    tier: 3, // Graceful Kite Manta Ray: edible Stage 3 (+2 buttons!)
+    key: 'paper_manta',
+    width: 174,
+    hitboxR: 38,
+    mass: 5.4,
+    score: 145,
+    speed: [115, 165]
+  },
+  octopus: {
+    tier: 3, // Knit-Glove Octopus: puffs tissue ink clouds, edible Stage 3 (+3 buttons!)
+    key: 'paper_octopus',
+    width: 126,
+    hitboxR: 36,
+    mass: 6.2,
+    score: 180,
+    speed: [68, 105]
   }
 };
 

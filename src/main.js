@@ -1,6 +1,7 @@
-// Entry point for Papierowa Rafa — World 1 Diorama Map, Workshop, Atlas, 12 Badges, Endless Arcade & PWA v1.3.0
+// Entry point for Papierowa Rafa — Worlds 1 & 2 Diorama Maps, Workshop, Atlas, 16 Badges, Endless & PWA v1.4.0
 
-import { LOGICAL_W, LOGICAL_H, WORLD_1_LEVELS, ENDLESS_CONFIG, getLevelById } from './levels/world1.js';
+import { LOGICAL_W, LOGICAL_H, ENDLESS_CONFIG } from './levels/world1.js';
+import { WORLDS_META, findLevelById } from './levels/world2.js';
 import { HERO_SKINS, ACCESSORIES, ATLAS_SPECIES, BADGES, getHeroById, getAccessoryById } from './meta.js';
 import { SaveStore } from './storage.js';
 import { SoundStudio } from './audio.js';
@@ -12,7 +13,9 @@ import { setupPwaUpdates, APP_VERSION } from './pwa-update.js';
 
 const DEFAULT_ASSETS = {
   paper_bg: './assets/paper_bg.webp',
+  paper_bg_world2: './assets/paper_bg_world2.webp',
   paper_map_world1: './assets/paper_map_world1.webp',
+  paper_map_world2: './assets/paper_map_world2.webp',
   paper_hero: './assets/paper_hero.webp',
   paper_hero_betta: './assets/paper_hero_betta.webp',
   paper_hero_whale: './assets/paper_hero_whale.webp',
@@ -22,6 +25,10 @@ const DEFAULT_ASSETS = {
   paper_crab: './assets/paper_crab.webp',
   paper_chest_closed: './assets/paper_chest_closed.webp',
   paper_chest_open: './assets/paper_chest_open.webp',
+  paper_eel: './assets/paper_eel.webp',
+  paper_mine: './assets/paper_mine.webp',
+  paper_manta: './assets/paper_manta.webp',
+  paper_octopus: './assets/paper_octopus.webp',
   paper_origami_pink: './assets/paper_origami_pink.webp',
   paper_origami_yellow: './assets/paper_origami_yellow.webp',
   paper_origami_mint: './assets/paper_origami_mint.webp',
@@ -63,11 +70,18 @@ export function bootGame(embeddedAssets = null) {
   const overlayEnd = document.getElementById('overlayEnd');
 
   const titleIcon = document.getElementById('titleIcon');
+  const hubWorldSubtitle = document.getElementById('hubWorldSubtitle');
+  const btnWorld1 = document.getElementById('btnWorld1');
+  const btnWorld2 = document.getElementById('btnWorld2');
+  const w1StarsChip = document.getElementById('w1StarsChip');
+  const w2StarsChip = document.getElementById('w2StarsChip');
   const reefMapImg = document.getElementById('reefMapImg');
   const mapHeroPin = document.getElementById('mapHeroPin');
   const mapHeroPinImg = document.getElementById('mapHeroPinImg');
   const mapNodesLayer = document.getElementById('mapNodesLayer');
+  const mapTrailShadow1 = document.getElementById('mapTrailShadow1');
   const mapTrail1 = document.getElementById('mapTrail1');
+  const mapTrailShadow2 = document.getElementById('mapTrailShadow2');
   const mapTrail2 = document.getElementById('mapTrail2');
   const dockTitle = document.getElementById('dockTitle');
   const dockBest = document.getElementById('dockBest');
@@ -114,7 +128,6 @@ export function bootGame(embeddedAssets = null) {
   const btnToggleStopMotion = document.getElementById('btnToggleStopMotion');
 
   if (titleIcon && assets.paper_icon) titleIcon.src = assets.paper_icon;
-  if (reefMapImg && assets.paper_map_world1) reefMapImg.src = assets.paper_map_world1;
 
   const sound = new SoundStudio();
   sound.musicEnabled = store.data.prefs.music !== false;
@@ -126,18 +139,25 @@ export function bootGame(embeddedAssets = null) {
   let world = null;
   let input = null;
 
-  function getHighestUnlockedLevelId() {
-    let bestId = WORLD_1_LEVELS[0].id;
-    for (const lv of WORLD_1_LEVELS) {
+  function getWorldMeta(worldId) {
+    return WORLDS_META.find((w) => w.id === worldId) || WORLDS_META[0];
+  }
+
+  function getHighestUnlockedInWorld(worldId) {
+    const wm = getWorldMeta(worldId);
+    let bestId = wm.levels[0].id;
+    for (const lv of wm.levels) {
       if (store.getLevel(lv.id).unlocked) bestId = lv.id;
     }
     return bestId;
   }
 
-  let selectedLevelId = getHighestUnlockedLevelId();
+  // Default to World 2 if player already beat World 1 Level 3, else World 1!
+  let activeWorldId = store.getLevel('level3').completed ? 'world2' : 'world1';
+  let selectedLevelId = getHighestUnlockedInWorld(activeWorldId);
   let currentLevelId = selectedLevelId;
   let pendingNextLevelId = null;
-  let lastHeroPinX = getLevelById(selectedLevelId).mapPos.x;
+  let lastHeroPinX = findLevelById(selectedLevelId).mapPos.x;
   let workshopTab = 'heroes'; // 'heroes' | 'accessories'
   let atlasTab = 'species';   // 'species' | 'badges'
   let workshopOpen = false;
@@ -220,7 +240,7 @@ export function bootGame(embeddedAssets = null) {
   }
 
   function updateHeroPinPosition(lv) {
-    if (!mapHeroPin) return;
+    if (!mapHeroPin || !lv?.mapPos) return;
     const isRightSide = lv.mapPos.x > 50;
     const targetX = isRightSide ? lv.mapPos.x - 12.5 : lv.mapPos.x + 12.5;
     const targetY = lv.mapPos.y - 3.5;
@@ -233,7 +253,7 @@ export function bootGame(embeddedAssets = null) {
   }
 
   function renderSelectedDock() {
-    const lv = getLevelById(selectedLevelId);
+    const lv = findLevelById(selectedLevelId);
     if (!lv || lv.isEndless) return;
     const prog = store.getLevel(lv.id);
     const locked = !prog.unlocked;
@@ -262,21 +282,50 @@ export function bootGame(embeddedAssets = null) {
   }
 
   function renderReefMap() {
+    const wm = getWorldMeta(activeWorldId);
+    if (hubWorldSubtitle) hubWorldSubtitle.textContent = wm.subtitle;
+    if (reefMapImg && assets[wm.mapKey]) reefMapImg.src = assets[wm.mapKey];
+
     if (walletStars) walletStars.textContent = `${store.getTotalStars()}/${store.getMaxStars()}`;
     if (walletButtons) walletButtons.textContent = String(store.data.buttons || 0);
     if (workshopButtons) workshopButtons.textContent = String(store.data.buttons || 0);
+
+    if (w1StarsChip) w1StarsChip.textContent = `${store.getWorldStars(['level1', 'level2', 'level3'])}/9⭐`;
+    if (w2StarsChip) w2StarsChip.textContent = `${store.getWorldStars(['level4', 'level5', 'level6'])}/9⭐`;
+    if (btnWorld1) {
+      btnWorld1.classList.toggle('active', activeWorldId === 'world1');
+      btnWorld1.setAttribute('aria-selected', activeWorldId === 'world1' ? 'true' : 'false');
+    }
+    if (btnWorld2) {
+      btnWorld2.classList.toggle('active', activeWorldId === 'world2');
+      btnWorld2.setAttribute('aria-selected', activeWorldId === 'world2' ? 'true' : 'false');
+    }
+
     const earnedBadges = Object.keys(store.data.badges || {}).length;
     if (hubBadgeCount) hubBadgeCount.textContent = `${earnedBadges}/${BADGES.length}`;
 
     syncEquippedMapSprite();
 
-    if (mapTrail1) mapTrail1.classList.toggle('unlocked', !!store.getLevel('level2').unlocked);
-    if (mapTrail2) mapTrail2.classList.toggle('unlocked', !!store.getLevel('level3').unlocked);
+    // Update stitched SVG trails for the active world
+    if (wm.trails[0]) {
+      if (mapTrailShadow1) mapTrailShadow1.setAttribute('d', wm.trails[0].dShadow);
+      if (mapTrail1) {
+        mapTrail1.setAttribute('d', wm.trails[0].d);
+        mapTrail1.classList.toggle('unlocked', !!store.getLevel(wm.trails[0].id).unlocked);
+      }
+    }
+    if (wm.trails[1]) {
+      if (mapTrailShadow2) mapTrailShadow2.setAttribute('d', wm.trails[1].dShadow);
+      if (mapTrail2) {
+        mapTrail2.setAttribute('d', wm.trails[1].d);
+        mapTrail2.classList.toggle('unlocked', !!store.getLevel(wm.trails[1].id).unlocked);
+      }
+    }
 
     if (!mapNodesLayer) return;
     mapNodesLayer.innerHTML = '';
 
-    for (const lv of WORLD_1_LEVELS) {
+    for (const lv of wm.levels) {
       const prog = store.getLevel(lv.id);
       const locked = !prog.unlocked;
       const isSelected = lv.id === selectedLevelId;
@@ -324,6 +373,17 @@ export function bootGame(embeddedAssets = null) {
     }
 
     renderSelectedDock();
+  }
+
+  function switchWorld(worldId) {
+    if (activeWorldId === worldId) return;
+    activeWorldId = worldId;
+    selectedLevelId = getHighestUnlockedInWorld(worldId);
+    store.vibrate(12);
+    if (world && world.mode === 'title') {
+      world.reset('title', findLevelById(selectedLevelId));
+    }
+    renderReefMap();
   }
 
   // ---------- Pracownia Rękodzieła (Workshop) ----------
@@ -614,6 +674,7 @@ export function bootGame(embeddedAssets = null) {
     let best = data.score;
     let newBadges = [];
     let endlessRank = null;
+    const lv = isEnd ? ENDLESS_CONFIG : findLevelById(data.levelId || currentLevelId);
 
     if (isEnd) {
       const res = store.recordEndlessRun(data.score, data.wave || 1, data.heroId, earned, data.runMeta);
@@ -621,7 +682,6 @@ export function bootGame(embeddedAssets = null) {
       endlessRank = res.rank;
       newBadges = res.newBadges;
     } else {
-      const lv = getLevelById(data.levelId || currentLevelId);
       const res = store.recordRun(
         lv.id,
         data.score,
@@ -635,6 +695,7 @@ export function bootGame(embeddedAssets = null) {
       newBadges = res.newBadges;
       if (isVictory && data.nextLevelId) {
         selectedLevelId = data.nextLevelId;
+        activeWorldId = findLevelById(data.nextLevelId).worldId || activeWorldId;
       }
     }
 
@@ -648,7 +709,6 @@ export function bootGame(embeddedAssets = null) {
       document.getElementById('endSubtitle').textContent =
         data.causeText || 'Świetny bieg bez końca — spróbuj pobić swój rekord!';
     } else {
-      const lv = getLevelById(data.levelId || currentLevelId);
       document.getElementById('endTitle').textContent = isVictory
         ? `Poziom ${lv.num} Ukończony!`
         : 'Koniec Przygody!';
@@ -657,18 +717,22 @@ export function bootGame(embeddedAssets = null) {
         : '💫🐠💫';
 
       if (isVictory) {
-        if (!data.nextLevelId) {
+        if (lv.id === 'level3') {
           document.getElementById('endSubtitle').textContent = data.stars === 3
-            ? 'Mistrzyni całego Świata 1! Perfekcyjny wynik!'
-            : 'Ukończyłeś wszystkie 3 poziomy Słonecznej Rafy!';
+            ? 'Mistrzyni całego Świata 1! Wypłyń teraz do Świata 2 — Wraku z Tektury!'
+            : 'Ukończyłeś Słoneczną Rafę! Czeka na Ciebie Świat 2 — Zatopiony Statek!';
+        } else if (lv.id === 'level6') {
+          document.getElementById('endSubtitle').textContent = data.stars === 3
+            ? 'Legenda Rafy i Wraku! Perfekcyjny finał Świata 2!'
+            : 'Kapitan Wraku! Ukończyłeś wszystkie 6 poziomów Świata 1 i 2!';
         } else {
           document.getElementById('endSubtitle').textContent = data.stars === 3
-            ? 'Absolutna Królowa Rafy! Odblokowano kolejny poziom!'
+            ? 'Absolutna Królowa Głębin! Odblokowano kolejny poziom!'
             : 'Świetne pływanie! Kolejny poziom jest już otwarty!';
         }
       } else {
         document.getElementById('endSubtitle').textContent =
-          data.causeText || 'Rafa była dziś groźna — spróbuj jeszcze raz!';
+          data.causeText || 'Głębina była dziś groźna — spróbuj jeszcze raz!';
       }
     }
 
@@ -692,11 +756,16 @@ export function bootGame(embeddedAssets = null) {
     document.getElementById('statLarge').textContent = String(data.stats.large);
     document.getElementById('statPearls').textContent = `${data.stats.pearls} / x${data.maxCombo}`;
 
-    pendingNextLevelId = !isEnd && isVictory && data.nextLevelId ? data.nextLevelId : null;
+    const nextCandidate = !isEnd && isVictory
+      ? (data.nextLevelId || (lv.id === 'level3' ? 'level4' : null))
+      : null;
+    pendingNextLevelId = nextCandidate;
     if (btnNextLevel) {
       if (pendingNextLevelId) {
-        const nextLv = getLevelById(pendingNextLevelId);
-        btnNextLevel.textContent = `▶ Poziom ${nextLv.num}: ${nextLv.shortName}`;
+        const nextLv = findLevelById(pendingNextLevelId);
+        btnNextLevel.textContent = lv.id === 'level3'
+          ? `🏴‍☠️ Świat 2 — Poziom 4: ${nextLv.shortName}`
+          : `▶ Poziom ${nextLv.num}: ${nextLv.shortName}`;
         btnNextLevel.classList.remove('hidden');
         if (btnPlayAgain) btnPlayAgain.classList.add('secondary');
       } else {
@@ -788,9 +857,12 @@ export function bootGame(embeddedAssets = null) {
   }
 
   function startLevel(levelId = selectedLevelId) {
-    const lv = levelId === 'endless' ? ENDLESS_CONFIG : getLevelById(levelId);
+    const lv = levelId === 'endless' ? ENDLESS_CONFIG : findLevelById(levelId);
     currentLevelId = lv.id;
-    if (!lv.isEndless) selectedLevelId = lv.id;
+    if (!lv.isEndless) {
+      selectedLevelId = lv.id;
+      activeWorldId = lv.worldId || 'world1';
+    }
     sound.unlock();
     hideAllHubSubmodals();
     overlayTitle.classList.add('hidden');
@@ -800,7 +872,7 @@ export function bootGame(embeddedAssets = null) {
     setTouchControlsActive(true);
     syncViewport();
     world.reset('playing', lv);
-    if (pauseLevelSub) pauseLevelSub.textContent = `${lv.title} — chwila oddechu na rafie.`;
+    if (pauseLevelSub) pauseLevelSub.textContent = `${lv.title} — chwila oddechu pod wodą.`;
     showToast(lv.introToast);
   }
 
@@ -811,7 +883,7 @@ export function bootGame(embeddedAssets = null) {
     overlayEnd.classList.add('hidden');
     hudTop.style.display = 'none';
     setTouchControlsActive(false);
-    world.reset('title', getLevelById(selectedLevelId));
+    world.reset('title', findLevelById(selectedLevelId));
     renderReefMap();
     overlayTitle.classList.remove('hidden');
   }
@@ -866,12 +938,15 @@ export function bootGame(embeddedAssets = null) {
 
   syncPrefsUI();
   syncViewport();
-  world.reset('title', getLevelById(selectedLevelId));
+  world.reset('title', findLevelById(selectedLevelId));
   renderReefMap();
+
+  btnWorld1?.addEventListener('click', () => switchWorld('world1'));
+  btnWorld2?.addEventListener('click', () => switchWorld('world2'));
 
   if (btnPlaySelected) {
     btnPlaySelected.addEventListener('click', () => {
-      const lv = getLevelById(selectedLevelId);
+      const lv = findLevelById(selectedLevelId);
       if (!store.getLevel(lv.id).unlocked) {
         store.vibrate([15, 20, 15]);
         showToast(`UKOŃCZ NAJPIERW POZIOM ${lv.num - 1}!`);

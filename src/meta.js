@@ -140,6 +140,38 @@ export const ATLAS_SPECIES = [
     tierLabel: 'Skarb!',
     canEat: false,
     funFact: 'Tekturowa skrzynia z guzikowym zamkiem. Otwiera się z hukiem i wyrzuca fontannę 6 Złotych Guzików!'
+  },
+  {
+    id: 'eel',
+    name: 'Węgorz-Sznurówka',
+    assetKey: 'paper_eel',
+    tierLabel: 'Etap 3 (+2 🟡)',
+    canEat: true,
+    funFact: 'Czai się w bulajach wraku — najpierw mrugają jego żółte guzikowe oczka, a potem wyskakuje jak sznurówka!'
+  },
+  {
+    id: 'mine',
+    name: 'Mina z Kłębka Włóczki',
+    assetKey: 'paper_mine',
+    tierLabel: 'Wybucha!',
+    canEat: false,
+    funFact: 'Kłębek włóczki naszpikowany szpilkami na papierowym łańcuszku — przy dotyku wybucha chmurą konfetti!'
+  },
+  {
+    id: 'manta',
+    name: 'Manta-Latawiec',
+    assetKey: 'paper_manta',
+    tierLabel: 'Etap 3 (+2 🟡)',
+    canEat: true,
+    funFact: 'Dostojna płaszczka z szarego papieru i drewnianych listewek. Na ogonie powiewają kolorowe kokardki!'
+  },
+  {
+    id: 'octopus',
+    name: 'Ośmiornica z Rękawiczki',
+    assetKey: 'paper_octopus',
+    tierLabel: 'Etap 3 (+3 🟡)',
+    canEat: true,
+    funFact: 'Kapitan wraku z fioletowej włóczki! Puszcza zasłony dymne z czarnej bibułki — rozwiejesz je Zrywem!'
   }
 ];
 
@@ -177,10 +209,42 @@ export const BADGES = [
     check: (d) => !!d.levels?.level3?.completed
   },
   {
+    id: 'wreck_captain',
+    icon: '🏴‍☠️',
+    name: 'Kapitan Wraku',
+    desc: 'Ukończ Poziom 4: Pokład Wraku.',
+    reward: 12,
+    check: (d) => !!d.levels?.level4?.completed
+  },
+  {
+    id: 'yarn_sapper',
+    icon: '🧶',
+    name: 'Saperka Włóczki',
+    desc: 'Ukończ Poziom 5: Kotwicowisko Włóczki.',
+    reward: 15,
+    check: (d) => !!d.levels?.level5?.completed
+  },
+  {
+    id: 'octopus_tamer',
+    icon: '🐙',
+    name: 'Pogromczyni Ośmiornicy',
+    desc: 'Ukończ Poziom 6: Kajuta Ośmiornicy.',
+    reward: 20,
+    check: (d) => !!d.levels?.level6?.completed
+  },
+  {
+    id: 'ink_buster',
+    icon: '💨',
+    name: 'Wiatr w Płetwach',
+    desc: 'Rozwiej Zrywem 3 chmury tuszu z bibułki.',
+    reward: 14,
+    check: (d) => (d.totals?.inkCleared || 0) >= 3
+  },
+  {
     id: 'star_collector',
     icon: '⭐',
     name: 'Gwiazdkowy Skarbiec',
-    desc: 'Zdobądź łącznie 6 gwiazdek w Świecie 1.',
+    desc: 'Zdobądź łącznie 6 gwiazdek w kampanii.',
     reward: 12,
     check: (d, st) => st.getTotalStars() >= 6
   },
@@ -188,9 +252,9 @@ export const BADGES = [
     id: 'perfectionist',
     icon: '🌟',
     name: 'Mistrzyni Filcu',
-    desc: 'Zdobądź komplet 9/9 gwiazdek w Świecie 1.',
+    desc: 'Zdobądź łącznie co najmniej 12 gwiazdek.',
     reward: 25,
-    check: (d, st) => st.getTotalStars() >= 9
+    check: (d, st) => st.getTotalStars() >= 12
   },
   {
     id: 'rainbow_wave',
@@ -236,8 +300,8 @@ export const BADGES = [
     id: 'atlas_keeper',
     icon: '📖',
     name: 'Kustoszka Atlasu',
-    desc: 'Odkryj wszystkie 10 wpisów w Atlasie Wycinanek.',
-    reward: 20,
+    desc: 'Odkryj wszystkie 14 wpisów w Atlasie Wycinanek.',
+    reward: 25,
     check: (d) => ATLAS_SPECIES.every((sp) => !!d.atlas?.[sp.id]?.seen)
   }
 ];

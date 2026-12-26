@@ -40,6 +40,18 @@ export class ReefWorld {
         if (c.y > c.groundY) c.y = c.groundY;
       }
     }
+    if (this.portholes) {
+      for (const ph of this.portholes) {
+        ph.x = ph.side === 'left' ? 68 : this.W - 68;
+        ph.y = this.H * (ph.yRatio || 0.5);
+      }
+    }
+    if (this.mines) {
+      for (const m of this.mines) {
+        m.anchorX = Math.max(120, Math.min(this.W - 120, this.W * (m.anchorRatio || 0.5)));
+        m.baseY = Math.min(this.H - 160, m.baseY);
+      }
+    }
   }
 
   _markSeen(speciesId) {
@@ -61,6 +73,7 @@ export class ReefWorld {
       origami: h.stats.origami,
       pearls: h.stats.pearls,
       crabs: this.runMeta?.eaten?.crab || 0,
+      inkCleared: this.runMeta?.inkCleared || 0,
       hitRainbow: !!this.runMeta?.hitRainbow,
       seen: this.runMeta ? [...this.runMeta.seen] : [],
       eaten: this.runMeta ? { ...this.runMeta.eaten } : {}
@@ -139,8 +152,11 @@ export class ReefWorld {
     this.runMeta = {
       seen: new Set(),
       eaten: {},
-      hitRainbow: false
+      hitRainbow: false,
+      inkCleared: 0
     };
+
+    this.sound.setTheme(this.level.musicTheme || 'world1');
 
     this.wave = 1;
     this.waveTimer = 24.0;
@@ -149,6 +165,10 @@ export class ReefWorld {
     this.crabs = [];
     this.jellies = [];
     this.currents = [];
+    this.portholes = [];
+    this.mines = [];
+    this.octopuses = [];
+    this.inkClouds = [];
     this.goldButtons = [];
     this.warnings = [];
     this.bonuses = [];
@@ -187,6 +207,46 @@ export class ReefWorld {
       springVel: 0
     };
 
+    // World 2 Ship Portholes (housing Shoelace Eels!)
+    const phCount = this.level.portholes || 0;
+    if (phCount >= 1) {
+      this.portholes.push({
+        side: 'left',
+        x: 68,
+        yRatio: 0.42,
+        y: this.H * 0.42,
+        dir: 1,
+        state: 'dormant', // 'dormant' | 'peeking' | 'lunging' | 'retracting'
+        timer: 3.2,
+        extend: 0,
+        eelWidth: SPECIES.eel.width,
+        phase: 0.4,
+        didHit: false
+      });
+    }
+    if (phCount >= 2) {
+      this.portholes.push({
+        side: 'right',
+        x: this.W - 68,
+        yRatio: 0.62,
+        y: this.H * 0.62,
+        dir: -1,
+        state: 'dormant',
+        timer: 5.8,
+        extend: 0,
+        eelWidth: SPECIES.eel.width,
+        phase: 2.6,
+        didHit: false
+      });
+    }
+
+    // World 2 Tethered Yarn-Ball Mines
+    const mineCount = this.level.mines || 0;
+    for (let i = 0; i < mineCount; i++) {
+      this._spawnMine(i, mineCount);
+    }
+    this.mineRespawnTimer = 9.0;
+
     const tm = this.level.timers;
     this.sharkTimer = tm.sharkInterval ? Math.min(11, tm.sharkInterval[0] * 0.6) : 9999;
     this.hammerTimer = tm.hammerheadInterval ? Math.min(9, tm.hammerheadInterval[0] * 0.55) : 9999;
@@ -203,13 +263,16 @@ export class ReefWorld {
     if (nextMode === 'playing') {
       this._markSeen('clam');
       if (this.chest) this._markSeen('chest');
+      if (mineCount > 0) this._markSeen('mine');
     }
 
     for (let i = 0; i < 3; i++) this._spawnOrigamiSchool(true);
     for (let i = 0; i < 3; i++) this._spawnFish('angelfish', true);
     this._spawnFish('puffer', true);
     this._spawnJellyfish(true);
-    if (this.level.population.crabs[0] > 0) this._spawnCrab(true);
+    if (this.level.population.crabs?.[0] > 0) this._spawnCrab(true);
+    if (this.level.population.manta?.[0] > 0) this._spawnFish('manta', true);
+    if (this.level.population.octopus?.[0] > 0) this._spawnOctopus(true);
 
     this._emitHud();
   }
@@ -231,6 +294,10 @@ export class ReefWorld {
     this.sound.playDash();
     this.store?.vibrate(20);
     this._spawnConfetti(h.x - h.facing * h.width * 0.38, h.y, 10);
+    // World 2 Counterplay: ZRYW shatters nearby black tissue-paper ink clouds!
+    if (this.inkClouds && this.inkClouds.length > 0) {
+      this._clearInkCloudsNearHero(135);
+    }
     for (let i = 0; i < 5; i++) {
       this.bubbles.push({
         x: h.x - h.facing * h.width * 0.4 + (Math.random() - 0.5) * 20,
@@ -661,7 +728,10 @@ export class ReefWorld {
     }
 
     this._updateCurrents(dt);
+    this._updatePortholes(dt);
+    this._updateMines(dt);
     this._updateFish(dt);
+    this._updateOctopusesAndInk(dt);
     this._updateCrabs(dt);
     this._updateJellies(dt);
     this._updateClam(dt);
@@ -670,6 +740,253 @@ export class ReefWorld {
     this._updateParticles(dt);
 
     this._emitHud();
+  }
+
+  _spawnMine(slotIdx = 0, totalSlots = 3) {
+    this._markSeen('mine');
+    const ratio = (slotIdx + 1) / (totalSlots + 1);
+    const anchorX = Math.max(150, Math.min(this.W - 150, this.W * ratio + (Math.random() - 0.5) * 65));
+    const baseY = this.H * (0.44 + (slotIdx % 2) * 0.16) + (Math.random() - 0.5) * 35;
+    this.mines.push({
+      slotIdx,
+      anchorRatio: anchorX / Math.max(1, this.W),
+      anchorX,
+      baseY,
+      x: anchorX,
+      y: baseY,
+      width: 78,
+      hitboxR: 30,
+      phase: Math.random() * 6.28,
+      warn: 0
+    });
+  }
+
+  _spawnOctopus(randomX = false) {
+    this._markSeen('octopus');
+    const cfg = SPECIES.octopus;
+    const fromLeft = Math.random() < 0.5;
+    const sp = cfg.speed[0] + Math.random() * (cfg.speed[1] - cfg.speed[0]);
+    this.octopuses.push({
+      kind: 'octopus',
+      tier: cfg.tier,
+      key: cfg.key,
+      x: randomX ? (this.W * (fromLeft ? 0.25 : 0.75)) : (fromLeft ? -80 : this.W + 80),
+      y: 170 + Math.random() * Math.max(120, this.H - 360),
+      vx: (fromLeft ? 1 : -1) * sp,
+      vy: (Math.random() - 0.5) * 30,
+      facing: fromLeft ? 1 : -1,
+      width: cfg.width,
+      hitboxR: cfg.hitboxR,
+      mass: cfg.mass,
+      score: cfg.score,
+      phase: Math.random() * 6.28,
+      inkTimer: 3.4 + Math.random() * 2.2,
+      puffWindup: 0
+    });
+  }
+
+  _clearInkCloudsNearHero(extraRadius = 110) {
+    const h = this.hero;
+    let cleared = 0;
+    for (let i = this.inkClouds.length - 1; i >= 0; i--) {
+      const cl = this.inkClouds[i];
+      const dist = Math.hypot(cl.x - h.x, cl.y - h.y);
+      if (dist < cl.r + h.hitboxR + extraRadius) {
+        this.inkClouds.splice(i, 1);
+        cleared++;
+        if (this.runMeta) this.runMeta.inkCleared = (this.runMeta.inkCleared || 0) + 1;
+        h.score += 40;
+        this._spawnConfetti(cl.x, cl.y, 18);
+        this._popup(cl.x, cl.y - 10, 'ROZWIANO TUSZ +40!', '#ffe066', 1.15);
+      }
+    }
+    if (cleared > 0) {
+      this.sound.playInkClear();
+      this.store?.vibrate([12, 16, 18]);
+    }
+    return cleared;
+  }
+
+  _updatePortholes(dt) {
+    const h = this.hero;
+    const isPlaying = this.mode === 'playing';
+    for (const ph of this.portholes) {
+      ph.timer -= dt;
+      if (ph.state === 'dormant') {
+        ph.extend = Math.max(0, ph.extend - dt * 3.0);
+        if (ph.timer <= 0) {
+          ph.state = 'peeking';
+          ph.timer = 1.55;
+        }
+      } else if (ph.state === 'peeking') {
+        if (ph.timer <= 0) {
+          ph.state = 'lunging';
+          ph.timer = 1.35;
+          ph.didHit = false;
+          this._markSeen('eel');
+          if (isPlaying) this.sound.playEelLunge();
+        }
+      } else if (ph.state === 'lunging') {
+        ph.extend = Math.min(1, ph.extend + dt * 4.8);
+        if (ph.timer <= 0) {
+          ph.state = 'retracting';
+          ph.timer = 0.55;
+        }
+      } else {
+        ph.extend = Math.max(0, ph.extend - dt * 2.4);
+        if (ph.timer <= 0 || ph.extend <= 0.01) {
+          ph.extend = 0;
+          ph.state = 'dormant';
+          ph.timer = 4.2 + Math.random() * 2.8;
+        }
+      }
+
+      if (!isPlaying || ph.extend < 0.35 || ph.didHit) continue;
+      const headX = ph.x + ph.dir * (ph.extend * (ph.eelWidth * 0.96));
+      const headY = ph.y;
+      const midX = ph.x + ph.dir * (ph.extend * (ph.eelWidth * 0.52));
+      const dHead = Math.hypot(headX - h.x, headY - h.y);
+      const dMid = Math.hypot(midX - h.x, headY - h.y);
+      if (Math.min(dHead, dMid) < h.hitboxR + SPECIES.eel.hitboxR * 0.86) {
+        ph.didHit = true;
+        if (h.stage >= SPECIES.eel.tier) {
+          // Stage 3 Queen chomps the Shoelace Eel!
+          ph.state = 'retracting';
+          ph.timer = 0.35;
+          h.combo++;
+          if (h.combo > h.maxCombo) h.maxCombo = h.combo;
+          h.comboTimer = SHARED_RULES.comboWindow;
+          h.chomp = 1.0;
+          h.squash = 1.3;
+          const mult = h.surgeLevel >= 2 ? 3 : h.surgeLevel === 1 ? 2 : 1;
+          const pts = SPECIES.eel.score * mult;
+          h.score += pts;
+          h.mass += SPECIES.eel.mass;
+          h.buttonsEarned += 2;
+          h.stats.large++;
+          this._markEaten('eel');
+          this.sound.playChomp(h.combo, true);
+          this.store?.vibrate(18);
+          this._spawnConfetti(headX, headY, 22);
+          this._popup(headX, headY - 18, `WĘGORZ +${pts}!`, '#ffe066', 1.25);
+          this._checkGrowthAndVictory();
+        } else {
+          this._hurtHero(headX, headY, 'KŁAP! WĘGORZ!', 'Złapał Cię Węgorz-Sznurówka z bulaju!');
+        }
+      }
+    }
+  }
+
+  _updateMines(dt) {
+    const h = this.hero;
+    const isPlaying = this.mode === 'playing';
+    for (let i = this.mines.length - 1; i >= 0; i--) {
+      const m = this.mines[i];
+      m.x = m.anchorX + Math.sin(this.time * 1.15 + m.phase) * 26;
+      m.y = m.baseY + Math.cos(this.time * 1.7 + m.phase) * 15;
+      const dist = Math.hypot(m.x - h.x, m.y - h.y);
+      const targetWarn = (isPlaying && dist < m.hitboxR + h.hitboxR + 105) ? 1 : 0;
+      m.warn += (targetWarn - m.warn) * Math.min(1, 8 * dt);
+
+      if (isPlaying && dist < h.hitboxR + m.hitboxR * 0.88) {
+        this.mines.splice(i, 1);
+        this.mineRespawnTimer = 10.0;
+        this.sound.playMineBoom();
+        this.screenShake = 14;
+        this._spawnConfetti(m.x, m.y, 38);
+        this.impactBursts.push({ x: m.x, y: m.y, label: 'BUM! KŁĘBEK!', life: 1.0, maxLife: 1.0 });
+        this._hurtHero(m.x, m.y, 'BUM! KŁĘBEK!', 'Wybuchła Mina z Kłębka Włóczki!');
+      }
+    }
+  }
+
+  _updateOctopusesAndInk(dt) {
+    const h = this.hero;
+    const isPlaying = this.mode === 'playing';
+
+    for (let i = this.octopuses.length - 1; i >= 0; i--) {
+      const o = this.octopuses[i];
+      o.phase += dt * 3.1;
+      o.x += o.vx * dt;
+      o.y += (o.vy + Math.sin(o.phase * 0.8) * 26) * dt;
+      if (o.x < 95) { o.x = 95; o.vx = Math.abs(o.vx); }
+      if (o.x > this.W - 95) { o.x = this.W - 95; o.vx = -Math.abs(o.vx); }
+      if (o.y < 115) { o.y = 115; o.vy = Math.abs(o.vy); }
+      if (o.y > this.H - 170) { o.y = this.H - 170; o.vy = -Math.abs(o.vy); }
+      o.facing = o.vx >= 0 ? 1 : -1;
+
+      if (isPlaying) {
+        o.inkTimer -= dt;
+        if (o.inkTimer <= 0.7 && o.inkTimer > 0) {
+          o.puffWindup = 1;
+        } else if (o.inkTimer <= 0) {
+          o.puffWindup = 0;
+          o.inkTimer = 5.4 + Math.random() * 2.4;
+          if (this.inkClouds.length < 3) {
+            this.inkClouds.push({
+              x: o.x,
+              y: o.y + 18,
+              r: 86,
+              life: 6.5,
+              maxLife: 6.5,
+              phase: Math.random() * 6.28,
+              heroNear: false
+            });
+            this.sound.playInkPuff();
+          }
+        } else {
+          o.puffWindup = 0;
+        }
+
+        const dist = Math.hypot(o.x - h.x, o.y - h.y);
+        if (dist < h.hitboxR + o.hitboxR * 0.88) {
+          if (h.stage >= o.tier) {
+            this.octopuses.splice(i, 1);
+            h.combo++;
+            if (h.combo > h.maxCombo) h.maxCombo = h.combo;
+            h.comboTimer = SHARED_RULES.comboWindow;
+            h.chomp = 1.0;
+            h.squash = 1.32;
+            const mult = h.surgeLevel >= 2 ? 3 : h.surgeLevel === 1 ? 2 : 1;
+            const pts = o.score * mult;
+            h.score += pts;
+            h.mass += o.mass;
+            h.buttonsEarned += 3;
+            h.stats.large++;
+            this._markEaten('octopus');
+            this.sound.playChomp(h.combo, true);
+            this.store?.vibrate([16, 18, 22]);
+            this._spawnConfetti(o.x, o.y, 26);
+            this._popup(o.x, o.y - 18, `OŚMIORNICA +${pts}!`, '#ffe066', 1.3);
+            this._checkGrowthAndVictory();
+          } else {
+            this._hurtHero(o.x, o.y, 'AUĆ! OŚMIORNICA!', 'Złapała Cię Ośmiornica z Rękawiczki!');
+          }
+        }
+      }
+    }
+
+    // Update Black Tissue-Paper Ink Clouds (slow hero inside, shattered by Dash!)
+    for (let i = this.inkClouds.length - 1; i >= 0; i--) {
+      const cl = this.inkClouds[i];
+      cl.life -= dt;
+      cl.y -= 9 * dt;
+      if (cl.life <= 0) {
+        this.inkClouds.splice(i, 1);
+        continue;
+      }
+      const dist = Math.hypot(cl.x - h.x, cl.y - h.y);
+      cl.heroNear = isPlaying && dist < cl.r + h.hitboxR + 65;
+      if (isPlaying && dist < cl.r + h.hitboxR * 0.6) {
+        if (h.dashTimer > 0) {
+          this._clearInkCloudsNearHero(80);
+          break;
+        } else {
+          h.vx *= Math.pow(0.45, dt);
+          h.vy *= Math.pow(0.45, dt);
+        }
+      }
+    }
   }
 
   _updateCurrents(dt) {
@@ -912,6 +1229,10 @@ export class ReefWorld {
         this._markSeen('chest');
       }
       this.cb.onToast('🦈 FALA 3: REKIN-MŁOT I SKRZYNIA SKARBÓW! (+3 🟡)');
+    } else if (this.wave === 4) {
+      this._spawnFish('manta', false);
+      this.mineRespawnTimer = Math.min(this.mineRespawnTimer, 1.5);
+      this.cb.onToast(`🧶 FALA 4: MANTY I MINY Z WŁÓCZKI! (+3 🟡${healed ? ' +1 ♥' : ''})`);
     } else {
       this.cb.onToast(`🌊 FALA ${this.wave}! (+3 🟡${healed ? ' +1 ♥' : ''})`);
     }
@@ -943,9 +1264,24 @@ export class ReefWorld {
       if (this.jellies.length < pop.jellyfish[stIdx] + (this.wave >= 4 ? 1 : 0)) this._spawnJellyfish(false);
       const crabCap = isEnd ? (this.wave >= 2 ? Math.min(3, 1 + Math.floor(this.wave / 2)) : 0) : (pop.crabs?.[stIdx] || 0);
       if (this.crabs.length < crabCap) this._spawnCrab(false);
+
+      const mantaCap = isEnd ? (this.wave >= 4 ? 1 : 0) : (pop.manta?.[stIdx] || 0);
+      if (countKind('manta') < mantaCap) this._spawnFish('manta', false);
+
+      const octCap = pop.octopus?.[stIdx] || 0;
+      if (this.octopuses.length < octCap) this._spawnOctopus(false);
     }
 
     if (this.mode === 'playing') {
+      const targetMines = isEnd ? (this.wave >= 4 ? 1 : 0) : (this.level.mines || 0);
+      if (targetMines > 0 && this.mines.length < targetMines) {
+        this.mineRespawnTimer -= dt;
+        if (this.mineRespawnTimer <= 0) {
+          this._spawnMine(this.mines.length, targetMines);
+          this.mineRespawnTimer = 9.0;
+        }
+      }
+
       const sharkInt = tm.sharkInterval
         ? Math.max(8.5, tm.sharkInterval[stIdx] - (isEnd ? (this.wave - 1) * 1.1 : 0))
         : null;
@@ -1055,7 +1391,7 @@ export class ReefWorld {
         f.fleeing = true;
         f.vx += (dx / dist) * 240 * dt;
         f.vy += (dy / dist) * 185 * dt;
-      } else if (isPlaying && !edible && f.kind !== 'puffer' && h.invuln <= 0 && dist < 260 && dist > 1) {
+      } else if (isPlaying && !edible && f.kind !== 'puffer' && f.kind !== 'manta' && h.invuln <= 0 && dist < 260 && dist > 1) {
         const chase = f.kind === 'hammerhead' ? 175 : f.kind === 'shark' ? 75 : f.kind === 'barracuda' ? 145 : 95;
         if (-dx * (f.vx >= 0 ? 1 : -1) > -40) {
           f.vx -= (dx / dist) * chase * dt;
@@ -1066,9 +1402,9 @@ export class ReefWorld {
 
       const spdNow = Math.hypot(f.vx, f.vy);
       f.swimPhase += dt * (5.5 + Math.min(2.4, spdNow / 90) * 6.5 + (f.fleeing ? 4 : 0));
-      f.vy += Math.sin(f.swimPhase * 0.55) * 22 * dt;
+      f.vy += Math.sin(f.swimPhase * (f.kind === 'manta' ? 0.35 : 0.55)) * (f.kind === 'manta' ? 38 : 22) * dt;
 
-      const cap = f.kind === 'origami' ? 220 : f.kind === 'hammerhead' ? 320 : f.kind === 'barracuda' ? 275 : f.kind === 'shark' ? 185 : 175;
+      const cap = f.kind === 'origami' ? 220 : f.kind === 'hammerhead' ? 320 : f.kind === 'barracuda' ? 275 : f.kind === 'manta' ? 190 : f.kind === 'shark' ? 185 : 175;
       const curSp = Math.hypot(f.vx, f.vy);
       if (curSp > cap) { f.vx = (f.vx / curSp) * cap; f.vy = (f.vy / curSp) * cap; }
 
@@ -1102,6 +1438,7 @@ export class ReefWorld {
           const shortLbl = f.kind === 'hammerhead' ? 'CHAP! REKIN-MŁOT!'
             : f.kind === 'shark' ? 'CHAP! REKIN!'
             : f.kind === 'barracuda' ? 'CHAP! BARAKUDA!'
+            : f.kind === 'manta' ? 'AUĆ! MANTA!'
             : 'ZA DUŻY SKALAR!';
           const longLbl = f.kind === 'hammerhead'
             ? 'Dopadł Cię błyskawiczny Kartonowy Rekin-Młot!'
@@ -1109,7 +1446,9 @@ export class ReefWorld {
               ? 'Złapał Cię Wielorybi Rekin w kropki!'
               : f.kind === 'barracuda'
                 ? 'Dopadła Cię głodna Filcowa Barakuda!'
-                : 'Kartonowy Skalar był jeszcze za duży!';
+                : f.kind === 'manta'
+                  ? 'Zderzyłeś się ze skrzydłem Manty-Latawca!'
+                  : 'Kartonowy Skalar był jeszcze za duży!';
           this._hurtHero(f.x, f.y, shortLbl, longLbl);
         }
       }
@@ -1160,7 +1499,10 @@ export class ReefWorld {
     this._markEaten(f.kind);
     if (f.kind === 'origami') h.stats.origami++;
     else if (f.kind === 'angelfish' || f.kind === 'puffer') h.stats.medium++;
-    else if (f.kind === 'barracuda') h.stats.large++;
+    else if (f.kind === 'barracuda' || f.kind === 'manta') {
+      h.stats.large++;
+      if (f.kind === 'manta') h.buttonsEarned += 2;
+    }
 
     this.sound.playChomp(h.combo, f.tier >= 2);
     this.store?.vibrate(f.tier >= 2 ? 15 : 8);
