@@ -69,12 +69,31 @@ export const HERO_SKINS = [
 ];
 
 export const ACCESSORIES = [
-  { id: 'none', name: 'Bez dodatku', cost: 0, icon: '✨', desc: 'Czysty, naturalny urok filcu.' },
-  { id: 'bow', name: 'Różowa Kokardka', cost: 12, icon: '🎀', desc: 'Filcowa kokardka ze środkiem z białego guziczka.' },
-  { id: 'crown', name: 'Papierowa Korona', cost: 15, icon: '👑', desc: 'Złota korona z tektury falistej dla Królowej Rafy.' },
-  { id: 'glasses', name: 'Okularki-Guziczki', cost: 18, icon: '🕶️', desc: 'Stylowe okrągłe okularki z błyszczących guzików.' },
-  { id: 'pirate', name: 'Piracki Kapelusz', cost: 20, icon: '🏴‍☠️', desc: 'Ręcznie złożony kapelusz z gazety z białym ściegiem.' },
-  { id: 'scarf', name: 'Szaliczek z Włóczki', cost: 24, icon: '🧣', desc: 'Pasiasty szaliczek falujący podczas pływania!' }
+  { id: 'none', unlockType: 'free', cost: 0, icon: '✨', name: 'Bez dodatku', desc: 'Czysty, naturalny urok filcu.' },
+
+  // --- ZA ZŁOTE GUZIKI (7) ---
+  { id: 'bow', unlockType: 'buttons', cost: 12, icon: '🎀', name: 'Różowa Kokardka', desc: 'Filcowa kokardka ze środkiem z białego guziczka.' },
+  { id: 'crown', unlockType: 'buttons', cost: 15, icon: '👑', name: 'Papierowa Korona', desc: 'Złota korona z tektury falistej dla Królowej Rafy.' },
+  { id: 'glasses', unlockType: 'buttons', cost: 18, icon: '🕶️', name: 'Okularki-Guziczki', desc: 'Stylowe okrągłe okularki z błyszczących guzików.' },
+  { id: 'pirate', unlockType: 'buttons', cost: 20, icon: '🏴‍☠️', name: 'Piracki Kapelusz', desc: 'Ręcznie złożony kapelusz z gazety z białym ściegiem.' },
+  { id: 'scarf', unlockType: 'buttons', cost: 24, icon: '🧣', name: 'Szaliczek z Włóczki', desc: 'Pasiasty szaliczek falujący podczas pływania!' },
+  { id: 'beret', unlockType: 'buttons', cost: 28, icon: '🎨', name: 'Filcowy Beret Artysty', desc: 'Puszysty bordowy beret z antenką i złotym guziczkiem.' },
+  { id: 'tophat', unlockType: 'buttons', cost: 45, icon: '🎩', name: 'Cylinder z Brystolu', desc: 'Elegancki cylinder ze złotą wstążką i ręcznym ściegiem.' },
+
+  // --- ZA GWIAZDKI Z KAMPANII (6) ---
+  { id: 'flower', unlockType: 'stars', cost: 0, starsReq: 3, icon: '🌸', name: 'Kwiat Koralowy', desc: 'Pięciopłatkowy kwiatek z pastelowego filcu z guziczkiem.' },
+  { id: 'sailor', unlockType: 'stars', cost: 0, starsReq: 6, icon: '⛵', name: 'Czapka Marynarza', desc: 'Biała papierowa czapka origami z powiewającą tasiemką!' },
+  { id: 'snorkel', unlockType: 'stars', cost: 0, starsReq: 12, icon: '🤿', name: 'Maska i Fajka Nurka', desc: 'Okularki nurkowe oraz pasiasta fajka puszczająca bąbelki!' },
+  { id: 'headphones', unlockType: 'stars', cost: 0, starsReq: 18, icon: '🎧', name: 'Słuchawki z Pomponów', desc: 'Miękki pałąk i pulsujące w rytm pływania pompony!' },
+  { id: 'wizard', unlockType: 'stars', cost: 0, starsReq: 27, icon: '🧙', name: 'Kapelusz Czarodziejki', desc: 'Granatowa czapka z bibułki w migoczące złote gwiazdki.' },
+  { id: 'celestial_halo', unlockType: 'stars', cost: 0, starsReq: 36, icon: '👼', name: 'Gwiezdna Aureola 36⭐', desc: 'Złota aureola z wirującymi papierowymi gwiazdkami za komplet 36⭐!' },
+
+  // --- WYŁĄCZNIE ZA OSIĄGNIĘCIA / NASZYWKI (5) ---
+  { id: 'abyss_lantern', unlockType: 'badge', cost: 0, badgeId: 'aurora_queen', icon: '🏮', name: 'Latarenka Głębinowa', desc: 'Kołysząca się nad czołem gałązka ze świecącym koralikiem z głębin!' },
+  { id: 'royal_cape', unlockType: 'badge', cost: 0, badgeId: 'ocean_empress', icon: '🧥', name: 'Królewska Peleryna', desc: 'Falująca szkarłatna peleryna z futrzanym obszyciem ze ściegu!' },
+  { id: 'shark_fin', unlockType: 'badge', cost: 0, badgeId: 'king_chomp', icon: '🦈', name: 'Trofeum Króla Rekinów', desc: 'Cesarska korona z pamiątkową tekturową płetwą i rubinem!' },
+  { id: 'prism_wings', unlockType: 'badge', cost: 0, badgeId: 'endless_prestige_2', icon: '🦋', name: 'Tęczowe Skrzydełka', desc: 'Trzepoczące podwójne skrzydełka z opalizującego origami!' },
+  { id: 'diamond_tiara', unlockType: 'badge', cost: 0, badgeId: 'flawless_finale', icon: '💎', name: 'Diamentowy Diadem', desc: 'Legendarny diadem z folii lustrzanej z iskrzącym brylantem!' }
 ];
 
 export const ATLAS_SPECIES = [
@@ -934,9 +953,9 @@ export const BADGES = [
     cat: 'collection',
     icon: '🎀',
     name: 'Rybka z Klasą',
-    desc: 'Odblokuj nową rybkę lub dodatek w Pracowni.',
+    desc: 'Odblokuj nową rybkę lub ozdobę w Pracowni.',
     reward: 8,
-    check: (d) => (d.unlockedHeroes?.length || 1) > 1 || (d.unlockedAccessories?.length || 1) > 1
+    check: (d, st) => (d.unlockedHeroes?.length || 1) > 1 || countUnlockedAccessories(d, st) >= 1
   },
   {
     id: 'all_heroes',
@@ -955,10 +974,10 @@ export const BADGES = [
     cat: 'collection',
     icon: '🎩',
     name: 'Królewska Garderoba',
-    desc: 'Odblokuj wszystkie 5 animowanych dodatków w Pracowni.',
-    reward: 30,
-    progress: (d) => [Math.max(0, (d.unlockedAccessories?.length || 1) - 1), ACCESSORIES.length - 1],
-    check: (d) => (d.unlockedAccessories?.length || 1) >= ACCESSORIES.length
+    desc: 'Odblokuj co najmniej 10 z 18 animowanych ozdób w Pracowni.',
+    reward: 35,
+    progress: (d, st) => [countUnlockedAccessories(d, st), 10],
+    check: (d, st) => countUnlockedAccessories(d, st) >= 10
   },
   {
     id: 'hero_mastery_all',
@@ -1015,4 +1034,29 @@ export function getHeroById(id) {
 
 export function getAccessoryById(id) {
   return ACCESSORIES.find((a) => a.id === id) || ACCESSORIES[0];
+}
+
+export function getBadgeById(id) {
+  return BADGES.find((b) => b.id === id) || null;
+}
+
+export function isAccessoryUnlocked(acc, data, store = null) {
+  if (!acc || acc.id === 'none' || acc.unlockType === 'free') return true;
+  if (data?.unlockedAccessories?.includes(acc.id)) return true;
+  if (acc.unlockType === 'stars') {
+    const stars = store
+      ? store.getTotalStars()
+      : Object.values(data?.levels || {}).reduce((s, lv) => s + (lv?.stars || 0), 0);
+    return stars >= (acc.starsReq || 0);
+  }
+  if (acc.unlockType === 'badge') {
+    return !!data?.badges?.[acc.badgeId];
+  }
+  return false;
+}
+
+export function countUnlockedAccessories(data, store = null) {
+  return ACCESSORIES.reduce((acc, item) => (
+    item.id !== 'none' && isAccessoryUnlocked(item, data, store) ? acc + 1 : acc
+  ), 0);
 }

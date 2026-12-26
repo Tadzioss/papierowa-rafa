@@ -290,6 +290,580 @@ export function drawHeroAccessory(ctx, accessory, width, h, anchors, swimPhase, 
     ctx.ellipse(sxp, syp, width * 0.07, h * 0.24, 0.16, 0, Math.PI * 2);
     ctx.fill();
     ctx.stroke();
+  } else if (accessory === 'beret') {
+    const cx = width * (hat.x - 0.02);
+    const cy = h * hat.y + bob;
+    const bw = width * 0.40;
+    const bh = h * 0.20;
+    ctx.translate(cx, cy);
+    ctx.rotate(tilt - 0.14);
+    // Cast shadow
+    ctx.fillStyle = 'rgba(20, 46, 62, 0.22)';
+    ctx.beginPath();
+    ctx.ellipse(0, 2, bw * 0.42, bh * 0.28, 0, 0, Math.PI * 2);
+    ctx.fill();
+    // Little top stem
+    ctx.strokeStyle = '#6e1629';
+    ctx.lineWidth = Math.max(2, width * 0.022);
+    ctx.lineCap = 'round';
+    ctx.beginPath();
+    ctx.moveTo(-bw * 0.04, -bh * 0.85);
+    ctx.quadraticCurveTo(bw * 0.06, -bh * 1.38, bw * 0.16, -bh * 1.18 + Math.sin(swimPhase * 1.4) * 2);
+    ctx.stroke();
+    // Puffy burgundy felt beret dome
+    ctx.fillStyle = '#a8233e';
+    ctx.strokeStyle = '#6e1629';
+    ctx.lineWidth = Math.max(1.5, width * 0.015);
+    ctx.beginPath();
+    ctx.moveTo(-bw * 0.46, 0);
+    ctx.quadraticCurveTo(-bw * 0.56, -bh * 0.95, 0, -bh * 0.98);
+    ctx.quadraticCurveTo(bw * 0.58, -bh * 0.85, bw * 0.48, 0);
+    ctx.quadraticCurveTo(0, bh * 0.22, -bw * 0.46, 0);
+    ctx.closePath();
+    ctx.fill();
+    ctx.stroke();
+    // Cream dashed stitch & golden button pin
+    ctx.strokeStyle = 'rgba(255, 245, 224, 0.78)';
+    ctx.lineWidth = Math.max(1.1, width * 0.011);
+    ctx.setLineDash([4, 3]);
+    ctx.beginPath();
+    ctx.moveTo(-bw * 0.36, -bh * 0.22);
+    ctx.quadraticCurveTo(0, -bh * 0.65, bw * 0.36, -bh * 0.22);
+    ctx.stroke();
+    ctx.setLineDash([]);
+    ctx.fillStyle = '#ffd43b';
+    ctx.beginPath();
+    ctx.arc(bw * 0.22, -bh * 0.35, bw * 0.085, 0, Math.PI * 2);
+    ctx.fill();
+  } else if (accessory === 'tophat') {
+    const cx = width * hat.x;
+    const cy = h * hat.y + bob;
+    const hw = width * 0.32;
+    const hh = h * 0.38;
+    ctx.translate(cx, cy);
+    ctx.rotate(tilt + 0.09);
+    // Curved brim
+    ctx.fillStyle = '#25323d';
+    ctx.strokeStyle = '#121a21';
+    ctx.lineWidth = Math.max(1.5, width * 0.015);
+    ctx.beginPath();
+    ctx.ellipse(0, 1, hw * 0.68, hh * 0.14, 0, 0, Math.PI * 2);
+    ctx.fill();
+    ctx.stroke();
+    // Tall cardstock cylinder
+    ctx.beginPath();
+    ctx.moveTo(-hw * 0.44, 0);
+    ctx.lineTo(-hw * 0.50, -hh * 0.96);
+    ctx.quadraticCurveTo(0, -hh * 1.06, hw * 0.50, -hh * 0.96);
+    ctx.lineTo(hw * 0.44, 0);
+    ctx.closePath();
+    ctx.fill();
+    ctx.stroke();
+    // Golden satin ribbon band
+    ctx.fillStyle = '#f5be3b';
+    ctx.fillRect(-hw * 0.45, -hh * 0.26, hw * 0.90, hh * 0.18);
+    // Subtle white paper edge stitch
+    ctx.strokeStyle = 'rgba(255, 252, 240, 0.55)';
+    ctx.lineWidth = Math.max(1.1, width * 0.011);
+    ctx.setLineDash([3, 3]);
+    ctx.beginPath();
+    ctx.moveTo(-hw * 0.36, -hh * 0.86);
+    ctx.lineTo(hw * 0.36, -hh * 0.86);
+    ctx.stroke();
+    ctx.setLineDash([]);
+  } else if (accessory === 'flower') {
+    const cx = width * (hat.x + 0.01);
+    const cy = h * (hat.y + 0.03) + bob;
+    const r = width * 0.13;
+    ctx.translate(cx, cy);
+    ctx.rotate(Math.sin(swimPhase * 0.75) * 0.14);
+    // Mint felt leaf behind blossom
+    ctx.fillStyle = '#52c498';
+    ctx.strokeStyle = '#2c8260';
+    ctx.lineWidth = Math.max(1.2, width * 0.012);
+    ctx.beginPath();
+    ctx.ellipse(-r * 0.95, r * 0.35, r * 0.72, r * 0.36, -0.5, 0, Math.PI * 2);
+    ctx.fill();
+    ctx.stroke();
+    // 5 coral-pink felt petals
+    ctx.fillStyle = '#ff85a2';
+    ctx.strokeStyle = '#cc4b6d';
+    for (let k = 0; k < 5; k++) {
+      const a = (k / 5) * Math.PI * 2 - Math.PI * 0.5;
+      ctx.beginPath();
+      ctx.arc(Math.cos(a) * r * 0.62, Math.sin(a) * r * 0.62, r * 0.52, 0, Math.PI * 2);
+      ctx.fill();
+      ctx.stroke();
+    }
+    // Stitched sunny yellow center button
+    ctx.fillStyle = '#ffe066';
+    ctx.strokeStyle = '#c48914';
+    ctx.beginPath();
+    ctx.arc(0, 0, r * 0.40, 0, Math.PI * 2);
+    ctx.fill();
+    ctx.stroke();
+    ctx.fillStyle = '#a86b08';
+    ctx.beginPath();
+    ctx.arc(-r * 0.12, 0, r * 0.08, 0, Math.PI * 2);
+    ctx.arc(r * 0.12, 0, r * 0.08, 0, Math.PI * 2);
+    ctx.fill();
+  } else if (accessory === 'sailor') {
+    const cx = width * hat.x;
+    const cy = h * hat.y + bob;
+    const sw = width * 0.38;
+    const sh = h * 0.26;
+    ctx.translate(cx, cy);
+    ctx.rotate(tilt + 0.05);
+    // Fluttering navy ribbon tail behind cap
+    const rWave = Math.sin(swimPhase * 1.45) * (sh * 0.28);
+    ctx.strokeStyle = '#265c96';
+    ctx.lineWidth = Math.max(3, width * 0.032);
+    ctx.lineCap = 'round';
+    ctx.beginPath();
+    ctx.moveTo(-sw * 0.35, -sh * 0.08);
+    ctx.quadraticCurveTo(-sw * 0.72, -sh * 0.12 + rWave, -sw * 0.98, sh * 0.18 - rWave * 0.6);
+    ctx.stroke();
+    // Crisp white origami sailor cap body
+    ctx.fillStyle = '#fffdf7';
+    ctx.strokeStyle = '#7393ab';
+    ctx.lineWidth = Math.max(1.4, width * 0.014);
+    ctx.beginPath();
+    ctx.moveTo(-sw * 0.45, 2);
+    ctx.lineTo(-sw * 0.34, -sh * 0.92);
+    ctx.quadraticCurveTo(0, -sh * 1.12, sw * 0.34, -sh * 0.92);
+    ctx.lineTo(sw * 0.45, 2);
+    ctx.closePath();
+    ctx.fill();
+    ctx.stroke();
+    // Folded upturned brim cuff
+    ctx.fillStyle = '#eef5f9';
+    ctx.beginPath();
+    ctx.roundRect(-sw * 0.50, -sh * 0.34, sw * 1.0, sh * 0.36, 4);
+    ctx.fill();
+    ctx.stroke();
+    // Navy stripe & gold anchor dot
+    ctx.fillStyle = '#265c96';
+    ctx.fillRect(-sw * 0.46, -sh * 0.20, sw * 0.92, sh * 0.11);
+    ctx.fillStyle = '#ffd43b';
+    ctx.beginPath();
+    ctx.arc(0, -sh * 0.60, sw * 0.08, 0, Math.PI * 2);
+    ctx.fill();
+  } else if (accessory === 'snorkel') {
+    const ex = width * eye.x;
+    const ey = h * eye.y;
+    const r = width * 0.105;
+    // Striped bent snorkel tube rising behind mask
+    const tx = ex - r * 1.55;
+    const ty = ey + r * 0.85;
+    const topY = ey - h * 0.48;
+    ctx.lineCap = 'round';
+    ctx.lineJoin = 'round';
+    ctx.strokeStyle = '#ff6b4a';
+    ctx.lineWidth = Math.max(4.5, width * 0.048);
+    ctx.beginPath();
+    ctx.moveTo(ex + r * 0.35, ty);
+    ctx.quadraticCurveTo(tx, ty, tx, ey - r * 0.2);
+    ctx.lineTo(tx - r * 0.25, topY);
+    ctx.stroke();
+    // Crisp white stripes along tube
+    ctx.strokeStyle = '#fffdf7';
+    ctx.lineWidth = Math.max(2.4, width * 0.025);
+    ctx.setLineDash([4, 5]);
+    ctx.beginPath();
+    ctx.moveTo(tx, ey);
+    ctx.lineTo(tx - r * 0.22, topY + 3);
+    ctx.stroke();
+    ctx.setLineDash([]);
+    // 2 tiny animated air bubbles rising from snorkel tip!
+    ctx.fillStyle = 'rgba(210, 248, 255, 0.85)';
+    ctx.strokeStyle = 'rgba(255, 255, 255, 0.9)';
+    ctx.lineWidth = 1;
+    for (let k = 0; k < 2; k++) {
+      const p = ((t * 1.6 + k * 0.5) % 1);
+      const bx = tx - r * 0.25 + Math.sin(p * 6 + k) * 3;
+      const by = topY - 4 - p * (h * 0.26);
+      ctx.globalAlpha = (1 - p) * 0.9;
+      ctx.beginPath();
+      ctx.arc(bx, by, Math.max(1.8, width * 0.018 * (0.7 + p * 0.5)), 0, Math.PI * 2);
+      ctx.fill();
+      ctx.stroke();
+    }
+    ctx.globalAlpha = 1;
+    // Diving mask strap + aqua cardstock lens frame
+    ctx.strokeStyle = '#1b5f75';
+    ctx.lineWidth = Math.max(2.2, width * 0.022);
+    ctx.beginPath();
+    ctx.moveTo(ex - r * 2.2, ey);
+    ctx.lineTo(ex - r, ey);
+    ctx.stroke();
+    ctx.fillStyle = 'rgba(116, 236, 255, 0.45)';
+    ctx.strokeStyle = '#2596b5';
+    ctx.lineWidth = Math.max(2.6, width * 0.028);
+    ctx.beginPath();
+    ctx.roundRect(ex - r * 1.05, ey - r * 0.82, r * 2.1, r * 1.64, r * 0.55);
+    ctx.fill();
+    ctx.stroke();
+    // Gloss slash
+    ctx.strokeStyle = 'rgba(255, 255, 255, 0.85)';
+    ctx.lineWidth = Math.max(1.4, width * 0.014);
+    ctx.beginPath();
+    ctx.moveTo(ex - r * 0.5, ey - r * 0.35);
+    ctx.lineTo(ex + r * 0.1, ey - r * 0.52);
+    ctx.stroke();
+  } else if (accessory === 'headphones') {
+    const cx = width * (hat.x - 0.05);
+    const cy = h * (hat.y + 0.06) + bob * 0.6;
+    const earX = width * (eye.x - 0.20);
+    const earY = h * (eye.y + 0.04);
+    const beat = 1 + Math.sin(swimPhase * 1.8) * 0.09;
+    // Soft stitched headband curving over head
+    ctx.strokeStyle = '#6849b8';
+    ctx.lineWidth = Math.max(3.6, width * 0.040);
+    ctx.lineCap = 'round';
+    ctx.beginPath();
+    ctx.moveTo(earX, earY);
+    ctx.quadraticCurveTo(cx - width * 0.04, cy - h * 0.24, cx + width * 0.10, cy - h * 0.02);
+    ctx.stroke();
+    ctx.strokeStyle = '#e5dbff';
+    ctx.lineWidth = Math.max(1.2, width * 0.012);
+    ctx.setLineDash([4, 4]);
+    ctx.beginPath();
+    ctx.moveTo(earX, earY - 2);
+    ctx.quadraticCurveTo(cx - width * 0.04, cy - h * 0.22, cx + width * 0.08, cy - h * 0.02);
+    ctx.stroke();
+    ctx.setLineDash([]);
+    // Pulsing plushie pom-pom earcup!
+    const er = width * 0.105 * beat;
+    ctx.fillStyle = '#ff6b9d';
+    ctx.strokeStyle = '#b53063';
+    ctx.lineWidth = Math.max(1.6, width * 0.016);
+    ctx.beginPath();
+    ctx.arc(earX, earY, er, 0, Math.PI * 2);
+    ctx.fill();
+    ctx.stroke();
+    ctx.fillStyle = '#ffe066';
+    ctx.beginPath();
+    ctx.arc(earX, earY, er * 0.46, 0, Math.PI * 2);
+    ctx.fill();
+  } else if (accessory === 'wizard') {
+    const cx = width * hat.x;
+    const cy = h * hat.y + bob;
+    const ww = width * 0.44;
+    const wh = h * 0.56;
+    const tipSway = Math.sin(swimPhase * 1.1) * (ww * 0.18);
+    ctx.translate(cx, cy);
+    ctx.rotate(tilt + 0.06);
+    // Wide stitched brim
+    ctx.fillStyle = '#2d2d6b';
+    ctx.strokeStyle = '#181845';
+    ctx.lineWidth = Math.max(1.5, width * 0.015);
+    ctx.beginPath();
+    ctx.ellipse(0, 2, ww * 0.58, wh * 0.13, 0, 0, Math.PI * 2);
+    ctx.fill();
+    ctx.stroke();
+    // Pointed bent tissue-paper wizard cone
+    ctx.beginPath();
+    ctx.moveTo(-ww * 0.36, 0);
+    ctx.quadraticCurveTo(-ww * 0.18, -wh * 0.62, -ww * 0.14 + tipSway, -wh * 1.05);
+    ctx.quadraticCurveTo(ww * 0.16, -wh * 0.58, ww * 0.36, 0);
+    ctx.closePath();
+    ctx.fill();
+    ctx.stroke();
+    // Golden ribbon band
+    ctx.fillStyle = '#f5be3b';
+    ctx.beginPath();
+    ctx.roundRect(-ww * 0.35, -wh * 0.16, ww * 0.70, wh * 0.13, 3);
+    ctx.fill();
+    // Twinkling golden paper star dots on cone
+    const tw = 0.65 + 0.35 * Math.sin(t * 5.5);
+    ctx.fillStyle = '#ffe066';
+    for (const [sx, sy, sr] of [[-ww * 0.08, -wh * 0.48, ww * 0.085], [ww * 0.10, -wh * 0.34, ww * 0.06], [-ww * 0.12 + tipSway * 0.6, -wh * 0.76, ww * 0.055]]) {
+      ctx.globalAlpha = tw;
+      ctx.beginPath();
+      ctx.moveTo(sx, sy - sr);
+      ctx.lineTo(sx + sr * 0.35, sy - sr * 0.35);
+      ctx.lineTo(sx + sr, sy);
+      ctx.lineTo(sx + sr * 0.35, sy + sr * 0.35);
+      ctx.lineTo(sx, sy + sr);
+      ctx.lineTo(sx - sr * 0.35, sy + sr * 0.35);
+      ctx.lineTo(sx - sr, sy);
+      ctx.lineTo(sx - sr * 0.35, sy - sr * 0.35);
+      ctx.closePath();
+      ctx.fill();
+    }
+    ctx.globalAlpha = 1;
+  } else if (accessory === 'celestial_halo') {
+    const cx = width * (hat.x - 0.01);
+    const cy = h * (hat.y - 0.24) + Math.sin(t * 3.2) * (h * 0.045);
+    const rx = width * 0.23;
+    const ry = h * 0.085;
+    // Soft pre-baked gold halo glow (zero gradients!)
+    const gIm = _getGlowSprite('gold');
+    if (gIm) {
+      ctx.globalAlpha = 0.58 + Math.sin(t * 4) * 0.12;
+      ctx.drawImage(gIm, cx - rx * 1.45, cy - rx * 0.85, rx * 2.9, rx * 1.7);
+      ctx.globalAlpha = 1;
+    }
+    // Stitched golden foil ring
+    ctx.strokeStyle = '#b57612';
+    ctx.lineWidth = Math.max(4.4, width * 0.042);
+    ctx.beginPath();
+    ctx.ellipse(cx, cy, rx, ry, 0, 0, Math.PI * 2);
+    ctx.stroke();
+    ctx.strokeStyle = '#ffe566';
+    ctx.lineWidth = Math.max(2.6, width * 0.026);
+    ctx.beginPath();
+    ctx.ellipse(cx, cy, rx, ry, 0, 0, Math.PI * 2);
+    ctx.stroke();
+    // 3 orbiting paper stars
+    ctx.fillStyle = '#fffdf0';
+    for (let k = 0; k < 3; k++) {
+      const a = t * 2.4 + (k * Math.PI * 2) / 3;
+      const sx = cx + Math.cos(a) * (rx * 1.18);
+      const sy = cy + Math.sin(a) * (ry * 1.35);
+      const sr = width * 0.045;
+      ctx.beginPath();
+      ctx.moveTo(sx, sy - sr);
+      ctx.lineTo(sx + sr * 0.35, sy - sr * 0.35);
+      ctx.lineTo(sx + sr, sy);
+      ctx.lineTo(sx + sr * 0.35, sy + sr * 0.35);
+      ctx.lineTo(sx, sy + sr);
+      ctx.lineTo(sx - sr * 0.35, sy + sr * 0.35);
+      ctx.lineTo(sx - sr, sy);
+      ctx.lineTo(sx - sr * 0.35, sy - sr * 0.35);
+      ctx.closePath();
+      ctx.fill();
+    }
+  } else if (accessory === 'abyss_lantern') {
+    const bx = width * (hat.x + 0.03);
+    const by = h * (hat.y + 0.04) + bob * 0.5;
+    const sway = Math.sin(swimPhase * 1.15) * (width * 0.045);
+    const lx = bx + width * 0.32 + sway;
+    const ly = by - h * 0.14 + Math.cos(swimPhase * 1.15) * (h * 0.04);
+    // Curved dark-teal wire stalk arching over forehead
+    ctx.strokeStyle = '#1b4f66';
+    ctx.lineWidth = Math.max(2.4, width * 0.024);
+    ctx.lineCap = 'round';
+    ctx.beginPath();
+    ctx.moveTo(bx, by);
+    ctx.quadraticCurveTo(bx + width * 0.20, by - h * 0.42, lx, ly);
+    ctx.stroke();
+    // Pre-baked soft cyan/white glow aura (zero gradients!)
+    const gIm = _getGlowSprite('white');
+    const pulse = 0.85 + Math.sin(t * 5.2) * 0.15;
+    const gr = width * 0.24 * pulse;
+    if (gIm) {
+      ctx.globalAlpha = 0.78;
+      ctx.drawImage(gIm, lx - gr, ly - gr, gr * 2, gr * 2);
+      ctx.globalAlpha = 1;
+    }
+    // Glowing tissue-paper lantern bead
+    const br = width * 0.068;
+    ctx.fillStyle = '#72f5ff';
+    ctx.strokeStyle = '#ffffff';
+    ctx.lineWidth = Math.max(1.4, width * 0.014);
+    ctx.beginPath();
+    ctx.arc(lx, ly, br, 0, Math.PI * 2);
+    ctx.fill();
+    ctx.stroke();
+    ctx.fillStyle = '#ffffff';
+    ctx.beginPath();
+    ctx.arc(lx - br * 0.25, ly - br * 0.25, br * 0.34, 0, Math.PI * 2);
+    ctx.fill();
+  } else if (accessory === 'royal_cape') {
+    const sxp = width * scarf.x;
+    const syp = h * (scarf.y - 0.16);
+    const cw = width * 0.50;
+    const ch = h * 0.42;
+    const w1 = Math.sin(swimPhase * 1.15) * (h * 0.09);
+    const w2 = Math.cos(swimPhase * 1.15 - 0.9) * (h * 0.11);
+    // Billowing crimson felt royal mantle
+    ctx.fillStyle = '#c9263e';
+    ctx.strokeStyle = '#7d1223';
+    ctx.lineWidth = Math.max(1.6, width * 0.016);
+    ctx.beginPath();
+    ctx.moveTo(sxp, syp);
+    ctx.quadraticCurveTo(sxp - cw * 0.52, syp - ch * 0.32 + w1, sxp - cw, syp - ch * 0.06 + w2);
+    ctx.lineTo(sxp - cw * 0.92, syp + ch * 0.56 + w2);
+    ctx.quadraticCurveTo(sxp - cw * 0.46, syp + ch * 0.40 + w1, sxp - width * 0.04, syp + ch * 0.26);
+    ctx.closePath();
+    ctx.fill();
+    ctx.stroke();
+    // White stitched ermine hem trim along trailing edge
+    ctx.strokeStyle = '#fffdf5';
+    ctx.lineWidth = Math.max(3.4, width * 0.036);
+    ctx.lineCap = 'round';
+    ctx.beginPath();
+    ctx.moveTo(sxp - cw * 0.98, syp - ch * 0.04 + w2);
+    ctx.lineTo(sxp - cw * 0.90, syp + ch * 0.54 + w2);
+    ctx.stroke();
+    ctx.strokeStyle = '#2d3748';
+    ctx.lineWidth = Math.max(1.4, width * 0.014);
+    ctx.setLineDash([2, 5]);
+    ctx.beginPath();
+    ctx.moveTo(sxp - cw * 0.96, syp + w2);
+    ctx.lineTo(sxp - cw * 0.91, syp + ch * 0.48 + w2);
+    ctx.stroke();
+    ctx.setLineDash([]);
+    // Golden button clasp at collar
+    ctx.fillStyle = '#ffd43b';
+    ctx.strokeStyle = '#a3650d';
+    ctx.lineWidth = Math.max(1.4, width * 0.014);
+    ctx.beginPath();
+    ctx.arc(sxp, syp + h * 0.05, width * 0.052, 0, Math.PI * 2);
+    ctx.fill();
+    ctx.stroke();
+  } else if (accessory === 'shark_fin') {
+    const cx = width * (hat.x - 0.02);
+    const cy = h * hat.y + bob;
+    const fw = width * 0.32;
+    const fh = h * 0.38;
+    ctx.translate(cx, cy);
+    ctx.rotate(tilt + 0.04);
+    // Sapphire cardboard shark-fin trophy rising from imperial crown!
+    ctx.fillStyle = '#2e75a8';
+    ctx.strokeStyle = '#184466';
+    ctx.lineWidth = Math.max(1.6, width * 0.016);
+    ctx.beginPath();
+    ctx.moveTo(-fw * 0.36, -fh * 0.16);
+    ctx.quadraticCurveTo(-fw * 0.04, -fh * 1.12, fw * 0.26, -fh * 1.02);
+    ctx.quadraticCurveTo(fw * 0.08, -fh * 0.52, fw * 0.34, -fh * 0.16);
+    ctx.closePath();
+    ctx.fill();
+    ctx.stroke();
+    // Stitched highlight along fin edge
+    ctx.strokeStyle = 'rgba(235, 250, 255, 0.8)';
+    ctx.lineWidth = Math.max(1.1, width * 0.011);
+    ctx.setLineDash([3, 3]);
+    ctx.beginPath();
+    ctx.moveTo(-fw * 0.18, -fh * 0.30);
+    ctx.quadraticCurveTo(0, -fh * 0.85, fw * 0.16, -fh * 0.86);
+    ctx.stroke();
+    ctx.setLineDash([]);
+    // Golden crown base + crimson ruby jewel
+    ctx.fillStyle = '#ffd43b';
+    ctx.strokeStyle = '#a8690e';
+    ctx.lineWidth = Math.max(1.4, width * 0.014);
+    ctx.beginPath();
+    ctx.roundRect(-fw * 0.52, -fh * 0.24, fw * 1.04, fh * 0.26, 4);
+    ctx.fill();
+    ctx.stroke();
+    ctx.fillStyle = '#ff4769';
+    ctx.beginPath();
+    ctx.arc(0, -fh * 0.11, fw * 0.11, 0, Math.PI * 2);
+    ctx.fill();
+  } else if (accessory === 'prism_wings') {
+    const wx = width * (scarf.x - 0.12);
+    const wy = h * (scarf.y - 0.18);
+    const flap = Math.sin(swimPhase * 2.1) * 0.32;
+    const ww = width * 0.38;
+    const wh = h * 0.44;
+    ctx.translate(wx, wy);
+    // Back pastel pink origami wing
+    ctx.save();
+    ctx.rotate(-0.35 + flap * 0.7);
+    ctx.fillStyle = 'rgba(255, 140, 206, 0.84)';
+    ctx.strokeStyle = '#c43b84';
+    ctx.lineWidth = Math.max(1.3, width * 0.013);
+    ctx.beginPath();
+    ctx.moveTo(0, 0);
+    ctx.lineTo(-ww * 0.95, -wh * 0.65);
+    ctx.lineTo(-ww * 0.52, wh * 0.05);
+    ctx.closePath();
+    ctx.fill();
+    ctx.stroke();
+    ctx.restore();
+    // Front iridescent cyan-gold folded origami wing
+    ctx.save();
+    ctx.rotate(-0.15 - flap);
+    ctx.fillStyle = 'rgba(116, 245, 255, 0.88)';
+    ctx.strokeStyle = '#248ca8';
+    ctx.lineWidth = Math.max(1.4, width * 0.014);
+    ctx.beginPath();
+    ctx.moveTo(0, 0);
+    ctx.lineTo(-ww * 1.08, -wh * 0.92);
+    ctx.lineTo(-ww * 0.84, -wh * 0.14);
+    ctx.lineTo(-ww * 0.42, wh * 0.18);
+    ctx.closePath();
+    ctx.fill();
+    ctx.stroke();
+    // Origami crease fold + gold accent triangle
+    ctx.fillStyle = 'rgba(255, 224, 102, 0.72)';
+    ctx.beginPath();
+    ctx.moveTo(0, 0);
+    ctx.lineTo(-ww * 0.62, -wh * 0.56);
+    ctx.lineTo(-ww * 0.48, -wh * 0.10);
+    ctx.closePath();
+    ctx.fill();
+    ctx.strokeStyle = 'rgba(255, 255, 255, 0.88)';
+    ctx.lineWidth = Math.max(1.1, width * 0.011);
+    ctx.beginPath();
+    ctx.moveTo(0, 0);
+    ctx.lineTo(-ww * 0.96, -wh * 0.82);
+    ctx.stroke();
+    ctx.restore();
+  } else if (accessory === 'diamond_tiara') {
+    const cx = width * hat.x;
+    const cy = h * hat.y + bob;
+    const tw = width * 0.34;
+    const th = h * 0.32;
+    ctx.translate(cx, cy);
+    ctx.rotate(tilt + 0.07);
+    // Soft diamond twinkle aura (pre-baked sprite, 0 gradients!)
+    const gIm = _getGlowSprite('white');
+    if (gIm) {
+      const gr = tw * (0.65 + Math.sin(t * 5) * 0.08);
+      ctx.globalAlpha = 0.65;
+      ctx.drawImage(gIm, -gr, -th * 0.55 - gr * 0.7, gr * 2, gr * 1.4);
+      ctx.globalAlpha = 1;
+    }
+    // Silver mirrored-foil tiara silhouette
+    ctx.fillStyle = '#e8f7ff';
+    ctx.strokeStyle = '#5092bd';
+    ctx.lineWidth = Math.max(1.5, width * 0.015);
+    ctx.beginPath();
+    ctx.moveTo(-tw * 0.52, 2);
+    ctx.lineTo(-tw * 0.56, -th * 0.62);
+    ctx.lineTo(-tw * 0.26, -th * 0.28);
+    ctx.lineTo(0, -th * 1.08);
+    ctx.lineTo(tw * 0.26, -th * 0.28);
+    ctx.lineTo(tw * 0.56, -th * 0.62);
+    ctx.lineTo(tw * 0.52, 2);
+    ctx.closePath();
+    ctx.fill();
+    ctx.stroke();
+    // Faceted icy-blue diamond centerpiece
+    ctx.fillStyle = '#72f0ff';
+    ctx.strokeStyle = '#2d6fa3';
+    ctx.lineWidth = Math.max(1.2, width * 0.012);
+    ctx.beginPath();
+    ctx.moveTo(0, -th * 0.82);
+    ctx.lineTo(tw * 0.13, -th * 0.44);
+    ctx.lineTo(0, -th * 0.14);
+    ctx.lineTo(-tw * 0.13, -th * 0.44);
+    ctx.closePath();
+    ctx.fill();
+    ctx.stroke();
+    // Alternating sparkle star glints
+    const sp1 = 0.5 + 0.5 * Math.sin(t * 6.5);
+    const sp2 = 0.5 + 0.5 * Math.cos(t * 6.5);
+    ctx.fillStyle = '#ffffff';
+    for (const [sx, sy, a] of [[-tw * 0.42, -th * 0.68, sp1], [tw * 0.42, -th * 0.68, sp2], [0, -th * 1.10, 0.85]]) {
+      const sr = tw * 0.11 * (0.6 + a * 0.5);
+      ctx.globalAlpha = 0.4 + a * 0.6;
+      ctx.beginPath();
+      ctx.moveTo(sx, sy - sr);
+      ctx.lineTo(sx + sr * 0.3, sy - sr * 0.3);
+      ctx.lineTo(sx + sr, sy);
+      ctx.lineTo(sx + sr * 0.3, sy + sr * 0.3);
+      ctx.lineTo(sx, sy + sr);
+      ctx.lineTo(sx - sr * 0.3, sy + sr * 0.3);
+      ctx.lineTo(sx - sr, sy);
+      ctx.lineTo(sx - sr * 0.3, sy - sr * 0.3);
+      ctx.closePath();
+      ctx.fill();
+    }
+    ctx.globalAlpha = 1;
   }
   ctx.restore();
 }

@@ -1,9 +1,9 @@
-// Entry point for Paper Reef / Papierowa Rafa — Bilingual PL/EN, 66 Felt Badges, Endless 2.0 & PWA v2.3.0
+// Entry point for Paper Reef / Papierowa Rafa — Bilingual PL/EN, 18 Workshop Accessories, 66 Badges, Endless 2.0 & PWA v2.4.0
 
 import { tr, getLang, setLang, resolveLang, tWorld, tLevel, tHero, tAccessory, tAtlas, tBadge, tCraftRank, applyStaticI18n } from './i18n.js';
 import { LOGICAL_W, LOGICAL_H, ENDLESS_CONFIG } from './levels/world1.js';
 import { WORLDS_META, findLevelById } from './levels/world4.js';
-import { HERO_SKINS, ACCESSORIES, ATLAS_SPECIES, BADGES, getHeroById, getAccessoryById, getCraftRank } from './meta.js';
+import { HERO_SKINS, ACCESSORIES, ATLAS_SPECIES, BADGES, getHeroById, getAccessoryById, getBadgeById, isAccessoryUnlocked, getCraftRank } from './meta.js';
 import { SaveStore } from './storage.js';
 import { SoundStudio } from './audio.js';
 import { InputController } from './input.js';
@@ -148,14 +148,17 @@ export function bootGame(embeddedAssets = null) {
   const credButtons = document.getElementById('credButtons');
 
   // Workshop elements
+  const workshopStars = document.getElementById('workshopStars');
   const workshopButtons = document.getElementById('workshopButtons');
   const workshopPreviewCanvas = document.getElementById('workshopPreviewCanvas');
   const workshopPreviewCtx = workshopPreviewCanvas ? workshopPreviewCanvas.getContext('2d') : null;
   const previewHeroName = document.getElementById('previewHeroName');
   const previewHeroPerk = document.getElementById('previewHeroPerk');
   const previewHeroDesc = document.getElementById('previewHeroDesc');
+  const workshopPreviewTag = document.getElementById('workshopPreviewTag');
   const tabShopHeroes = document.getElementById('tabShopHeroes');
   const tabShopAccessories = document.getElementById('tabShopAccessories');
+  const workshopFilterRow = document.getElementById('workshopFilterRow');
   const workshopGrid = document.getElementById('workshopGrid');
 
   // Atlas & 66 Badges elements
@@ -210,9 +213,11 @@ export function bootGame(embeddedAssets = null) {
   let currentLevelId = selectedLevelId;
   let pendingNextLevelId = null;
   let lastHeroPinX = findLevelById(selectedLevelId).mapPos.x;
-  let workshopTab = 'heroes'; // 'heroes' | 'accessories'
-  let atlasTab = 'species';   // 'species' | 'badges'
-  let badgeFilter = 'all';    // 'all' | 'todo' | 'done' | 'campaign' | 'skill' | 'endless' | 'collection'
+  let workshopTab = 'heroes';       // 'heroes' | 'accessories'
+  let workshopAccFilter = 'all';    // 'all' | 'buttons' | 'stars' | 'badge'
+  let previewAccessoryId = null;    // live Try-On accessory in Workshop preview porthole
+  let atlasTab = 'species';         // 'species' | 'badges'
+  let badgeFilter = 'all';          // 'all' | 'todo' | 'done' | 'campaign' | 'skill' | 'endless' | 'collection'
   let workshopOpen = false;
   let previewPhase = 0;
 
@@ -353,6 +358,7 @@ export function bootGame(embeddedAssets = null) {
     if (w4TabLabel) w4TabLabel.textContent = tWorld(WORLDS_META[3]).tabLabel;
 
     if (walletStars) walletStars.textContent = `${store.getTotalStars()}/${store.getMaxStars()}`;
+    if (workshopStars) workshopStars.textContent = `${store.getTotalStars()}/${store.getMaxStars()}`;
     if (walletButtons) walletButtons.textContent = String(store.data.buttons || 0);
     if (workshopButtons) workshopButtons.textContent = String(store.data.buttons || 0);
 
@@ -473,24 +479,37 @@ export function bootGame(embeddedAssets = null) {
     renderReefMap();
   }
 
-  // ---------- Craft Workshop ----------
+  // ---------- Craft Workshop (5 Fish & 18 Animated Accessories) ----------
   function renderWorkshop() {
+    const totalStars = store.getTotalStars();
+    const maxStars = store.getMaxStars();
+    if (workshopStars) workshopStars.textContent = `${totalStars}/${maxStars}`;
     if (workshopButtons) workshopButtons.textContent = String(store.data.buttons || 0);
     if (walletButtons) walletButtons.textContent = String(store.data.buttons || 0);
 
     const activeHero = getHeroById(store.data.equippedHero);
     const activeHeroTxt = tHero(activeHero);
-    const activeAcc = getAccessoryById(store.data.equippedAccessory);
+    const shownAccId = previewAccessoryId || store.data.equippedAccessory || 'none';
+    const shownAcc = getAccessoryById(shownAccId);
     if (previewHeroName) {
-      previewHeroName.textContent = activeAcc.id !== 'none'
-        ? `${activeHeroTxt.name} + ${activeAcc.icon}`
+      previewHeroName.textContent = shownAcc.id !== 'none'
+        ? `${activeHeroTxt.name} + ${shownAcc.icon}`
         : activeHeroTxt.name;
     }
     if (previewHeroPerk) previewHeroPerk.textContent = activeHeroTxt.perkLabel;
     if (previewHeroDesc) previewHeroDesc.textContent = activeHeroTxt.perkDesc;
+    if (workshopPreviewTag) {
+      if (previewAccessoryId) {
+        workshopPreviewTag.textContent = tr('workshop.tryingBanner', { name: tAccessory(shownAcc).name });
+        workshopPreviewTag.classList.remove('hidden');
+      } else {
+        workshopPreviewTag.classList.add('hidden');
+      }
+    }
 
     if (tabShopHeroes) tabShopHeroes.classList.toggle('active', workshopTab === 'heroes');
     if (tabShopAccessories) tabShopAccessories.classList.toggle('active', workshopTab === 'accessories');
+    if (workshopFilterRow) workshopFilterRow.classList.toggle('hidden', workshopTab !== 'accessories');
     if (!workshopGrid) return;
 
     workshopGrid.innerHTML = '';
@@ -555,65 +574,187 @@ export function bootGame(embeddedAssets = null) {
 
         workshopGrid.appendChild(card);
       }
-    } else {
-      for (const acc of ACCESSORIES) {
-        const aTxt = tAccessory(acc);
-        const owned = store.data.unlockedAccessories.includes(acc.id);
-        const equipped = store.data.equippedAccessory === acc.id;
-        const canAfford = coins >= acc.cost;
+      return;
+    }
 
-        const card = document.createElement('div');
-        card.className = `shop-card${equipped ? ' equipped' : ''}`;
-        const btnCls = equipped ? 'equipped' : owned ? 'owned' : canAfford ? '' : 'cant-afford';
-        const btnLabel = equipped
-          ? tr('workshop.accEquipped')
-          : owned
-            ? tr('workshop.accEquip')
-            : canAfford
-              ? tr('workshop.accBuy', { cost: acc.cost })
-              : `🔒 ${acc.cost} 🟡`;
+    // 4 Accessory Unlock-Path Filter Chips
+    const matchAccFilter = (acc, f) => {
+      if (f === 'all') return true;
+      return (acc.unlockType || 'buttons') === f;
+    };
 
-        card.innerHTML = `
-          <div>
-            <div class="shop-card-head">
-              <div class="shop-card-emoji">${acc.icon}</div>
-              <div>
-                <h4 class="shop-card-title">${aTxt.name}</h4>
-                <span class="shop-card-perk">${acc.cost === 0 ? tr('workshop.free') : `${acc.cost} 🟡`}</span>
-              </div>
-            </div>
-            <p class="shop-card-desc" style="margin-top:5px;">${aTxt.desc}</p>
-          </div>
-          <button type="button" class="shop-action-btn ${btnCls}">${btnLabel}</button>
-        `;
-
-        card.querySelector('button').addEventListener('click', () => {
-          if (equipped) return;
-          const res = store.buyOrEquipAccessory(acc.id, acc.cost);
-          if (!res.ok) {
-            store.vibrate([15, 20, 15]);
-            showToast(tr('workshop.needButtons', { cost: acc.cost }));
-            return;
-          }
-          sound.unlock();
-          if (res.bought) {
-            sound.playBuyCraft();
-            store.vibrate([18, 20, 26]);
-            showToast(tr('workshop.accToast', { name: aTxt.name.toUpperCase() }));
-          } else {
-            sound.playButtonPickup();
-            store.vibrate(12);
-          }
-          if (res.newBadges.length > 0) {
-            sound.playBadgeUnlock();
-            showToast(tr('workshop.badgeToast', { name: tBadge(res.newBadges[0]).name, reward: res.newBadges[0].reward }));
-          }
-          renderReefMap();
+    if (workshopFilterRow) {
+      const filters = [
+        { id: 'all', key: 'workshop.filterAll' },
+        { id: 'buttons', key: 'workshop.filterButtons' },
+        { id: 'stars', key: 'workshop.filterStars' },
+        { id: 'badge', key: 'workshop.filterBadge' }
+      ];
+      workshopFilterRow.innerHTML = '';
+      for (const f of filters) {
+        const count = ACCESSORIES.reduce((n, a) => (
+          a.id !== 'none' && matchAccFilter(a, f.id) ? n + 1 : n
+        ), 0);
+        const btn = document.createElement('button');
+        btn.type = 'button';
+        btn.className = `badge-filter-pill${workshopAccFilter === f.id ? ' active' : ''}`;
+        btn.setAttribute('role', 'tab');
+        btn.setAttribute('aria-selected', workshopAccFilter === f.id ? 'true' : 'false');
+        btn.textContent = `${tr(f.key)} (${count})`;
+        btn.addEventListener('click', () => {
+          if (workshopAccFilter === f.id) return;
+          workshopAccFilter = f.id;
+          store.vibrate(8);
           renderWorkshop();
         });
-
-        workshopGrid.appendChild(card);
+        workshopFilterRow.appendChild(btn);
       }
+    }
+
+    const filteredAccs = ACCESSORIES.filter((a) => matchAccFilter(a, workshopAccFilter));
+    for (const acc of filteredAccs) {
+      const aTxt = tAccessory(acc);
+      const unlockType = acc.unlockType || 'buttons';
+      const owned = isAccessoryUnlocked(acc, store.data, store);
+      const equipped = store.data.equippedAccessory === acc.id;
+      const isTrying = previewAccessoryId === acc.id;
+      const canBuy = unlockType === 'buttons' && coins >= acc.cost;
+      const reqBadge = unlockType === 'badge' ? getBadgeById(acc.badgeId) : null;
+      const reqBadgeName = reqBadge ? tBadge(reqBadge).name : '';
+
+      let perkCls = '';
+      let perkText = '';
+      let progHtml = '';
+      if (unlockType === 'free') {
+        perkText = tr('workshop.free');
+      } else if (unlockType === 'buttons') {
+        perkText = `${acc.cost} 🟡`;
+      } else if (unlockType === 'stars') {
+        perkCls = ' star';
+        perkText = owned
+          ? tr('workshop.starUnlockedPill', { req: acc.starsReq })
+          : tr('workshop.starReqPill', { req: acc.starsReq });
+        if (!owned) {
+          const cur = Math.min(acc.starsReq, totalStars);
+          const pct = Math.min(100, Math.round((cur / Math.max(1, acc.starsReq)) * 100));
+          progHtml = `
+            <div class="badge-prog-wrap">
+              <div class="badge-prog-track"><div class="badge-prog-fill" style="width:${pct}%"></div></div>
+              <span class="badge-prog-txt">${cur}/${acc.starsReq} ⭐</span>
+            </div>
+          `;
+        }
+      } else if (unlockType === 'badge') {
+        perkCls = ' badge';
+        perkText = owned
+          ? tr('workshop.badgeUnlockedPill')
+          : tr('workshop.badgeReqPill', { name: reqBadgeName });
+        if (!owned && reqBadge && typeof reqBadge.progress === 'function') {
+          const pair = reqBadge.progress(store.data, store);
+          if (Array.isArray(pair) && pair.length >= 2) {
+            const target = Math.max(1, Math.floor(pair[1] || 1));
+            const cur = Math.min(target, Math.max(0, Math.floor(pair[0] || 0)));
+            const pct = Math.min(100, Math.round((cur / target) * 100));
+            progHtml = `
+              <div class="badge-prog-wrap">
+                <div class="badge-prog-track"><div class="badge-prog-fill" style="width:${pct}%"></div></div>
+                <span class="badge-prog-txt">${cur}/${target}</span>
+              </div>
+            `;
+          }
+        }
+      }
+
+      const card = document.createElement('div');
+      const typeCls = unlockType === 'stars' ? ' unlock-stars' : unlockType === 'badge' ? ' unlock-badge' : '';
+      card.className = `shop-card${typeCls}${equipped ? ' equipped' : ''}${isTrying ? ' previewing' : ''}`;
+
+      const btnCls = equipped
+        ? 'equipped'
+        : owned
+          ? 'owned'
+          : canBuy
+            ? ''
+            : 'cant-afford';
+      const btnLabel = equipped
+        ? tr('workshop.accEquipped')
+        : owned
+          ? tr('workshop.accEquip')
+          : unlockType === 'stars'
+            ? tr('workshop.lockStarsBtn', { cur: Math.min(acc.starsReq, totalStars), req: acc.starsReq })
+            : unlockType === 'badge'
+              ? tr('workshop.lockBadgeBtn')
+              : canBuy
+                ? tr('workshop.accBuy', { cost: acc.cost })
+                : `🔒 ${acc.cost} 🟡`;
+
+      const showTryBtn = !owned && acc.id !== 'none';
+      const tryBtnHtml = showTryBtn
+        ? `<button type="button" class="shop-try-btn${isTrying ? ' active' : ''}" data-try="1">${tr('workshop.tryOnBtn')}</button>`
+        : '';
+
+      card.innerHTML = `
+        <div>
+          <div class="shop-card-head">
+            <div class="shop-card-emoji">${acc.icon}</div>
+            <div>
+              <h4 class="shop-card-title">${aTxt.name}</h4>
+              <span class="shop-card-perk${perkCls}">${perkText}</span>
+            </div>
+          </div>
+          <p class="shop-card-desc" style="margin-top:5px;">${aTxt.desc}</p>
+          ${progHtml}
+        </div>
+        <div class="shop-card-actions">
+          <button type="button" class="shop-action-btn ${btnCls}" data-act="1">${btnLabel}</button>
+          ${tryBtnHtml}
+        </div>
+      `;
+
+      const tryBtn = card.querySelector('[data-try="1"]');
+      if (tryBtn) {
+        tryBtn.addEventListener('click', () => {
+          previewAccessoryId = previewAccessoryId === acc.id ? null : acc.id;
+          store.vibrate(8);
+          renderWorkshop();
+        });
+      }
+
+      card.querySelector('[data-act="1"]').addEventListener('click', () => {
+        if (equipped) return;
+        const res = store.buyOrEquipAccessory(acc.id);
+        if (!res.ok) {
+          previewAccessoryId = acc.id;
+          store.vibrate([15, 20, 15]);
+          if (res.reason === 'stars') {
+            showToast(tr('workshop.needStars', { req: res.req, cur: res.cur }));
+          } else if (res.reason === 'badge') {
+            showToast(tr('workshop.needBadge', { name: reqBadgeName }));
+          } else {
+            showToast(tr('workshop.needButtons', { cost: acc.cost }));
+          }
+          renderWorkshop();
+          return;
+        }
+        previewAccessoryId = null;
+        sound.unlock();
+        if (res.bought) {
+          sound.playBuyCraft();
+          store.vibrate([18, 20, 26]);
+          showToast(tr('workshop.accToast', { name: aTxt.name.toUpperCase() }));
+        } else {
+          sound.playButtonPickup();
+          store.vibrate(12);
+        }
+        if (res.newBadges.length > 0) {
+          sound.playBadgeUnlock();
+          showToast(tr('workshop.badgeToast', { name: tBadge(res.newBadges[0]).name, reward: res.newBadges[0].reward }));
+        }
+        renderReefMap();
+        renderWorkshop();
+      });
+
+      workshopGrid.appendChild(card);
     }
   }
 
@@ -653,7 +794,7 @@ export function bootGame(embeddedAssets = null) {
       eyePos: heroSkin.eyePos,
       hatAnchor: heroSkin.hatAnchor,
       scarfAnchor: heroSkin.scarfAnchor,
-      accessory: store.data.equippedAccessory || 'none',
+      accessory: previewAccessoryId || store.data.equippedAccessory || 'none',
       t: previewPhase * 0.25
     });
   }
@@ -1132,6 +1273,7 @@ export function bootGame(embeddedAssets = null) {
 
   function hideAllHubSubmodals() {
     workshopOpen = false;
+    previewAccessoryId = null;
     if (overlayWorkshop) overlayWorkshop.classList.add('hidden');
     if (overlayAtlas) overlayAtlas.classList.add('hidden');
     if (overlayEndless) overlayEndless.classList.add('hidden');
@@ -1272,9 +1414,10 @@ export function bootGame(embeddedAssets = null) {
   });
   document.getElementById('btnCloseWorkshop')?.addEventListener('click', () => {
     workshopOpen = false;
+    previewAccessoryId = null;
     overlayWorkshop?.classList.add('hidden');
   });
-  tabShopHeroes?.addEventListener('click', () => { workshopTab = 'heroes'; renderWorkshop(); });
+  tabShopHeroes?.addEventListener('click', () => { workshopTab = 'heroes'; previewAccessoryId = null; renderWorkshop(); });
   tabShopAccessories?.addEventListener('click', () => { workshopTab = 'accessories'; renderWorkshop(); });
 
   document.getElementById('btnOpenAtlas')?.addEventListener('click', () => {

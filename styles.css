@@ -1360,7 +1360,81 @@ body.left-handed #touchDashBtn {
   cursor: not-allowed;
 }
 
-/* Atlas Scrapbook & 12 Felt Badges */
+.shop-card.unlock-stars {
+  border-color: #d9a036;
+  background: linear-gradient(180deg, #fffdf4 0%, #fff4d6 100%);
+}
+
+.shop-card.unlock-badge {
+  border-color: #8c6dd4;
+  background: linear-gradient(180deg, #faf7ff 0%, #ede4ff 100%);
+}
+
+.shop-card.previewing {
+  border-color: #2f9db5;
+  box-shadow: 0 0 0 2.5px rgba(77, 174, 192, 0.42), 0 4px 10px rgba(18, 48, 64, 0.14);
+}
+
+.shop-card-perk.star {
+  background: rgba(245, 190, 59, 0.28);
+  color: #8a5208;
+}
+
+.shop-card-perk.badge {
+  background: rgba(132, 94, 214, 0.20);
+  color: #523299;
+}
+
+.shop-card-actions {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+}
+
+.shop-card-actions .shop-action-btn {
+  flex: 1 1 auto;
+}
+
+.shop-try-btn {
+  flex: 0 0 auto;
+  padding: 7px 9px;
+  border-radius: 10px;
+  border: 1.8px dashed rgba(255, 252, 240, 0.9);
+  background: linear-gradient(180deg, #52b0c4 0%, #34879e 100%);
+  color: #fffdf7;
+  font-size: 11px;
+  font-weight: 900;
+  cursor: pointer;
+  box-shadow: 0 3px 0 #215d70;
+  white-space: nowrap;
+}
+
+.shop-try-btn.active {
+  background: linear-gradient(180deg, #f59f3d 0%, #d96b1f 100%);
+  box-shadow: 0 3px 0 #94420c;
+}
+
+.shop-try-btn:active {
+  transform: translateY(1px);
+}
+
+.workshop-preview-tag {
+  display: inline-block;
+  margin-top: 6px;
+  padding: 3px 9px;
+  border-radius: 999px;
+  background: linear-gradient(90deg, #ffe066, #ffb84d);
+  border: 1.5px dashed #fffdf7;
+  color: #6b3b06;
+  font-size: 11px;
+  font-weight: 900;
+}
+
+.workshop-preview-tag.hidden {
+  display: none;
+}
+
+/* Atlas Scrapbook & 66 Felt Badges */
 .atlas-grid {
   display: grid;
   grid-template-columns: repeat(2, 1fr);

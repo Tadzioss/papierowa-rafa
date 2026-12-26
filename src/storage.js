@@ -1,6 +1,6 @@
-// Persistent localStorage Save Manager v2 (Campaign, Heroes, Accessories, Atlas, 12 Badges, Endless Top 5 & Prefs)
+// Persistent localStorage Save Manager v2.4 (Campaign, Heroes, 18 Accessories, Atlas, 66 Badges, Endless 2.0 & Prefs)
 
-import { BADGES } from './meta.js';
+import { BADGES, getAccessoryById, isAccessoryUnlocked } from './meta.js';
 
 const SAVE_KEY = 'papierowa_rafa_save_v1';
 const LEGACY_L1_KEY = 'papierowa_rafa_l1_best_v1';
@@ -181,21 +181,47 @@ export class SaveStore {
     return { ok: true, bought: true, newBadges };
   }
 
-  buyOrEquipAccessory(accId, cost) {
-    if (this.data.unlockedAccessories.includes(accId)) {
-      this.data.equippedAccessory = accId;
+  buyOrEquipAccessory(accId, costOverride = null) {
+    const acc = getAccessoryById(accId);
+    const unlocked = isAccessoryUnlocked(acc, this.data, this);
+    if (unlocked) {
+      if (!this.data.unlockedAccessories.includes(acc.id)) {
+        this.data.unlockedAccessories.push(acc.id);
+      }
+      this.data.equippedAccessory = acc.id;
+      const newBadges = this.evaluateBadges();
       this.save();
-      return { ok: true, bought: false, newBadges: [] };
+      return { ok: true, bought: false, reason: null, newBadges };
     }
+    if (acc.unlockType === 'stars') {
+      return {
+        ok: false,
+        bought: false,
+        reason: 'stars',
+        req: acc.starsReq || 0,
+        cur: this.getTotalStars(),
+        newBadges: []
+      };
+    }
+    if (acc.unlockType === 'badge') {
+      return {
+        ok: false,
+        bought: false,
+        reason: 'badge',
+        badgeId: acc.badgeId,
+        newBadges: []
+      };
+    }
+    const cost = costOverride != null ? costOverride : (acc.cost || 0);
     if ((this.data.buttons || 0) < cost) {
-      return { ok: false, bought: false, newBadges: [] };
+      return { ok: false, bought: false, reason: 'buttons', req: cost, newBadges: [] };
     }
     this.data.buttons -= cost;
-    this.data.unlockedAccessories.push(accId);
-    this.data.equippedAccessory = accId;
+    this.data.unlockedAccessories.push(acc.id);
+    this.data.equippedAccessory = acc.id;
     const newBadges = this.evaluateBadges();
     this.save();
-    return { ok: true, bought: true, newBadges };
+    return { ok: true, bought: true, reason: null, newBadges };
   }
 
   recordRun(levelId, score, isVictory, stars = 0, buttonsEarned = 0, nextLevelId = null, runMeta = null) {

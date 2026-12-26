@@ -54,7 +54,7 @@ tpl = """<!DOCTYPE html>
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover" />
-  <title>Paper Reef / Papierowa Rafa (v2.3.0 • PL/EN)</title>
+  <title>Paper Reef / Papierowa Rafa (v2.4.0 • PL/EN)</title>
   <style>
 __INLINE_CSS__
   </style>
