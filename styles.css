@@ -1668,3 +1668,42 @@ body.left-handed #touchDashBtn {
   .felt-btn { width: 100%; padding: 12px 18px; font-size: 15px; }
   .stats-grid { grid-template-columns: 1fr; gap: 6px; }
 }
+
+/* =========================================================
+   v2.2.0 JUICE ANIMATIONS (100% GPU transform, 0 backdrop-filter)
+   ========================================================= */
+#hudSurgeText {
+  display: inline-block;
+  transform-origin: right center;
+}
+
+#hudSurgeText.combo-pop {
+  animation: comboPop 0.24s cubic-bezier(0.22, 1.45, 0.36, 1);
+}
+
+@keyframes comboPop {
+  0% { transform: scale(1); }
+  45% { transform: scale(1.26); }
+  100% { transform: scale(1); }
+}
+
+.reef-map-stage.page-flip {
+  transform-origin: left center;
+  animation: mapPageFlip 0.36s cubic-bezier(0.22, 1.18, 0.36, 1);
+}
+
+@keyframes mapPageFlip {
+  0% {
+    transform: perspective(950px) rotateY(-14deg) scale(0.965);
+    opacity: 0.78;
+  }
+  58% {
+    transform: perspective(950px) rotateY(3deg) scale(1.012);
+    opacity: 1;
+  }
+  100% {
+    transform: perspective(950px) rotateY(0deg) scale(1);
+    opacity: 1;
+  }
+}
+

@@ -4,7 +4,11 @@ Rękodzielnicza gra zręcznościowa **2.5D** stworzona w całości w klimacie fi
 
 👉 **Zagraj na żywo (PWA):** https://tadzioss.github.io/papierowa-rafa/
 
-## Co oferuje wersja `v2.1.0` — Pełna dwujęzyczność PL / EN + Wielki Finał! (4 Światy • 12 Poziomów • 36 ⭐)
+## Co oferuje wersja `v2.2.0` — Mega Visual & Juice Polish + Dwujęzyczność PL / EN! (4 Światy • 12 Poziomów • 36 ⭐)
+- **✨ „Mega Visual & Juice Polish” (`v2.2.0` — zero lagów na telefonach!):**
+  - **Unikalne, reaktywne ramy 4 biomów:** filcowe wodorosty i rozgwiazdy w Świecie 1, deski wraku z tektury falistej i kołysząca się lina z kotwicą w Świecie 2, świecące neonowe ukwiały z bibułki w Świecie 3 oraz koronkowy łuk pałacowy ze złotymi gwiazdkami na nitkach w Świecie 4 — wszystko **fizycznie ugina się**, gdy obok przepływasz lub robisz Zryw!
+  - **Głębokie sylwetki 2.5D i rama pudełka-dioramy (Shadowbox):** wolno sunące w tle sylwetki wieloryba, manty, gigantycznej meduzy i odległych ławic za promieniami słońca + przeszyta ramka dioramy.
+  - **Wyraziste oczy-guziki i żywy „feel” gry:** oczka bohaterki śledzą najbliższą przekąskę, rozszerzają się ze strachu przy drapieżniku i radośnie mrużą w `^` przy kłapnięciu; Zryw zostawia papierowe powidoki, duże chrupnięcia mają mięsisty mikro-hitstop, awans na Etap 2/3/4 odpala falę uderzeniową **POP-UP!** z etykietą `😋 ZJEDZ! / EAT!` nad nowo jadalnymi gatunkami, uniknięcie drapieżnika o włos nagradza **Near-Miss (`UFF! +25`)**, Złota/Tęczowa Fala rozświetla całą ramkę ekranu i dodaje radosną perkusję, a mapa Światów 1–4 przewraca strony w 3D jak książka Pop-Up!
 - **🌐 Dwujęzyczność PL / EN (Auto-wykrywanie języka urządzenia):** gra automatycznie uruchamia się w języku telefonu lub komputera (**Polski** na urządzeniach `pl`, **English — Paper Reef: Felt Feast** na pozostałych), a język można przełączyć w 1 kliknięcie (`🌐 PL/EN`) na mapie, w Opcjach i w Pauzie bez przerywania rozgrywki!
 - **Cztery ilustrowane Światy 2.5D (Mapa Pop-Up Book, 12 poziomów, 36 ⭐):** rękodzielnicze dioramy skarbów z filcu, tektury falistej, granatowego weluru oraz kremowej koronki i złotej folii z przełącznikiem **1. Rafa ↔ 2. Wrak ↔ 3. Głębiny ↔ 4. Zamek**:
   - **☀️ Świat 1 — Słoneczna Rafa z Filcu (Poziomy 1–3):** Słoneczna Rafa, Wstążkowe Prądy (Kraby-Spinacze), Finał Rafy (Rekin-Młot i Skrzynia Skarbów).

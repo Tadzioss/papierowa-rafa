@@ -1,4 +1,4 @@
-// Entry point for Paper Reef / Papierowa Rafa — Bilingual PL/EN (Auto Device Locale), Worlds 1-4, Grand Finale & PWA v2.1.0
+// Entry point for Paper Reef / Papierowa Rafa — Bilingual PL/EN, Mega Visual & Juice Polish, Worlds 1-4 & PWA v2.2.0
 
 import { tr, getLang, setLang, resolveLang, tWorld, tLevel, tHero, tAccessory, tAtlas, tBadge, applyStaticI18n } from './i18n.js';
 import { LOGICAL_W, LOGICAL_H, ENDLESS_CONFIG } from './levels/world1.js';
@@ -104,6 +104,7 @@ export function bootGame(embeddedAssets = null) {
   const w2StarsChip = document.getElementById('w2StarsChip');
   const w3StarsChip = document.getElementById('w3StarsChip');
   const w4StarsChip = document.getElementById('w4StarsChip');
+  const reefMapStage = document.getElementById('reefMapStage');
   const reefMapImg = document.getElementById('reefMapImg');
   const mapHeroPin = document.getElementById('mapHeroPin');
   const mapHeroPinImg = document.getElementById('mapHeroPinImg');
@@ -456,6 +457,13 @@ export function bootGame(embeddedAssets = null) {
     activeWorldId = worldId;
     selectedLevelId = getHighestUnlockedInWorld(worldId);
     store.vibrate(12);
+    sound.unlock();
+    sound.playPageFlip();
+    if (reefMapStage) {
+      reefMapStage.classList.remove('page-flip');
+      void reefMapStage.offsetWidth;
+      reefMapStage.classList.add('page-flip');
+    }
     if (world && world.mode === 'title') {
       world.reset('title', findLevelById(selectedLevelId));
     }
@@ -918,6 +926,7 @@ export function bootGame(embeddedAssets = null) {
     growthStep: -1,
     surgeStep: -1,
     surgeText: '',
+    lastCombo: 0,
     buffsKey: ''
   };
 
@@ -993,6 +1002,12 @@ export function bootGame(embeddedAssets = null) {
         hudCache.surgeText = sText;
         hudSurgeText.textContent = sText;
       }
+      if (h.combo > hudCache.lastCombo && h.combo > 1 && hudSurgeText) {
+        hudSurgeText.classList.remove('combo-pop');
+        void hudSurgeText.offsetWidth;
+        hudSurgeText.classList.add('combo-pop');
+      }
+      hudCache.lastCombo = h.combo;
 
       const buffsKey = `${getLang()}|${h.shield ? 1 : 0}|${h.magnetSec}|${h.lightBoostSec || 0}|${h.inCurrent ? 1 : 0}`;
       if (hudCache.buffsKey !== buffsKey) {

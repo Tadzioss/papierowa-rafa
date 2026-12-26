@@ -306,6 +306,10 @@ export function drawArticulatedFish(ctx, img, sil, opts) {
     blinking = false, startled = 0, fleeing = false,
     dizzy = false,
     eyePos = null,
+    lookX = 0,
+    lookY = 0,
+    wideEye = 0,
+    happyEye = false,
     hatAnchor = null,
     scarfAnchor = null,
     accessory = 'none',
@@ -442,6 +446,47 @@ export function drawArticulatedFish(ctx, img, sil, opts) {
     ctx.beginPath();
     ctx.arc(ex, ey + h * 0.015, width * 0.048, Math.PI * 1.15, Math.PI * 1.85);
     ctx.stroke();
+  } else if (happyEye && eyePos) {
+    // Joyful curved happy-chomp felt eye squint!
+    const ex = width * ep.x;
+    const ey = h * ep.y;
+    const er = width * 0.062;
+    ctx.fillStyle = 'rgba(255, 242, 220, 0.84)';
+    ctx.beginPath();
+    ctx.arc(ex, ey, er, 0, Math.PI * 2);
+    ctx.fill();
+    ctx.strokeStyle = '#2d1c14';
+    ctx.lineWidth = Math.max(2.2, width * 0.024);
+    ctx.lineCap = 'round';
+    ctx.beginPath();
+    ctx.arc(ex, ey + er * 0.25, er * 0.68, Math.PI * 1.12, Math.PI * 1.88);
+    ctx.stroke();
+  } else if (eyePos && (Math.abs(lookX) > 0.04 || Math.abs(lookY) > 0.04 || wideEye > 0.12)) {
+    // Expressive glossy button-eye tracking snacks or widening nervously at nearby predators!
+    const ex = width * ep.x;
+    const ey = h * ep.y;
+    const er = width * (0.056 + wideEye * 0.018);
+    ctx.fillStyle = '#fffdf8';
+    ctx.strokeStyle = 'rgba(38, 28, 22, 0.55)';
+    ctx.lineWidth = Math.max(1.2, width * 0.012);
+    ctx.beginPath();
+    ctx.arc(ex, ey, er, 0, Math.PI * 2);
+    ctx.fill();
+    ctx.stroke();
+
+    const px = ex + Math.max(-1, Math.min(1, lookX)) * (er * 0.36);
+    const py = ey + Math.max(-1, Math.min(1, lookY)) * (er * 0.36);
+    const pr = er * (wideEye > 0.35 ? 0.54 : 0.62);
+    ctx.fillStyle = '#1b1d24';
+    ctx.beginPath();
+    ctx.arc(px, py, pr, 0, Math.PI * 2);
+    ctx.fill();
+
+    // Specular button-glass glint
+    ctx.fillStyle = '#ffffff';
+    ctx.beginPath();
+    ctx.arc(px - pr * 0.32, py - pr * 0.34, Math.max(1.2, pr * 0.32), 0, Math.PI * 2);
+    ctx.fill();
   }
 
   // Animated Craft Head/Neck Accessory (moves, tilts & 3D-flips organically with the fish!)
@@ -1755,3 +1800,569 @@ export function drawCraftCursor(ctx, x, y, dashReady, t) {
   ctx.beginPath(); ctx.arc(0, 0, 2.6, 0, Math.PI * 2); ctx.fill();
   ctx.restore();
 }
+
+// =========================================================================
+// 19. v2.2.0 MEGA VISUAL & JUICE POLISH (Zero shadowBlur, Zero gradients!)
+// =========================================================================
+
+// 19a. Deep-Background Vellum Silhouettes (dreamy 2.5D parallax behind sunbeams!)
+export function drawDeepBackgroundSilhouettes(ctx, worldId, W, H, t, parX) {
+  ctx.save();
+  const isAbyss = worldId === 'world3';
+  const isRoyal = worldId === 'world4';
+  const isWreck = worldId === 'world2';
+
+  // Distant slow giant silhouette gliding across the far depth layer
+  const cycle = (t * 16) % (W + 520);
+  const gx = cycle - 260 + parX * 7;
+  const gy = H * (isWreck ? 0.30 : 0.26) + Math.sin(t * 0.45) * 16;
+
+  ctx.fillStyle = isAbyss
+    ? 'rgba(82, 218, 255, 0.085)'
+    : isRoyal
+      ? 'rgba(255, 240, 200, 0.14)'
+      : isWreck
+        ? 'rgba(24, 52, 68, 0.11)'
+        : 'rgba(22, 74, 92, 0.10)';
+
+  ctx.save();
+  ctx.translate(gx, gy);
+  if (isAbyss) {
+    // Distant giant glowing lantern jellyfish silhouette
+    const p = Math.sin(t * 1.4) * 5;
+    ctx.beginPath();
+    ctx.arc(0, 0, 44 + p * 0.4, Math.PI, 0);
+    ctx.quadraticCurveTo(38, 12, 0, 8);
+    ctx.quadraticCurveTo(-38, 12, -(44 + p * 0.4), 0);
+    ctx.fill();
+    ctx.strokeStyle = 'rgba(130, 245, 255, 0.08)';
+    ctx.lineWidth = 3;
+    for (let k = -2; k <= 2; k++) {
+      ctx.beginPath();
+      ctx.moveTo(k * 12, 8);
+      ctx.quadraticCurveTo(k * 14 + Math.sin(t * 1.8 + k) * 12, 46, k * 10 - Math.sin(t * 1.6 + k) * 14, 86);
+      ctx.stroke();
+    }
+  } else if (isWreck) {
+    // Distant gliding kite-manta silhouette
+    const wing = Math.sin(t * 1.8) * 10;
+    ctx.beginPath();
+    ctx.moveTo(72, 0);
+    ctx.quadraticCurveTo(10, -48 - wing, -34, -10);
+    ctx.lineTo(-96, -2);
+    ctx.lineTo(-96, 4);
+    ctx.lineTo(-34, 12);
+    ctx.quadraticCurveTo(10, 48 + wing, 72, 0);
+    ctx.closePath();
+    ctx.fill();
+  } else {
+    // Majestic slow background whale silhouette (World 1 & World 4)
+    const tail = Math.sin(t * 1.35) * 12;
+    ctx.beginPath();
+    ctx.moveTo(105, -6);
+    ctx.bezierCurveTo(96, -42, 16, -46, -48, -14);
+    ctx.lineTo(-98, -28 + tail);
+    ctx.lineTo(-82, 0 + tail * 0.6);
+    ctx.lineTo(-102, 24 + tail);
+    ctx.lineTo(-48, 14);
+    ctx.bezierCurveTo(14, 34, 94, 28, 105, -6);
+    ctx.closePath();
+    ctx.fill();
+  }
+  ctx.restore();
+
+  // Tiny cluster of 5 distant origami cutouts drifting slowly the opposite way
+  const sxBase = W - ((t * 24 + 220) % (W + 240)) + 120 + parX * 9;
+  const syBase = H * 0.56;
+  ctx.beginPath();
+  for (let i = 0; i < 5; i++) {
+    const fx = sxBase + (i - 2) * 26 + Math.sin(t * 1.2 + i) * 6;
+    const fy = syBase + ((i % 2) * 20 - 10) + Math.cos(t * 1.5 + i * 1.3) * 8;
+    ctx.moveTo(fx - 12, fy);
+    ctx.lineTo(fx + 5, fy - 7);
+    ctx.lineTo(fx + 12, fy - 4);
+    ctx.lineTo(fx + 12, fy + 4);
+    ctx.lineTo(fx + 5, fy + 7);
+    ctx.closePath();
+  }
+  ctx.fill();
+  ctx.restore();
+}
+
+// Helper: calculate smooth reactive bend offset away from the swimming/dashing hero!
+function _heroPushOffset(fx, fy, hero, radius = 195) {
+  if (!hero) return 0;
+  const dx = fx - hero.x;
+  const dy = fy - hero.y;
+  const d = Math.hypot(dx, dy);
+  if (d >= radius || d < 1) return 0;
+  const k = 1 - d / radius;
+  const boost = hero.dashTimer > 0 ? 1.85 : 1.0;
+  const pushDir = dx >= 0 ? 1 : -1;
+  return pushDir * k * k * 42 * boost;
+}
+
+function _drawStitchedStarfish(ctx, x, y, r, col, rot) {
+  ctx.save();
+  ctx.translate(x, y);
+  ctx.rotate(rot);
+  ctx.fillStyle = 'rgba(14, 42, 58, 0.22)';
+  ctx.beginPath();
+  for (let i = 0; i < 10; i++) {
+    const rad = i % 2 === 0 ? r : r * 0.44;
+    const a = (i * Math.PI) / 5 - Math.PI / 2;
+    i === 0 ? ctx.moveTo(Math.cos(a) * rad + 3, Math.sin(a) * rad + 4) : ctx.lineTo(Math.cos(a) * rad + 3, Math.sin(a) * rad + 4);
+  }
+  ctx.closePath();
+  ctx.fill();
+
+  ctx.fillStyle = col;
+  ctx.strokeStyle = 'rgba(255, 248, 232, 0.85)';
+  ctx.lineWidth = 1.6;
+  ctx.setLineDash([4, 3]);
+  ctx.beginPath();
+  for (let i = 0; i < 10; i++) {
+    const rad = i % 2 === 0 ? r : r * 0.44;
+    const a = (i * Math.PI) / 5 - Math.PI / 2;
+    i === 0 ? ctx.moveTo(Math.cos(a) * rad, Math.sin(a) * rad) : ctx.lineTo(Math.cos(a) * rad, Math.sin(a) * rad);
+  }
+  ctx.closePath();
+  ctx.fill();
+  ctx.stroke();
+  ctx.setLineDash([]);
+  ctx.fillStyle = '#fff9e6';
+  ctx.beginPath();
+  ctx.arc(0, 0, r * 0.16, 0, Math.PI * 2);
+  ctx.fill();
+  ctx.restore();
+}
+
+// 19b. Unique Reactive Biome Foreground Frames per World (W1 Kelp+Starfish, W2 Hull+Rope, W3 Neon Anemones, W4 Lace Arch+Hanging Stars!)
+export function drawForegroundBiomeFrame(ctx, worldId, W, H, t, parX, hero = null) {
+  ctx.save();
+
+  if (worldId === 'world2') {
+    // WORLD 2: Jagged corrugated-cardboard shipwreck hull corners + reactive swaying yarn rope & cardboard anchor!
+    const drawPlankCorner = (isLeft) => {
+      const sign = isLeft ? 1 : -1;
+      const baseX = isLeft ? (-8 + parX * 22) : (W + 8 + parX * 22);
+      const planks = [
+        { y: H - 150, len: 92, h: 36, tilt: isLeft ? 0.16 : -0.16, col: '#7d502b' },
+        { y: H - 102, len: 126, h: 40, tilt: isLeft ? 0.08 : -0.08, col: '#966338' },
+        { y: H - 52, len: 162, h: 48, tilt: isLeft ? 0.02 : -0.02, col: '#694020' }
+      ];
+      for (const pl of planks) {
+        ctx.save();
+        ctx.translate(baseX, pl.y);
+        ctx.rotate(pl.tilt);
+        // Shadow
+        ctx.fillStyle = 'rgba(12, 26, 36, 0.28)';
+        ctx.fillRect(isLeft ? 4 : -pl.len - 4, 6, pl.len, pl.h);
+        // Corrugated plank body
+        ctx.fillStyle = pl.col;
+        ctx.strokeStyle = '#4a2b14';
+        ctx.lineWidth = 2;
+        ctx.beginPath();
+        ctx.moveTo(0, 0);
+        ctx.lineTo(sign * pl.len, 0);
+        ctx.lineTo(sign * (pl.len - 12), pl.h * 0.38);
+        ctx.lineTo(sign * (pl.len + 4), pl.h * 0.68);
+        ctx.lineTo(sign * (pl.len - 10), pl.h);
+        ctx.lineTo(0, pl.h);
+        ctx.closePath();
+        ctx.fill();
+        ctx.stroke();
+        // Corrugated cardboard flute lines
+        ctx.strokeStyle = 'rgba(255, 224, 180, 0.18)';
+        ctx.lineWidth = 1.4;
+        for (let r = 14; r < pl.len - 12; r += 14) {
+          ctx.beginPath();
+          ctx.moveTo(sign * r, 3);
+          ctx.lineTo(sign * r, pl.h - 3);
+          ctx.stroke();
+        }
+        // Stitched wooden nail button
+        ctx.fillStyle = '#e8c48e';
+        ctx.beginPath();
+        ctx.arc(sign * 22, pl.h * 0.5, 4.2, 0, Math.PI * 2);
+        ctx.fill();
+        ctx.restore();
+      }
+    };
+    drawPlankCorner(true);
+    drawPlankCorner(false);
+
+    // Reactive swaying braided yarn rope & cute cardboard anchor on top-left
+    const rx = 86 + parX * 26;
+    const ropeLen = 148;
+    const push = _heroPushOffset(rx, ropeLen * 0.65, hero, 210);
+    const sway = Math.sin(t * 1.4) * 14 + push;
+    ctx.strokeStyle = '#d9b37c';
+    ctx.lineWidth = 5;
+    ctx.lineCap = 'round';
+    ctx.beginPath();
+    ctx.moveTo(rx, 0);
+    ctx.quadraticCurveTo(rx + sway * 0.45, ropeLen * 0.55, rx + sway, ropeLen);
+    ctx.stroke();
+    ctx.strokeStyle = '#8c6232';
+    ctx.lineWidth = 2;
+    ctx.setLineDash([5, 5]);
+    ctx.stroke();
+    ctx.setLineDash([]);
+
+    // Mini stitched cardboard anchor at rope tip
+    ctx.save();
+    ctx.translate(rx + sway, ropeLen + 6);
+    ctx.rotate(-sway * 0.008);
+    ctx.strokeStyle = '#4f5d6b';
+    ctx.lineWidth = 4.5;
+    ctx.beginPath();
+    ctx.moveTo(0, -4); ctx.lineTo(0, 22);
+    ctx.moveTo(-10, 4); ctx.lineTo(10, 4);
+    ctx.stroke();
+    ctx.beginPath();
+    ctx.arc(0, 12, 13, 0.25, Math.PI - 0.25);
+    ctx.stroke();
+    ctx.restore();
+
+    ctx.restore();
+    return;
+  }
+
+  if (worldId === 'world3') {
+    // WORLD 3: Neon pleated tissue-paper sea anemones (sway away from hero & pop brightly in the OLED abyss!)
+    const tufts = [
+      { x: 46, h: 152, w: 18, col: '#33e6ff', tip: '#d4fcff', phase: 0.2 },
+      { x: 88, h: 118, w: 15, col: '#ff5ce1', tip: '#ffd6fa', phase: 1.5 },
+      { x: 126, h: 92, w: 13, col: '#5cffc4', tip: '#dcfff2', phase: 2.7 },
+      { x: W - 48, h: 158, w: 18, col: '#ff5ce1', tip: '#ffd6fa', phase: 0.9 },
+      { x: W - 92, h: 122, w: 15, col: '#33e6ff', tip: '#d4fcff', phase: 2.1 },
+      { x: W - 130, h: 94, w: 13, col: '#5cffc4', tip: '#dcfff2', phase: 3.4 }
+    ];
+    for (const f of tufts) {
+      const bx = f.x + parX * 26;
+      const by = H + 10;
+      const push = _heroPushOffset(bx, by - f.h * 0.55, hero, 200);
+      const sway1 = Math.sin(t * 2.1 + f.phase) * 14 + push * 0.45;
+      const sway2 = Math.sin(t * 2.1 + f.phase + 0.9) * 24 + push;
+
+      ctx.fillStyle = f.col;
+      ctx.globalAlpha = 0.86;
+      ctx.beginPath();
+      ctx.moveTo(bx - f.w * 0.5, by);
+      ctx.bezierCurveTo(bx - f.w * 0.6 + sway1, by - f.h * 0.4, bx - f.w * 0.35 + sway2, by - f.h * 0.78, bx + sway2, by - f.h);
+      ctx.bezierCurveTo(bx + f.w * 0.35 + sway2, by - f.h * 0.78, bx + f.w * 0.6 + sway1, by - f.h * 0.4, bx + f.w * 0.5, by);
+      ctx.closePath();
+      ctx.fill();
+
+      // Glowing glass-bead anemone tip
+      ctx.globalAlpha = 1;
+      ctx.fillStyle = f.tip;
+      ctx.beginPath();
+      ctx.arc(bx + sway2, by - f.h, 5.5 + Math.sin(t * 4.5 + f.phase) * 1.4, 0, Math.PI * 2);
+      ctx.fill();
+    }
+    ctx.restore();
+    return;
+  }
+
+  if (worldId === 'world4') {
+    // WORLD 4: Royal Ivory Crocheted Lace Palace Valance Arch + 4 Reactive Hanging Gold-Foil Stars!
+    const archY = 38;
+    // Left & right draped lace corner curtains
+    const drawLaceCorner = (isLeft) => {
+      const sx = isLeft ? 1 : -1;
+      const ox = isLeft ? (parX * 14) : (W + parX * 14);
+      ctx.fillStyle = 'rgba(255, 248, 232, 0.86)';
+      ctx.strokeStyle = '#dfaa32';
+      ctx.lineWidth = 2;
+      ctx.beginPath();
+      ctx.moveTo(ox, 0);
+      ctx.lineTo(ox + sx * 210, 0);
+      ctx.quadraticCurveTo(ox + sx * 125, archY + 26, ox + sx * 52, archY + 84);
+      ctx.quadraticCurveTo(ox + sx * 22, archY + 110, ox, archY + 148);
+      ctx.closePath();
+      ctx.fill();
+      ctx.setLineDash([5, 4]);
+      ctx.stroke();
+      ctx.setLineDash([]);
+    };
+    drawLaceCorner(true);
+    drawLaceCorner(false);
+
+    // 4 reactive hanging golden foil stars on stitched palace threads
+    const stars = [
+      { x: 64, len: 112, ph: 0.4 },
+      { x: 138, len: 74, ph: 1.8 },
+      { x: W - 138, len: 78, ph: 2.9 },
+      { x: W - 64, len: 116, ph: 4.1 }
+    ];
+    for (const st of stars) {
+      const sx = st.x + parX * 22;
+      const push = _heroPushOffset(sx, st.len, hero, 185);
+      const sw = Math.sin(t * 1.7 + st.ph) * 9 + push * 0.7;
+      ctx.strokeStyle = 'rgba(235, 188, 66, 0.78)';
+      ctx.lineWidth = 1.6;
+      ctx.setLineDash([4, 3]);
+      ctx.beginPath();
+      ctx.moveTo(sx, 0);
+      ctx.quadraticCurveTo(sx + sw * 0.5, st.len * 0.55, sx + sw, st.len);
+      ctx.stroke();
+      ctx.setLineDash([]);
+      drawMiniFeltStar(ctx, sx + sw, st.len + 6, 9.5 + Math.sin(t * 4 + st.ph) * 1.2, '#ffe066');
+    }
+
+    // Cream & gold-tipped royal corner fronds at bottom
+    const royalFronds = [
+      { x: 46, h: 146, w: 20, col: '#f5e4bc', phase: 0.3 },
+      { x: W - 48, h: 152, w: 20, col: '#f5e4bc', phase: 2.1 }
+    ];
+    for (const f of royalFronds) {
+      const bx = f.x + parX * 26;
+      const by = H + 10;
+      const push = _heroPushOffset(bx, by - f.h * 0.55, hero, 195);
+      const sw1 = Math.sin(t * 1.45 + f.phase) * 14 + push * 0.45;
+      const sw2 = Math.sin(t * 1.45 + f.phase + 0.8) * 24 + push;
+      ctx.fillStyle = f.col;
+      ctx.strokeStyle = '#d9a12b';
+      ctx.lineWidth = 1.6;
+      ctx.beginPath();
+      ctx.moveTo(bx - f.w * 0.5, by);
+      ctx.bezierCurveTo(bx - f.w * 0.65 + sw1, by - f.h * 0.4, bx - f.w * 0.35 + sw2, by - f.h * 0.75, bx + sw2, by - f.h);
+      ctx.bezierCurveTo(bx + f.w * 0.35 + sw2, by - f.h * 0.75, bx + f.w * 0.65 + sw1, by - f.h * 0.4, bx + f.w * 0.5, by);
+      ctx.closePath();
+      ctx.fill();
+      ctx.stroke();
+    }
+    ctx.restore();
+    return;
+  }
+
+  // WORLD 1 (Default): Reactive felt kelp fronds + 2 hand-stitched coral starfish!
+  const fronds = [
+    { x: 48, h: 175, w: 22, col: '#5c9c58', phase: 0.0 },
+    { x: 96, h: 130, w: 18, col: '#74b56a', phase: 1.4 },
+    { x: W - 52, h: 182, w: 22, col: '#5c9c58', phase: 2.3 },
+    { x: W - 104, h: 138, w: 18, col: '#74b56a', phase: 3.5 }
+  ];
+  for (const f of fronds) {
+    const bx = f.x + parX * 26;
+    const by = H + 12;
+    const push = _heroPushOffset(bx, by - f.h * 0.55, hero, 200);
+    const sway1 = Math.sin(t * 1.55 + f.phase) * 18 + push * 0.48;
+    const sway2 = Math.sin(t * 1.55 + f.phase + 0.9) * 30 + push;
+
+    ctx.fillStyle = 'rgba(14, 46, 62, 0.22)';
+    ctx.beginPath();
+    ctx.moveTo(bx - f.w * 0.55 + 6, by + 6);
+    ctx.bezierCurveTo(
+      bx - f.w * 0.7 + sway1 + 6, by - f.h * 0.38 + 6,
+      bx - f.w * 0.4 + sway2 + 6, by - f.h * 0.72 + 6,
+      bx + sway2 + 6, by - f.h + 6
+    );
+    ctx.bezierCurveTo(
+      bx + f.w * 0.45 + sway2 + 6, by - f.h * 0.72 + 6,
+      bx + f.w * 0.75 + sway1 + 6, by - f.h * 0.38 + 6,
+      bx + f.w * 0.55 + 6, by + 6
+    );
+    ctx.closePath();
+    ctx.fill();
+
+    ctx.fillStyle = f.col;
+    ctx.beginPath();
+    ctx.moveTo(bx - f.w * 0.55, by);
+    ctx.bezierCurveTo(
+      bx - f.w * 0.7 + sway1, by - f.h * 0.38,
+      bx - f.w * 0.4 + sway2, by - f.h * 0.72,
+      bx + sway2, by - f.h
+    );
+    ctx.bezierCurveTo(
+      bx + f.w * 0.45 + sway2, by - f.h * 0.72,
+      bx + f.w * 0.75 + sway1, by - f.h * 0.38,
+      bx + f.w * 0.55, by
+    );
+    ctx.closePath();
+    ctx.fill();
+
+    ctx.strokeStyle = 'rgba(255, 250, 232, 0.65)';
+    ctx.lineWidth = 1.8;
+    ctx.setLineDash([5, 5]);
+    ctx.beginPath();
+    ctx.moveTo(bx, by - 10);
+    ctx.quadraticCurveTo(bx + sway1 * 0.7, by - f.h * 0.48, bx + sway2 * 0.9, by - f.h * 0.9);
+    ctx.stroke();
+    ctx.setLineDash([]);
+  }
+
+  _drawStitchedStarfish(ctx, 74 + parX * 24, H - 30, 22, '#ff7f6b', -0.2 + Math.sin(t * 1.1) * 0.04);
+  _drawStitchedStarfish(ctx, W - 78 + parX * 24, H - 28, 20, '#ffae4f', 0.25 + Math.cos(t * 1.2) * 0.04);
+  ctx.restore();
+}
+
+// 19c. Subtle Shadowbox Stitched Card-Mat Frame (gives physical diorama-box feel!)
+export function drawShadowboxFrame(ctx, W, H, worldId) {
+  ctx.save();
+  const frameCol = worldId === 'world3'
+    ? 'rgba(6, 12, 34, 0.36)'
+    : worldId === 'world2'
+      ? 'rgba(54, 32, 16, 0.26)'
+      : worldId === 'world4'
+        ? 'rgba(218, 174, 78, 0.22)'
+        : 'rgba(18, 56, 72, 0.20)';
+  const stitchCol = worldId === 'world3'
+    ? 'rgba(128, 244, 255, 0.26)'
+    : worldId === 'world4'
+      ? 'rgba(255, 240, 182, 0.42)'
+      : 'rgba(255, 249, 230, 0.28)';
+
+  // Thin shadowbox edge lip
+  ctx.strokeStyle = frameCol;
+  ctx.lineWidth = 10;
+  ctx.strokeRect(5, 5, W - 10, H - 10);
+
+  // Delicate inner hand-stitched craft crease
+  ctx.strokeStyle = stitchCol;
+  ctx.lineWidth = 1.6;
+  ctx.setLineDash([10, 8]);
+  ctx.strokeRect(11, 11, W - 22, H - 22);
+  ctx.setLineDash([]);
+  ctx.restore();
+}
+
+// 19d. Golden (x2) & Rainbow (x3) Wave Fever Border around the screen!
+export function drawSurgeFeverBorder(ctx, W, H, surgeLevel, t) {
+  if (surgeLevel <= 0) return;
+  const isRainbow = surgeLevel >= 2;
+  const pulse = 0.55 + Math.sin(t * (isRainbow ? 11 : 7)) * 0.25;
+  const hue = (t * 145) % 360;
+  const col = isRainbow
+    ? `hsla(${hue.toFixed(0)}, 96%, 68%, ${(0.55 * pulse + 0.22).toFixed(3)})`
+    : `rgba(255, 214, 72, ${(0.52 * pulse + 0.20).toFixed(3)})`;
+  const innerCol = isRainbow
+    ? `hsla(${((hue + 90) % 360).toFixed(0)}, 96%, 78%, 0.85)`
+    : 'rgba(255, 248, 200, 0.82)';
+
+  ctx.save();
+  ctx.strokeStyle = col;
+  ctx.lineWidth = isRainbow ? 12 : 9;
+  ctx.strokeRect(6, 6, W - 12, H - 12);
+
+  ctx.strokeStyle = innerCol;
+  ctx.lineWidth = 2.6;
+  ctx.setLineDash([12, 8]);
+  ctx.lineDashOffset = -t * (isRainbow ? 95 : 60);
+  ctx.strokeRect(14, 14, W - 28, H - 28);
+  ctx.setLineDash([]);
+  ctx.restore();
+}
+
+// 19e. Paper Dash Afterimage Trail (max 3–4 lightweight echoes behind dashing hero!)
+export function drawDashAfterimages(ctx, img, sil, afterimages) {
+  if (!afterimages || afterimages.length === 0) return;
+  const src = sil || img;
+  if (!src || !src.complete && !src.width) return;
+  const aspect = (img && img.naturalWidth) ? (img.naturalHeight / img.naturalWidth) : 0.72;
+  ctx.save();
+  for (const a of afterimages) {
+    const prog = Math.max(0, a.life / a.maxLife);
+    const w = a.width * (0.90 + prog * 0.12);
+    const h = w * aspect;
+    const cosF = Math.cos(a.flipAngle);
+    const flipX = Math.abs(cosF) < 0.08 ? (cosF >= 0 ? 0.08 : -0.08) : cosF;
+    ctx.save();
+    ctx.globalAlpha = prog * 0.32;
+    ctx.translate(a.x, a.y);
+    ctx.rotate(a.rot);
+    ctx.scale(flipX, 1);
+    ctx.drawImage(img && img.complete && img.naturalWidth ? img : src, -w * 0.5, -h * 0.5, w, h);
+    ctx.restore();
+  }
+  ctx.restore();
+}
+
+// 19f. Expanding Pop-Up Growth Shockwave Rings (Stage 2 / 3 / 4 celebration!)
+export function drawPopUpShockwaves(ctx, shockwaves) {
+  if (!shockwaves || shockwaves.length === 0) return;
+  ctx.save();
+  for (const sw of shockwaves) {
+    const p = 1 - Math.max(0, sw.life / sw.maxLife);
+    const r = 34 + p * sw.maxR;
+    const alpha = Math.max(0, 1 - p);
+    ctx.globalAlpha = alpha * 0.85;
+    ctx.strokeStyle = sw.color || '#ffe066';
+    ctx.lineWidth = Math.max(2, (1 - p) * 10);
+    ctx.setLineDash([14, 8]);
+    ctx.beginPath();
+    ctx.arc(sw.x, sw.y, r, 0, Math.PI * 2);
+    ctx.stroke();
+
+    ctx.globalAlpha = alpha * 0.55;
+    ctx.strokeStyle = '#fffdf7';
+    ctx.lineWidth = Math.max(1.5, (1 - p) * 4);
+    ctx.setLineDash([]);
+    ctx.beginPath();
+    ctx.arc(sw.x, sw.y, r * 0.86, 0, Math.PI * 2);
+    ctx.stroke();
+  }
+  ctx.setLineDash([]);
+  ctx.restore();
+}
+
+// 19g. Brief Newly-Edible Emerald Tag ("😋 ZJEDZ!" / "😋 EAT!") after leveling up!
+export function drawNewlyEdibleTag(ctx, x, y, alpha, t, label) {
+  if (alpha <= 0.04) return;
+  const bob = Math.sin(t * 10) * 3.5;
+  ctx.save();
+  ctx.globalAlpha = Math.min(1, alpha);
+  ctx.translate(x, y + bob);
+  ctx.fillStyle = 'rgba(46, 174, 114, 0.92)';
+  ctx.strokeStyle = '#fffdf7';
+  ctx.lineWidth = 2;
+  ctx.beginPath();
+  ctx.roundRect(-38, -11, 76, 21, 10);
+  ctx.fill();
+  ctx.stroke();
+  ctx.fillStyle = '#fffdf7';
+  ctx.font = '900 11px system-ui, sans-serif';
+  ctx.textAlign = 'center';
+  ctx.textBaseline = 'middle';
+  ctx.fillText(label, 0, 0.5);
+  ctx.restore();
+}
+
+// 19h. Bouncy Paper-Sticker Score Popup (overshoot pop-in + white die-cut sticker outline!)
+export function drawStickerPopup(ctx, p) {
+  const age = p.maxLife - p.life;
+  // Springy pop-in curve: 0 -> 1.28 -> 1.0 over first 0.16s!
+  const popScale = age < 0.09
+    ? 0.45 + (age / 0.09) * 0.83
+    : age < 0.18
+      ? 1.28 - ((age - 0.09) / 0.09) * 0.28
+      : 1.0;
+  const alpha = Math.max(0, Math.min(1, (p.life / p.maxLife) * 1.45));
+  const fs = Math.round(16 * p.scale);
+
+  ctx.save();
+  ctx.globalAlpha = alpha;
+  ctx.translate(p.x, p.y);
+  ctx.scale(popScale, popScale);
+  ctx.font = `900 ${fs}px system-ui, sans-serif`;
+  ctx.textAlign = 'center';
+  ctx.textBaseline = 'middle';
+  ctx.lineJoin = 'round';
+
+  // Crisp outer white die-cut sticker border
+  ctx.lineWidth = 6.5;
+  ctx.strokeStyle = '#fffdf7';
+  ctx.strokeText(p.text, 0, 0);
+
+  // Inner craft ink rim for high contrast on bright backgrounds
+  ctx.lineWidth = 3.2;
+  ctx.strokeStyle = 'rgba(28, 56, 72, 0.72)';
+  ctx.strokeText(p.text, 0, 0);
+
+  ctx.fillStyle = p.color;
+  ctx.fillText(p.text, 0, 0);
+  ctx.restore();
+}
+

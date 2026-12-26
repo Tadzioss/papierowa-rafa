@@ -67,6 +67,17 @@ export class SoundStudio {
     if (this.musicTimer > 0) return;
     this.musicTimer += stepDur;
 
+    // Celebratory Fever percussion groove during Golden (x2) & Rainbow (x3) Wave!
+    if (this.tempoMult > 1.15) {
+      const fv = this.stepIdx % 4;
+      if (fv === 1 || fv === 3) {
+        this._tone(fv === 3 ? 1760 : 1320, fv === 3 ? 1180 : 920, 0.028, 'triangle', 0.018);
+      }
+      if (this.tempoMult > 1.3 && fv === 2) {
+        this._tone(2093, 2637, 0.055, 'sine', 0.013);
+      }
+    }
+
     if (this.theme === 'world4') {
       // Fairytale Royal Harp & Crystal Bells 3/4 Waltz (G-Major / Lydian 18-step cycle!)
       const harp = [
@@ -368,6 +379,20 @@ export class SoundStudio {
       this._tone(f, f * 1.008, dur, 'triangle', 0.105, i * 0.095);
       this._tone(f * 0.5, f * 0.5, dur, 'sine', 0.05, i * 0.095);
     });
+  }
+
+  playNearMiss() {
+    if (!this.sfxEnabled) return;
+    this.unlock();
+    this._tone(820, 1480, 0.095, 'sine', 0.075, 0);
+    this._tone(1568, 2093, 0.12, 'triangle', 0.045, 0.03);
+  }
+
+  playPageFlip() {
+    if (!this.sfxEnabled) return;
+    this.unlock();
+    this._tone(360, 740, 0.075, 'triangle', 0.045, 0);
+    this._tone(620, 410, 0.065, 'sine', 0.032, 0.04);
   }
 
   playVictory() {

@@ -26,7 +26,14 @@ import {
   drawTissueSunbeams,
   drawTopScallopedWaves,
   drawBeadStrings,
-  drawForegroundFeltKelp,
+  drawDeepBackgroundSilhouettes,
+  drawForegroundBiomeFrame,
+  drawShadowboxFrame,
+  drawSurgeFeverBorder,
+  drawDashAfterimages,
+  drawPopUpShockwaves,
+  drawNewlyEdibleTag,
+  drawStickerPopup,
   drawPomPomUrchin,
   drawBonusBubble,
   drawEdgeWarning,
@@ -113,6 +120,10 @@ export class PapercraftRenderer {
     const heroLightR = (195 + h.stage * 28) * (h.lightBonus || 1) + boostExtra + aurora * 240;
     punch(h.x, h.y, heroLightR);
 
+    // Soft glowing bottom-corner openings for World 3 neon pleated sea anemones!
+    punch(76, H - 62, 128);
+    punch(W - 80, H - 62, 128);
+
     for (const f of world.fish) {
       if (f.kind === 'firefly') {
         punch(f.x, f.y, 92);
@@ -193,6 +204,7 @@ export class PapercraftRenderer {
     const shadowPx = 14;
     const isAbyss = (world.level?.darkness || 0) > 0;
     const isRoyal = !!world.level?.royalShimmer;
+    const worldId = world.level?.worldId || 'world1';
 
     ctx.save();
     if (world.screenShake > 0.2) {
@@ -211,6 +223,9 @@ export class PapercraftRenderer {
       ctx.fillStyle = isAbyss ? '#0a1230' : isRoyal ? '#7ab8be' : '#3d8a96';
       ctx.fillRect(0, 0, W, H);
     }
+
+    // 1b. Deep-Background Vellum Silhouettes (2.5D far parallax behind sunbeams!)
+    drawDeepBackgroundSilhouettes(ctx, worldId, W, H, t, parX);
 
     // 2. Ambient Light Layer (Sunbeams W1-2 / Abyss Sparkles W3 / Stained-Glass Vellum Rays W4)
     if (isAbyss) {
@@ -367,13 +382,19 @@ export class PapercraftRenderer {
       drawBonusBubble(ctx, b, t);
     }
 
-    // 14. Equipped Playable Hero Craft Fish + Stage 4 Empress Royal Aura + Live Animated Accessory
+    // 14. Equipped Playable Hero Craft Fish + Pop-Up Shockwaves + Dash Afterimages + Expressive Button Eyes!
     const isDefeated = world.mode === 'dying' || world.mode === 'gameover';
+    const heroKey = h.assetKey || 'paper_hero';
+    if (world.shockwaves && world.shockwaves.length > 0) {
+      drawPopUpShockwaves(ctx, world.shockwaves);
+    }
+    if (world.afterimages && world.afterimages.length > 0) {
+      drawDashAfterimages(ctx, this.img[heroKey] || this.img.paper_hero, this.sil[heroKey] || this.sil.paper_hero, world.afterimages);
+    }
     if (!isDefeated && h.stage >= 4) {
       drawEmpressRoyalAura(ctx, h, t);
     }
     const invulnAlpha = (!isDefeated && h.invuln > 0) ? (0.55 + 0.45 * Math.sin(world.time * 28)) : 1.0;
-    const heroKey = h.assetKey || 'paper_hero';
     drawArticulatedFish(ctx, this.img[heroKey] || this.img.paper_hero, this.sil[heroKey] || this.sil.paper_hero, {
       x: h.x, y: h.y, width: h.width,
       flipAngle: h.flipAngle, rot: h.rot, squash: h.squash,
@@ -388,6 +409,10 @@ export class PapercraftRenderer {
       startled: h.startle,
       dizzy: isDefeated,
       eyePos: h.eyePos,
+      lookX: h.lookX || 0,
+      lookY: h.lookY || 0,
+      wideEye: h.wideEye || 0,
+      happyEye: h.chomp > 0.52 && !isDefeated,
       hatAnchor: h.hatAnchor,
       scarfAnchor: h.scarfAnchor,
       accessory: h.accessory,
@@ -401,8 +426,8 @@ export class PapercraftRenderer {
       }
     }
 
-    // 16. Foreground Swaying Felt Kelp & Pom-Pom Urchin (shifts gracefully when Treasure Chest is present!)
-    drawForegroundFeltKelp(ctx, W, H, t, parX);
+    // 16. Unique Reactive Foreground Biome Frame (W1 Kelp+Starfish, W2 Hull+Rope, W3 Neon Anemones, W4 Lace Arch+Stars) & Urchin
+    drawForegroundBiomeFrame(ctx, worldId, W, H, t, parX, h);
     const urchinX = W * (world.chest ? 0.13 : 0.24) + parX * 20;
     drawPomPomUrchin(ctx, urchinX, H - 96 + parY * 8, h.x, h.y, t);
 
@@ -439,7 +464,7 @@ export class PapercraftRenderer {
       this._renderAbyssLighting(ctx, world, W, H, t);
     }
 
-    // 18c. Lightweight Diegetic Danger Pip ("!") over nearby non-edible creatures (instant Stage 1-4 clarity!)
+    // 18c. Lightweight Diegetic Danger Pip ("!") over nearby non-edible creatures + 2.2s Newly-Edible Tag ("😋 ZJEDZ!" / "😋 EAT!")
     if (world.mode === 'playing') {
       const warnRange = 285;
       for (const f of world.fish) {
@@ -476,9 +501,36 @@ export class PapercraftRenderer {
           }
         }
       }
+
+      if (h.newTierGlowTimer > 0 && h.newTierStage >= 2) {
+        const tagAlpha = Math.min(1, h.newTierGlowTimer * 1.4);
+        const tagLabel = tr('game.edibleNow');
+        let tagCount = 0;
+        for (const f of world.fish) {
+          if (tagCount >= 6) break;
+          if (f.tier !== h.newTierStage || (f.kind === 'puffer' && f.puffed)) continue;
+          if (f.x < 30 || f.x > W - 30) continue;
+          drawNewlyEdibleTag(ctx, f.x, f.y - f.hitboxR - 18, tagAlpha, world.time, tagLabel);
+          tagCount++;
+        }
+        for (const c of world.crabs) {
+          if (tagCount >= 6) break;
+          if (c.tier !== h.newTierStage) continue;
+          drawNewlyEdibleTag(ctx, c.x, c.y - c.hitboxR - 22, tagAlpha, world.time, tagLabel);
+          tagCount++;
+        }
+        if (world.octopuses) {
+          for (const o of world.octopuses) {
+            if (tagCount >= 6) break;
+            if (o.tier !== h.newTierStage) continue;
+            drawNewlyEdibleTag(ctx, o.x, o.y - o.hitboxR - 24, tagAlpha, world.time, tagLabel);
+            tagCount++;
+          }
+        }
+      }
     }
 
-    // 15. Tumbling 3D Paper-Punch Confetti
+    // 19. Tumbling 3D Paper-Punch Confetti
     for (const c of world.confetti) {
       const a = Math.max(0, c.life / c.maxLife);
       ctx.save();
@@ -498,40 +550,37 @@ export class PapercraftRenderer {
       ctx.restore();
     }
 
-    // 16. Comic Craft Impact Starbursts
+    // 20. Comic Craft Impact Starbursts
     for (const ib of world.impactBursts) {
       drawImpactStarburst(ctx, ib);
     }
 
-    // 17. Edge Warning Badges ("!" before Whale Shark, Hammerhead, or Barracuda)
+    // 21. Edge Warning Badges ("!" before Whale Shark, Hammerhead, or Barracuda)
     for (const w of world.warnings) {
       drawEdgeWarning(ctx, w, W, world.time);
     }
 
-    // 18. Floating Score Popups
+    // 22. Bouncy Paper-Sticker Score Popups
     if (world.popups.length > 0) {
-      ctx.textAlign = 'center';
-      ctx.lineWidth = 4;
-      ctx.strokeStyle = 'rgba(24, 52, 68, 0.52)';
       for (const p of world.popups) {
-        const a = Math.max(0, p.life / p.maxLife);
-        ctx.globalAlpha = a;
-        ctx.font = `900 ${Math.round(16 * p.scale)}px system-ui, sans-serif`;
-        ctx.strokeText(p.text, p.x, p.y);
-        ctx.fillStyle = p.color;
-        ctx.fillText(p.text, p.x, p.y);
+        drawStickerPopup(ctx, p);
       }
-      ctx.globalAlpha = 1;
     }
 
-    // 19. Soft dusk vignette during defeat sequence
+    // 23. Shadowbox Stitched Card-Mat Frame + Full-Screen Golden (x2) / Rainbow (x3) Wave Fever Border!
+    drawShadowboxFrame(ctx, W, H, worldId);
+    if (world.mode === 'playing' && h.surgeLevel > 0) {
+      drawSurgeFeverBorder(ctx, W, H, h.surgeLevel, world.time);
+    }
+
+    // 24. Soft dusk vignette during defeat sequence
     if (world.mode === 'dying') {
       const p = Math.min(1, (1.55 - world.dyingTimer) / 0.5);
       ctx.fillStyle = `rgba(22, 26, 44, ${0.28 * p})`;
       ctx.fillRect(0, 0, W, H);
     }
 
-    // 20. Desktop Pointer Cursor
+    // 25. Desktop Pointer Cursor
     if (world.mode === 'playing' && input.mode === 'pointer' && !input.isTouch && input.pointerActive) {
       drawCraftCursor(ctx, input.cursorX, input.cursorY, h.dashCd <= 0, world.time);
     }

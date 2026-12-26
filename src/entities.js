@@ -145,6 +145,12 @@ export class ReefWorld {
       chomp: 0,
       blink: 0,
       blinkCd: 2.2,
+      lookX: 0,
+      lookY: 0,
+      wideEye: 0,
+      afterimageCd: 0,
+      newTierGlowTimer: 0,
+      newTierStage: 0,
       dashTimer: 0,
       dashCd: 0,
       invuln: 1.8,
@@ -200,6 +206,9 @@ export class ReefWorld {
     this.confetti = [];
     this.popups = [];
     this.impactBursts = [];
+    this.afterimages = [];
+    this.shockwaves = [];
+    this.nearMissGlobalCd = 0;
     this.bubbles = Array.from({ length: 24 }, () => ({
       x: Math.random() * this.W,
       y: Math.random() * this.H,
@@ -813,6 +822,37 @@ export class ReefWorld {
     h.startle = Math.max(0, h.startle - dt * 2.5);
     h.magnetTimer = Math.max(0, h.magnetTimer - dt);
     h.lightBoost = Math.max(0, (h.lightBoost || 0) - dt);
+    h.newTierGlowTimer = Math.max(0, (h.newTierGlowTimer || 0) - dt);
+    this.nearMissGlobalCd = Math.max(0, (this.nearMissGlobalCd || 0) - dt);
+
+    // Paper Dash Afterimage Trail (max 4 echoes) + flora brush micro-bubbles
+    if (h.dashTimer > 0) {
+      h.afterimageCd = (h.afterimageCd || 0) - dt;
+      if (h.afterimageCd <= 0) {
+        h.afterimageCd = 0.045;
+        this.afterimages.push({
+          x: h.x,
+          y: h.y,
+          width: h.width,
+          flipAngle: h.flipAngle,
+          rot: h.rot,
+          life: 0.24,
+          maxLife: 0.24
+        });
+        if (this.afterimages.length > 4) this.afterimages.shift();
+        if (h.y > this.H - 180 || h.x < 140 || h.x > this.W - 140) {
+          this.bubbles.push({
+            x: h.x + (Math.random() - 0.5) * 32,
+            y: h.y + (Math.random() - 0.5) * 20,
+            r: 3 + Math.random() * 4.5,
+            vy: 38 + Math.random() * 34,
+            w: Math.random() * 6.28
+          });
+        }
+      }
+    } else {
+      h.afterimageCd = 0;
+    }
 
     const targetAurora = (this.level.darkness > 0 && h.surgeLevel > 0)
       ? (h.surgeLevel >= 2 ? 1.0 : 0.62)
@@ -825,6 +865,8 @@ export class ReefWorld {
       h.blinkCd = 2.4 + Math.random() * 3.0;
     }
     h.blink = Math.max(0, h.blink - dt);
+
+    this._updateHeroGaze(dt);
 
     if (h.comboTimer > 0) {
       h.comboTimer -= dt;
@@ -874,6 +916,110 @@ export class ReefWorld {
     this._updateParticles(dt);
 
     this._emitHud();
+  }
+
+  _updateHeroGaze(dt) {
+    const h = this.hero;
+    let targetX = null;
+    let targetY = null;
+    let targetWide = 0;
+
+    // 1. Check closest nearby predator/hazard first (nervous wide eyes!)
+    let minThreat = 250;
+    for (const f of this.fish) {
+      if (this._canEat(f)) continue;
+      const d = Math.hypot(f.x - h.x, f.y - h.y);
+      if (d < minThreat) {
+        minThreat = d;
+        targetX = f.x;
+        targetY = f.y;
+        targetWide = Math.max(0, Math.min(1, 1 - d / 250));
+      }
+    }
+    for (const m of this.mines) {
+      const d = Math.hypot(m.x - h.x, m.y - h.y);
+      if (d < minThreat) {
+        minThreat = d;
+        targetX = m.x;
+        targetY = m.y;
+        targetWide = Math.max(targetWide, Math.min(1, 1 - d / 240));
+      }
+    }
+    for (const o of this.octopuses) {
+      if (h.stage >= o.tier) continue;
+      const d = Math.hypot(o.x - h.x, o.y - h.y);
+      if (d < minThreat) {
+        minThreat = d;
+        targetX = o.x;
+        targetY = o.y;
+        targetWide = Math.max(targetWide, Math.min(1, 1 - d / 240));
+      }
+    }
+
+    // 2. Otherwise track the closest tasty snack / golden button / open pearl!
+    if (targetX === null) {
+      let minSnack = 300;
+      for (const f of this.fish) {
+        if (!this._canEat(f)) continue;
+        const d = Math.hypot(f.x - h.x, f.y - h.y);
+        if (d < minSnack) {
+          minSnack = d;
+          targetX = f.x;
+          targetY = f.y;
+        }
+      }
+      for (const btn of this.goldButtons) {
+        const d = Math.hypot(btn.x - h.x, btn.y - h.y);
+        if (d < minSnack) {
+          minSnack = d;
+          targetX = btn.x;
+          targetY = btn.y;
+        }
+      }
+      if (this.clam && (this.clam.state === 'open' || this.clam.state === 'warning') && !this.clam.pearlTaken) {
+        const d = Math.hypot(this.clam.x - h.x, (this.clam.y - 42) - h.y);
+        if (d < minSnack) {
+          minSnack = d;
+          targetX = this.clam.x;
+          targetY = this.clam.y - 42;
+        }
+      }
+    }
+
+    let desiredLX = 0;
+    let desiredLY = 0;
+    if (targetX !== null) {
+      const dx = targetX - h.x;
+      const dy = targetY - h.y;
+      const d = Math.max(1, Math.hypot(dx, dy));
+      desiredLX = Math.max(-1, Math.min(1, (dx * h.facing) / d));
+      desiredLY = Math.max(-1, Math.min(1, dy / d));
+    } else {
+      const spd = Math.hypot(h.vx, h.vy);
+      if (spd > 25) {
+        desiredLX = Math.max(-1, Math.min(1, (h.vx * h.facing) / spd)) * 0.55;
+        desiredLY = Math.max(-1, Math.min(1, h.vy / spd)) * 0.55;
+      }
+    }
+
+    const k = Math.min(1, 11 * dt);
+    h.lookX += (desiredLX - h.lookX) * k;
+    h.lookY += (desiredLY - h.lookY) * k;
+    h.wideEye += (targetWide - h.wideEye) * Math.min(1, 9 * dt);
+  }
+
+  _triggerNearMiss(hx, hy, srcX, srcY) {
+    const h = this.hero;
+    this.nearMissGlobalCd = 0.75;
+    const mult = h.surgeLevel >= 2 ? 3 : h.surgeLevel === 1 ? 2 : 1;
+    const pts = 25 * mult;
+    h.score += pts;
+    const mx = (hx + srcX) * 0.5;
+    const my = (hy + srcY) * 0.5;
+    this.sound.playNearMiss();
+    this.store?.vibrate(10);
+    this._spawnConfetti(mx, my, 8);
+    this._popup(hx, hy - 28, tr('game.nearMiss', { pts }), '#9ef9ff', 1.15);
   }
 
   _spawnMine(slotIdx = 0, totalSlots = 3) {
@@ -999,6 +1145,8 @@ export class ReefWorld {
           h.buttonsEarned += 2;
           h.stats.large++;
           this._markEaten('eel');
+          this.hitStop = Math.max(this.hitStop, 0.036);
+          this.screenShake = Math.max(this.screenShake, 4.5);
           this.sound.playChomp(h.combo, true);
           this.store?.vibrate(18);
           this._spawnConfetti(headX, headY, 22);
@@ -1016,13 +1164,15 @@ export class ReefWorld {
     const isPlaying = this.mode === 'playing';
     for (let i = this.mines.length - 1; i >= 0; i--) {
       const m = this.mines[i];
+      m.nearMissCd = Math.max(0, (m.nearMissCd || 0) - dt);
       m.x = m.anchorX + Math.sin(this.time * 1.15 + m.phase) * 26;
       m.y = m.baseY + Math.cos(this.time * 1.7 + m.phase) * 15;
       const dist = Math.hypot(m.x - h.x, m.y - h.y);
       const targetWarn = (isPlaying && dist < m.hitboxR + h.hitboxR + 105) ? 1 : 0;
       m.warn += (targetWarn - m.warn) * Math.min(1, 8 * dt);
 
-      if (isPlaying && dist < h.hitboxR + m.hitboxR * 0.88) {
+      const hitR = h.hitboxR + m.hitboxR * 0.88;
+      if (isPlaying && dist < hitR) {
         this.mines.splice(i, 1);
         this.mineRespawnTimer = 10.0;
         this.sound.playMineBoom();
@@ -1030,6 +1180,16 @@ export class ReefWorld {
         this._spawnConfetti(m.x, m.y, 38);
         this.impactBursts.push({ x: m.x, y: m.y, label: tr('game.mineHitShort'), life: 1.0, maxLife: 1.0 });
         this._hurtHero(m.x, m.y, tr('game.mineHitShort'), tr('game.mineHitLong'));
+      } else if (
+        isPlaying &&
+        h.invuln <= 0 &&
+        this.nearMissGlobalCd <= 0 &&
+        m.nearMissCd <= 0 &&
+        (h.dashTimer > 0 || Math.hypot(h.vx, h.vy) > 240) &&
+        dist < hitR + 42
+      ) {
+        m.nearMissCd = 2.4;
+        this._triggerNearMiss(h.x, h.y, m.x, m.y);
       }
     }
   }
@@ -1040,6 +1200,7 @@ export class ReefWorld {
 
     for (let i = this.octopuses.length - 1; i >= 0; i--) {
       const o = this.octopuses[i];
+      o.nearMissCd = Math.max(0, (o.nearMissCd || 0) - dt);
       o.phase += dt * 3.1;
       o.x += o.vx * dt;
       o.y += (o.vy + Math.sin(o.phase * 0.8) * 26) * dt;
@@ -1073,7 +1234,8 @@ export class ReefWorld {
         }
 
         const dist = Math.hypot(o.x - h.x, o.y - h.y);
-        if (dist < h.hitboxR + o.hitboxR * 0.88) {
+        const hitR = h.hitboxR + o.hitboxR * 0.88;
+        if (dist < hitR) {
           if (h.stage >= o.tier) {
             this.octopuses.splice(i, 1);
             h.combo++;
@@ -1088,6 +1250,8 @@ export class ReefWorld {
             h.buttonsEarned += 3;
             h.stats.large++;
             this._markEaten('octopus');
+            this.hitStop = Math.max(this.hitStop, 0.036);
+            this.screenShake = Math.max(this.screenShake, 4.5);
             this.sound.playChomp(h.combo, true);
             this.store?.vibrate([16, 18, 22]);
             this._spawnConfetti(o.x, o.y, 26);
@@ -1096,6 +1260,16 @@ export class ReefWorld {
           } else {
             this._hurtHero(o.x, o.y, tr('game.octoHitShort'), tr('game.octoHitLong'));
           }
+        } else if (
+          h.stage < o.tier &&
+          h.invuln <= 0 &&
+          this.nearMissGlobalCd <= 0 &&
+          o.nearMissCd <= 0 &&
+          (h.dashTimer > 0 || Math.hypot(h.vx, h.vy) > 240) &&
+          dist < hitR + 46
+        ) {
+          o.nearMissCd = 2.4;
+          this._triggerNearMiss(h.x, h.y, o.x, o.y);
         }
       }
     }
@@ -1152,6 +1326,7 @@ export class ReefWorld {
     const isPlaying = this.mode === 'playing';
     for (let i = this.crabs.length - 1; i >= 0; i--) {
       const c = this.crabs[i];
+      c.nearMissCd = Math.max(0, (c.nearMissCd || 0) - dt);
       c.phase += dt * 4.5;
       c.squashVel += ((1 - c.squash) * 145 - c.squashVel * 11) * dt;
       c.squash += c.squashVel * dt;
@@ -1186,7 +1361,8 @@ export class ReefWorld {
 
       if (!isPlaying) continue;
       const dist = Math.hypot(c.x - h.x, c.y - h.y);
-      if (dist < h.hitboxR + c.hitboxR * 0.85) {
+      const hitR = h.hitboxR + c.hitboxR * 0.85;
+      if (dist < hitR) {
         if (h.stage >= c.tier) {
           // Stage 3 Queen eats the Crab-Clothespin!
           this.crabs.splice(i, 1);
@@ -1202,6 +1378,8 @@ export class ReefWorld {
           h.buttonsEarned += 2;
           h.stats.large++;
           this._markEaten('crab');
+          this.hitStop = Math.max(this.hitStop, 0.036);
+          this.screenShake = Math.max(this.screenShake, 4.5);
           this.sound.playChomp(h.combo, true);
           this.store?.vibrate(18);
           this._spawnConfetti(c.x, c.y, 20);
@@ -1211,6 +1389,16 @@ export class ReefWorld {
           this.sound.playCrabSnap();
           this._hurtHero(c.x, c.y, tr('game.crabHitShort'), tr('game.crabHitLong'));
         }
+      } else if (
+        h.stage < c.tier &&
+        h.invuln <= 0 &&
+        this.nearMissGlobalCd <= 0 &&
+        c.nearMissCd <= 0 &&
+        (h.dashTimer > 0 || Math.hypot(h.vx, h.vy) > 240) &&
+        dist < hitR + 44
+      ) {
+        c.nearMissCd = 2.4;
+        this._triggerNearMiss(h.x, h.y, c.x, c.y);
       }
     }
   }
@@ -1323,6 +1511,16 @@ export class ReefWorld {
       p.life -= dt;
       p.y -= 34 * dt;
       if (p.life <= 0) this.popups.splice(i, 1);
+    }
+    for (let i = this.afterimages.length - 1; i >= 0; i--) {
+      const a = this.afterimages[i];
+      a.life -= dt;
+      if (a.life <= 0) this.afterimages.splice(i, 1);
+    }
+    for (let i = this.shockwaves.length - 1; i >= 0; i--) {
+      const sw = this.shockwaves[i];
+      sw.life -= dt;
+      if (sw.life <= 0) this.shockwaves.splice(i, 1);
     }
   }
 
@@ -1506,6 +1704,7 @@ export class ReefWorld {
 
     for (let i = this.fish.length - 1; i >= 0; i--) {
       const f = this.fish[i];
+      f.nearMissCd = Math.max(0, (f.nearMissCd || 0) - dt);
       const edible = this._canEat(f);
       const dx = f.x - h.x;
       const dy = f.y - h.y;
@@ -1669,7 +1868,8 @@ export class ReefWorld {
       }
 
       if (!isPlaying) continue;
-      if (dist < h.hitboxR + f.hitboxR * 0.88) {
+      const hitR = h.hitboxR + f.hitboxR * 0.88;
+      if (dist < hitR) {
         if (edible) {
           this._eatFish(f, i);
         } else if (f.kind === 'puffer' && f.puffed) {
@@ -1701,6 +1901,16 @@ export class ReefWorld {
                         : tr('game.hitAngelLong');
           this._hurtHero(f.x, f.y, shortLbl, longLbl);
         }
+      } else if (
+        !edible &&
+        h.invuln <= 0 &&
+        this.nearMissGlobalCd <= 0 &&
+        f.nearMissCd <= 0 &&
+        (h.dashTimer > 0 || Math.hypot(h.vx, h.vy) > 240) &&
+        dist < hitR + 48
+      ) {
+        f.nearMissCd = 2.4;
+        this._triggerNearMiss(h.x, h.y, f.x, f.y);
       }
     }
   }
@@ -1767,9 +1977,13 @@ export class ReefWorld {
       h.stats.large++;
       if (f.kind === 'manta') h.buttonsEarned += 2;
       if (f.kind === 'angler' || f.kind === 'swordfish') h.buttonsEarned += 3;
+      this.hitStop = Math.max(this.hitStop, 0.036);
+      this.screenShake = Math.max(this.screenShake, 4.5);
     } else if (f.kind === 'shark' || f.kind === 'hammerhead') {
       h.stats.large++;
       h.buttonsEarned += 5;
+      this.hitStop = Math.max(this.hitStop, 0.055);
+      this.screenShake = Math.max(this.screenShake, 7.5);
     } else if (f.kind === 'shark_king') {
       // EPIC GRAND FINALE BOSS CHOMP!!
       h.stats.large++;
@@ -1777,6 +1991,7 @@ export class ReefWorld {
       this.kingChomped = true;
       if (this.runMeta) this.runMeta.kingChomped = true;
       h.mass = Math.max(h.mass, this.level.targetMass);
+      this.hitStop = Math.max(this.hitStop, 0.075);
       this.screenShake = 16;
       this.impactBursts.push({ x: f.x, y: f.y, label: tr('game.kingChompBurst'), life: 1.4, maxLife: 1.4 });
       this._spawnConfetti(f.x, f.y, 90);
@@ -1821,6 +2036,42 @@ export class ReefWorld {
         h.maxSpeed = cfg.maxSpeed;
         h.squash = 1.45;
         h.invuln = Math.max(h.invuln, cfg.stage === 4 ? 2.4 : 1.5);
+        h.newTierGlowTimer = 2.2;
+        h.newTierStage = cfg.stage;
+
+        // Spectacular Pop-Up Paper Shockwave + Comic Starburst + playful fish scatter!
+        this.shockwaves.push({
+          x: h.x,
+          y: h.y,
+          maxR: cfg.stage === 4 ? 500 : 360,
+          life: 0.72,
+          maxLife: 0.72,
+          color: cfg.stage === 4 ? '#ffe066' : '#7ef9ff'
+        });
+        const burstKey = cfg.stage === 4
+          ? 'game.popupStage4'
+          : cfg.stage === 3
+            ? 'game.popupStage3'
+            : 'game.popupStage2';
+        this.impactBursts.push({
+          x: h.x,
+          y: h.y - 18,
+          label: tr(burstKey),
+          life: 0.95,
+          maxLife: 0.95
+        });
+        for (const f of this.fish) {
+          if (!this._canEat(f)) continue;
+          const dx = f.x - h.x;
+          const dy = f.y - h.y;
+          const d = Math.hypot(dx, dy);
+          if (d < 280 && d > 1) {
+            f.vx += (dx / d) * 190;
+            f.vy += (dy / d) * 140;
+            f.fleeing = true;
+          }
+        }
+
         if (cfg.stage === 4) {
           this.sound.playEmpressAscend();
           this.store?.vibrate([25, 30, 40, 30, 65]);
@@ -1835,6 +2086,7 @@ export class ReefWorld {
           this.sound.playGrow();
           this.store?.vibrate([20, 30, 40]);
           this._spawnConfetti(h.x, h.y, 36);
+          this.screenShake = Math.max(this.screenShake, 5.5);
           this.cb.onToast(cfg.stage === 2 ? tr('game.growStage2') : tr('game.growStage3'));
         }
         break;

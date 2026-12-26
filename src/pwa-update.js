@@ -2,7 +2,7 @@
 
 import { t } from './i18n.js';
 
-export const APP_VERSION = '2.1.0';
+export const APP_VERSION = '2.2.0';
 
 export function setupPwaUpdates({ bannerEl, applyBtn, dismissBtn, checkBtn, versionEl, onToast }) {
   if (versionEl) versionEl.textContent = `v${APP_VERSION}`;

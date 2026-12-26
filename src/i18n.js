@@ -257,7 +257,12 @@ const STRINGS = {
     'game.goldPearlToast': 'ZŁOTA PERŁA! ZŁOTA FALA!',
     'game.magnetPopup': 'MAGNES ORIGAMI!',
     'game.magnetToast': 'MAGNES NA ORIGAMI! (6s)',
-    'game.starPopup': 'GWIAZDKA +200!'
+    'game.starPopup': 'GWIAZDKA +200!',
+    'game.nearMiss': 'UFF! +{pts}',
+    'game.popupStage2': '✨ ETAP 2!',
+    'game.popupStage3': '👑 ETAP 3!',
+    'game.popupStage4': '👑 CESARZOWA!',
+    'game.edibleNow': '😋 ZJEDZ!'
   },
 
   en: {
@@ -488,7 +493,12 @@ const STRINGS = {
     'game.goldPearlToast': 'GOLDEN PEARL! GOLDEN WAVE!',
     'game.magnetPopup': 'ORIGAMI MAGNET!',
     'game.magnetToast': 'ORIGAMI MAGNET! (6s)',
-    'game.starPopup': 'STAR +200!'
+    'game.starPopup': 'STAR +200!',
+    'game.nearMiss': 'CLOSE! +{pts}',
+    'game.popupStage2': '✨ STAGE 2!',
+    'game.popupStage3': '👑 STAGE 3!',
+    'game.popupStage4': '👑 EMPRESS!',
+    'game.edibleNow': '😋 EAT!'
   }
 };
 
