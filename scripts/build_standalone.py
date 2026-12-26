@@ -52,7 +52,7 @@ tpl = """<!DOCTYPE html>
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover" />
-  <title>Papierowa Rafa — Filcowa Uczta (Światy 1–3 • v1.5.0)</title>
+  <title>Papierowa Rafa — Filcowa Uczta (Światy 1–3 • v1.5.1)</title>
   <style>
 __INLINE_CSS__
   </style>

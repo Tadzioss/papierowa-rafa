@@ -26,6 +26,7 @@ import {
   drawPomPomUrchin,
   drawBonusBubble,
   drawEdgeWarning,
+  drawDangerPip,
   drawCraftCursor
 } from './animator.js';
 
@@ -414,6 +415,45 @@ export class PapercraftRenderer {
     // 18b. World 3 Zero-Lag OLED Dynamic Velvet Lightmap + Neon Halos + Aurora Ribbons!
     if (isAbyss) {
       this._renderAbyssLighting(ctx, world, W, H, t);
+    }
+
+    // 18c. Lightweight Diegetic Danger Pip ("!") over nearby non-edible creatures (instant Stage 1-3 clarity!)
+    if (world.mode === 'playing') {
+      const warnRange = 285;
+      for (const f of world.fish) {
+        const isDanger = f.tier > h.stage || (f.kind === 'puffer' && f.puffed);
+        if (!isDanger) continue;
+        const dist = Math.hypot(f.x - h.x, f.y - h.y);
+        if (dist < warnRange) {
+          drawDangerPip(ctx, f.x, f.y - f.hitboxR - 14, 1 - dist / warnRange, world.time);
+        }
+      }
+      for (const c of world.crabs) {
+        if (c.tier <= h.stage) continue;
+        const dist = Math.hypot(c.x - h.x, c.y - h.y);
+        if (dist < warnRange) {
+          drawDangerPip(ctx, c.x, c.y - c.hitboxR - 18, 1 - dist / warnRange, world.time);
+        }
+      }
+      if (world.octopuses) {
+        for (const o of world.octopuses) {
+          if (o.tier <= h.stage) continue;
+          const dist = Math.hypot(o.x - h.x, o.y - h.y);
+          if (dist < warnRange) {
+            drawDangerPip(ctx, o.x, o.y - o.hitboxR - 20, 1 - dist / warnRange, world.time);
+          }
+        }
+      }
+      if (world.portholes && h.stage < 3) {
+        for (const ph of world.portholes) {
+          if (ph.extend <= 0.25) continue;
+          const ex = ph.x + ph.dir * (ph.extend * (ph.eelWidth * 0.85));
+          const dist = Math.hypot(ex - h.x, ph.y - h.y);
+          if (dist < warnRange) {
+            drawDangerPip(ctx, ex, ph.y - 34, 1 - dist / warnRange, world.time);
+          }
+        }
+      }
     }
 
     // 15. Tumbling 3D Paper-Punch Confetti

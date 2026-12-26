@@ -83,8 +83,13 @@ export class ReefWorld {
   applyEquippedCosmetics() {
     if (!this.hero) return;
     const heroSkin = getHeroById(this.store?.data?.equippedHero);
+    const sMult = heroSkin.scaleMult || 1.0;
+    const stCfg = SHARED_RULES.stages[(this.hero.stage || 1) - 1] || SHARED_RULES.stages[0];
     this.hero.heroId = heroSkin.id;
     this.hero.assetKey = heroSkin.assetKey;
+    this.hero.scaleMult = sMult;
+    this.hero.width = Math.round(stCfg.heroWidth * sMult);
+    this.hero.targetWidth = Math.round(stCfg.heroWidth * sMult);
     this.hero.eyePos = heroSkin.eyePos;
     this.hero.hatAnchor = heroSkin.hatAnchor;
     this.hero.scarfAnchor = heroSkin.scarfAnchor;
@@ -99,10 +104,13 @@ export class ReefWorld {
     const s0 = SHARED_RULES.stages[0];
     const heroSkin = getHeroById(this.store?.data?.equippedHero);
     const maxHearts = heroSkin.stats.maxHearts || SHARED_RULES.maxHearts;
+    const sMult = heroSkin.scaleMult || 1.0;
+    const initW = Math.round(s0.heroWidth * sMult);
 
     this.hero = {
       heroId: heroSkin.id,
       assetKey: heroSkin.assetKey,
+      scaleMult: sMult,
       eyePos: heroSkin.eyePos,
       hatAnchor: heroSkin.hatAnchor,
       scarfAnchor: heroSkin.scarfAnchor,
@@ -121,8 +129,8 @@ export class ReefWorld {
       flipAngle: 0,
       rot: 0,
       stage: 1,
-      width: s0.heroWidth,
-      targetWidth: s0.heroWidth,
+      width: initW,
+      targetWidth: initW,
       hitboxR: s0.hitboxR,
       maxSpeed: s0.maxSpeed,
       squash: 1,
@@ -1640,7 +1648,7 @@ export class ReefWorld {
       const cfg = SHARED_RULES.stages[s];
       if (pct >= cfg.threshold && h.stage < cfg.stage) {
         h.stage = cfg.stage;
-        h.targetWidth = cfg.heroWidth;
+        h.targetWidth = Math.round(cfg.heroWidth * (h.scaleMult || 1.0));
         h.hitboxR = cfg.hitboxR;
         h.maxSpeed = cfg.maxSpeed;
         h.squash = 1.42;
@@ -1648,7 +1656,11 @@ export class ReefWorld {
         this.sound.playGrow();
         this.store?.vibrate([20, 30, 40]);
         this._spawnConfetti(h.x, h.y, 36);
-        this.cb.onToast(cfg.stage === 2 ? 'ROŚNIESZ! ETAP 2 — ZJADAJ SKALARY!' : 'KRÓLOWA RAFY! ETAP 3 — ZJADAJ BARAKUDY I KRABY!');
+        this.cb.onToast(
+          cfg.stage === 2
+            ? 'ROŚNIESZ! ETAP 2 — ZJADAJ SKALARY I SPOKOJNE ROZDYMKI!'
+            : 'ETAP 3: KRÓLOWA! ZJADAJ BARAKUDY, KRABY, MANTY, OŚMIORNICE I ŻABNICE!'
+        );
         break;
       }
     }

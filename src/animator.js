@@ -1618,6 +1618,31 @@ export function drawAnglerLureGlow(ctx, glowAmber, f, t) {
   ctx.fill();
 }
 
+// ---------- 17. Diegetic Danger Pip ("!" over nearby non-edible predators — zero blur, zero gradients!) ----------
+export function drawDangerPip(ctx, x, y, closeness, t) {
+  const alpha = Math.min(1, closeness * 1.45);
+  if (alpha <= 0.05) return;
+  const bob = Math.sin(t * 9.5) * 2.5;
+  const sc = 0.88 + Math.sin(t * 9.5) * 0.08;
+  ctx.save();
+  ctx.globalAlpha = alpha;
+  ctx.translate(x, y + bob);
+  ctx.scale(sc, sc);
+  ctx.fillStyle = '#e63946';
+  ctx.strokeStyle = '#fff9ee';
+  ctx.lineWidth = 2;
+  ctx.beginPath();
+  ctx.arc(0, 0, 10.5, 0, Math.PI * 2);
+  ctx.fill();
+  ctx.stroke();
+  ctx.fillStyle = '#ffffff';
+  ctx.font = '900 13px system-ui, sans-serif';
+  ctx.textAlign = 'center';
+  ctx.textBaseline = 'middle';
+  ctx.fillText('!', 0, 0.8);
+  ctx.restore();
+}
+
 export function drawCraftCursor(ctx, x, y, dashReady, t) {
   ctx.save();
   ctx.translate(x, y);

@@ -10,9 +10,9 @@ export const SHARED_RULES = {
   surgeDuration: 7.0,
   comboWindow: 2.35,
   stages: [
-    { stage: 1, name: 'Etap 1: Malutka', threshold: 0.0, heroWidth: 96, hitboxR: 25, maxSpeed: 370 },
-    { stage: 2, name: 'Etap 2: Średnia', threshold: 0.32, heroWidth: 134, hitboxR: 35, maxSpeed: 405 },
-    { stage: 3, name: 'Etap 3: Królowa', threshold: 0.68, heroWidth: 178, hitboxR: 47, maxSpeed: 435 }
+    { stage: 1, name: 'Etap 1: Malutka', threshold: 0.0, heroWidth: 84, hitboxR: 24, maxSpeed: 370 },
+    { stage: 2, name: 'Etap 2: Średnia', threshold: 0.32, heroWidth: 132, hitboxR: 36, maxSpeed: 405 },
+    { stage: 3, name: 'Etap 3: Królowa', threshold: 0.68, heroWidth: 192, hitboxR: 49, maxSpeed: 435 }
   ]
 };
 
@@ -20,7 +20,7 @@ export const SPECIES = {
   origami: {
     tier: 1,
     keys: ['paper_origami_pink', 'paper_origami_yellow', 'paper_origami_mint', 'paper_origami_lavender'],
-    width: 52,
+    width: 50,
     hitboxR: 16,
     mass: 1.35,
     score: 15,
@@ -29,8 +29,8 @@ export const SPECIES = {
   angelfish: {
     tier: 2,
     key: 'paper_angelfish',
-    width: 108,
-    hitboxR: 32,
+    width: 88,
+    hitboxR: 28,
     mass: 3.1,
     score: 45,
     speed: [95, 148]
@@ -39,10 +39,10 @@ export const SPECIES = {
     tier: 2,
     calmKey: 'paper_puffer_calm',
     puffKey: 'paper_puffer_puff',
-    calmWidth: 88,
-    puffWidth: 136,
-    calmHitboxR: 27,
-    puffHitboxR: 48,
+    calmWidth: 96,
+    puffWidth: 148,
+    calmHitboxR: 29,
+    puffHitboxR: 52,
     mass: 3.6,
     score: 65,
     speed: [62, 95]
@@ -50,8 +50,8 @@ export const SPECIES = {
   barracuda: {
     tier: 3,
     key: 'paper_barracuda',
-    width: 176,
-    hitboxR: 40,
+    width: 186,
+    hitboxR: 42,
     mass: 5.5,
     score: 95,
     speed: [155, 225]
@@ -59,8 +59,8 @@ export const SPECIES = {
   crab: {
     tier: 3, // Edible at Stage 3; pinches Stages 1-2!
     key: 'paper_crab',
-    width: 106,
-    hitboxR: 32,
+    width: 144,
+    hitboxR: 40,
     mass: 4.8,
     score: 110,
     speed: [55, 88]
@@ -68,15 +68,15 @@ export const SPECIES = {
   shark: {
     tier: 4,
     key: 'paper_shark',
-    width: 265,
-    hitboxR: 62,
+    width: 286,
+    hitboxR: 68,
     speed: [130, 168]
   },
   hammerhead: {
     tier: 4,
     key: 'paper_hammerhead',
-    width: 245,
-    hitboxR: 54,
+    width: 296,
+    hitboxR: 62,
     speed: [225, 295]
   },
   jellyfish: {
@@ -89,16 +89,16 @@ export const SPECIES = {
   eel: {
     tier: 3, // Edible at Stage 3; bites Stages 1-2 from ship porthole!
     key: 'paper_eel',
-    width: 174,
-    hitboxR: 32,
+    width: 224,
+    hitboxR: 38,
     mass: 5.0,
     score: 130
   },
   manta: {
     tier: 3, // Graceful Kite Manta Ray: edible Stage 3 (+2 buttons!)
     key: 'paper_manta',
-    width: 174,
-    hitboxR: 38,
+    width: 222,
+    hitboxR: 44,
     mass: 5.4,
     score: 145,
     speed: [115, 165]
@@ -106,8 +106,8 @@ export const SPECIES = {
   octopus: {
     tier: 3, // Knit-Glove Octopus: puffs tissue ink clouds, edible Stage 3 (+3 buttons!)
     key: 'paper_octopus',
-    width: 126,
-    hitboxR: 36,
+    width: 150,
+    hitboxR: 42,
     mass: 6.2,
     score: 180,
     speed: [68, 105]
@@ -115,8 +115,8 @@ export const SPECIES = {
   firefly: {
     tier: 1, // Glowing Origami-Świetlik: edible Stage 1+, boosts light halo in dark abyss!
     key: 'paper_firefly',
-    width: 60,
-    hitboxR: 18,
+    width: 58,
+    hitboxR: 17,
     mass: 1.55,
     score: 25,
     speed: [82, 138]
@@ -125,7 +125,7 @@ export const SPECIES = {
     tier: 3, // Velvet Żabnica-Latarenka: dangles glowing glass-bead lure, lunges, edible Stage 3 (+3 buttons!)
     key: 'paper_angler',
     width: 176,
-    hitboxR: 40,
+    hitboxR: 42,
     mass: 6.4,
     score: 165,
     speed: [74, 114]
