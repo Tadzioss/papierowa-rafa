@@ -80,11 +80,16 @@ export class ReefWorld {
     };
   }
 
+  _getStages() {
+    return this.level?.hasStage4 ? SHARED_RULES.finaleStages : SHARED_RULES.stages;
+  }
+
   applyEquippedCosmetics() {
     if (!this.hero) return;
     const heroSkin = getHeroById(this.store?.data?.equippedHero);
     const sMult = heroSkin.scaleMult || 1.0;
-    const stCfg = SHARED_RULES.stages[(this.hero.stage || 1) - 1] || SHARED_RULES.stages[0];
+    const stages = this._getStages();
+    const stCfg = stages[(this.hero.stage || 1) - 1] || stages[0];
     this.hero.heroId = heroSkin.id;
     this.hero.assetKey = heroSkin.assetKey;
     this.hero.scaleMult = sMult;
@@ -101,7 +106,7 @@ export class ReefWorld {
   reset(nextMode = 'playing', levelCfg = null) {
     if (levelCfg) this.level = levelCfg;
     this.mode = nextMode;
-    const s0 = SHARED_RULES.stages[0];
+    const s0 = this._getStages()[0];
     const heroSkin = getHeroById(this.store?.data?.equippedHero);
     const maxHearts = heroSkin.stats.maxHearts || SHARED_RULES.maxHearts;
     const sMult = heroSkin.scaleMult || 1.0;
@@ -166,9 +171,14 @@ export class ReefWorld {
       seen: new Set(),
       eaten: {},
       hitRainbow: false,
-      inkCleared: 0
+      inkCleared: 0,
+      kingChomped: false
     };
 
+    this.koiCounter = 0;
+    this.kingSpawned = false;
+    this.kingChomped = false;
+    this.kingTimer = this.level.hasSharkKing ? 14.0 : 9999;
     this.auroraLevel = 0;
     this.sound.setTheme(this.level.musicTheme || 'world1');
 
@@ -280,10 +290,13 @@ export class ReefWorld {
       if (mineCount > 0) this._markSeen('mine');
     }
 
-    const initOrigami = this.level.population.fireflySchools > 0 ? 2 : 3;
+    const initOrigami = (this.level.population.fireflySchools > 0 || this.level.population.koiSchools > 0) ? 1 : 3;
     for (let i = 0; i < initOrigami; i++) this._spawnOrigamiSchool(true);
     if (this.level.population.fireflySchools > 0) {
       for (let i = 0; i < 2; i++) this._spawnFireflySchool(true);
+    }
+    if (this.level.population.koiSchools > 0) {
+      for (let i = 0; i < 2; i++) this._spawnKoiSchool(true);
     }
     for (let i = 0; i < 3; i++) this._spawnFish('angelfish', true);
     this._spawnFish('puffer', true);
@@ -292,6 +305,7 @@ export class ReefWorld {
     if (this.level.population.manta?.[0] > 0) this._spawnFish('manta', true);
     if (this.level.population.octopus?.[0] > 0) this._spawnOctopus(true);
     if (this.level.population.angler?.[0] > 0) this._spawnFish('angler', true);
+    if (this.level.population.swordfish?.[0] > 0) this._spawnFish('swordfish', true);
 
     this._emitHud();
   }
@@ -397,6 +411,39 @@ export class ReefWorld {
     }
   }
 
+  _spawnKoiSchool(randomX = false) {
+    this._markSeen('koi');
+    const cfg = SPECIES.koi;
+    const fromLeft = Math.random() < 0.5;
+    const baseY = 105 + Math.random() * (this.H - 250);
+    const baseX = randomX ? (140 + Math.random() * (this.W - 280)) : (fromLeft ? -60 : this.W + 60);
+    const count = 3 + Math.floor(Math.random() * 3);
+    const baseSp = cfg.speed[0] + Math.random() * (cfg.speed[1] - cfg.speed[0]);
+
+    for (let i = 0; i < count; i++) {
+      const sz = cfg.width * (0.90 + Math.random() * 0.20);
+      this.fish.push({
+        kind: 'koi',
+        tier: cfg.tier,
+        key: cfg.key,
+        x: baseX + (Math.random() - 0.5) * 95,
+        y: Math.max(85, Math.min(this.H - 115, baseY + (Math.random() - 0.5) * 65)),
+        vx: (fromLeft ? 1 : -1) * (baseSp * (0.9 + Math.random() * 0.2)),
+        vy: (Math.random() - 0.5) * 22,
+        width: sz,
+        hitboxR: cfg.hitboxR * (sz / cfg.width),
+        mass: cfg.mass,
+        score: cfg.score,
+        flipAngle: fromLeft ? 0 : Math.PI,
+        rot: 0,
+        swimPhase: Math.random() * 6.28,
+        chomp: 0,
+        fleeing: false,
+        depth: 0.74 + Math.random() * 0.34
+      });
+    }
+  }
+
   _spawnFish(kind, randomX = false, forcedSide = null, forcedY = null) {
     this._markSeen(kind);
     const cfg = SPECIES[kind];
@@ -426,7 +473,7 @@ export class ReefWorld {
       swimPhase: Math.random() * 6.28,
       chomp: 0,
       fleeing: false,
-      depth: (kind === 'shark' || kind === 'hammerhead') ? 0.74 : kind === 'barracuda' ? 0.86 : 0.92
+      depth: (kind === 'shark' || kind === 'hammerhead' || kind === 'shark_king') ? 0.76 : kind === 'barracuda' ? 0.86 : 0.92
     };
 
     if (kind === 'puffer') {
@@ -441,6 +488,14 @@ export class ReefWorld {
       ent.lungeCd = 0.8;
       ent.lureX = x + (fromLeft ? 1 : -1) * (ent.width * 0.44);
       ent.lureY = y - ent.width * 0.14;
+    } else if (kind === 'swordfish') {
+      ent.dashCd = 2.0 + Math.random() * 1.4;
+      ent.windupTimer = 0;
+      ent.joustTimer = 0;
+      ent.joustDir = fromLeft ? 1 : -1;
+    } else if (kind === 'shark_king') {
+      ent.isBoss = true;
+      this.kingSpawned = true;
     }
 
     this.fish.push(ent);
@@ -490,17 +545,20 @@ export class ReefWorld {
   _queuePredatorWithWarning(kind) {
     const side = Math.random() < 0.5 ? 'left' : 'right';
     const y = 125 + Math.random() * (this.H - 290);
-    const delay = kind === 'shark' ? 1.35 : 1.15;
+    const delay = (kind === 'shark' || kind === 'shark_king') ? 1.45 : 1.15;
     this.warnings.push({ kind, side, y, timer: delay });
     if (this.mode === 'playing') this.sound.playWarn();
   }
 
   _spawnJellyfish(randomY = false) {
     const isGlow = !!this.level.glowJellies;
-    this._markSeen(isGlow ? 'glow_jelly' : 'jellyfish');
-    const cfg = isGlow ? SPECIES.glow_jelly : SPECIES.jellyfish;
+    const isLace = !!this.level.laceJellies;
+    const spId = isLace ? 'lace_jelly' : isGlow ? 'glow_jelly' : 'jellyfish';
+    this._markSeen(spId);
+    const cfg = SPECIES[spId];
     this.jellies.push({
       isGlow,
+      isLace,
       key: cfg.key,
       x: 130 + Math.random() * (this.W - 260),
       y: randomY ? (150 + Math.random() * (this.H - 280)) : (this.H + 80),
@@ -623,7 +681,7 @@ export class ReefWorld {
       return;
     }
 
-    // Cinematic Victory Celebration (~1.25s)
+    // Cinematic Victory Celebration (~1.25s normal, ~2.35s Grand Finale Parade!)
     if (this.mode === 'celebrating') {
       this.celebrateTimer -= dt;
       const slowDt = dt * 0.55;
@@ -633,7 +691,12 @@ export class ReefWorld {
       h.rot = Math.sin(this.time * 9) * 0.24;
       h.swimPhase += dt * 15;
       h.squash = 1 + Math.sin(this.time * 14) * 0.12;
-      if (Math.random() < 0.65) this._spawnConfetti(h.x, h.y, 2);
+      if (Math.random() < (this.level.isGrandFinale ? 0.92 : 0.65)) {
+        this._spawnConfetti(h.x, h.y, this.level.isGrandFinale ? 4 : 2);
+        if (this.level.isGrandFinale) {
+          this._spawnConfetti(Math.random() * this.W, 70 + Math.random() * (this.H * 0.45), 3);
+        }
+      }
 
       this._updateFish(slowDt);
       this._updateParticles(dt);
@@ -641,11 +704,13 @@ export class ReefWorld {
       if (this.celebrateTimer <= 0) {
         this.mode = 'victory';
         const stars = calcLevelStars(this.level, h.score, h.heartsLost, h.stats.pearls);
-        const completionButtons = 5 + stars * 2;
+        const completionButtons = (this.level.isGrandFinale ? 15 : 5) + stars * 2;
         h.buttonsEarned += completionButtons;
         this.cb.onVictory({
           levelId: this.level.id,
           nextLevelId: this.level.nextId,
+          isGrandFinale: !!this.level.isGrandFinale,
+          kingChomped: !!this.kingChomped,
           heroId: h.heroId,
           score: h.score,
           stars,
@@ -1307,6 +1372,10 @@ export class ReefWorld {
       this._spawnFireflySchool(false);
       this._spawnFish('angler', false);
       this.cb.onToast(`🏮 FALA 5: ŚWIETLIKI I ŻABNICA-LATARENKA! (+3 🟡${healed ? ' +1 ♥' : ''})`);
+    } else if (this.wave === 6) {
+      this._spawnKoiSchool(false);
+      this._spawnFish('swordfish', false);
+      this.cb.onToast(`👑 FALA 6: ZŁOTE KARPIE I KRYSZTAŁOWY MIECZNIK! (+3 🟡${healed ? ' +1 ♥' : ''})`);
     } else {
       this.cb.onToast(`🌊 FALA ${this.wave}! (+3 🟡${healed ? ' +1 ♥' : ''})`);
     }
@@ -1319,6 +1388,7 @@ export class ReefWorld {
 
   _updateSpawners(dt) {
     const stIdx = this.hero.stage - 1;
+    const atStage = (arr) => (arr && arr.length ? arr[Math.min(stIdx, arr.length - 1)] : 0);
     const pop = this.level.population;
     const tm = this.level.timers;
     const isEnd = !!this.level.isEndless;
@@ -1332,26 +1402,47 @@ export class ReefWorld {
       if (countKind('origami') < pop.origamiSchools - 3) this._spawnOrigamiSchool(false);
       const fireflyCap = isEnd ? (this.wave >= 5 ? 6 : 0) : (pop.fireflySchools || 0);
       if (fireflyCap > 0 && countKind('firefly') < fireflyCap - 2) this._spawnFireflySchool(false);
-      if (countKind('angelfish') < pop.angelfish[stIdx]) this._spawnFish('angelfish', false);
-      if (countKind('puffer') < pop.pufferfish[stIdx]) this._spawnFish('puffer', false);
-      if (this.mode === 'playing' && countKind('barracuda') < pop.barracuda[stIdx] + Math.min(2, waveBoost)) {
+      const koiCap = isEnd ? (this.wave >= 6 ? 6 : 0) : (pop.koiSchools || 0);
+      if (koiCap > 0 && countKind('koi') < koiCap - 2) this._spawnKoiSchool(false);
+
+      if (countKind('angelfish') < atStage(pop.angelfish)) this._spawnFish('angelfish', false);
+      if (countKind('puffer') < atStage(pop.pufferfish)) this._spawnFish('puffer', false);
+      if (this.mode === 'playing' && countKind('barracuda') < atStage(pop.barracuda) + Math.min(2, waveBoost)) {
         this._queuePredatorWithWarning('barracuda');
       }
-      if (this.jellies.length < pop.jellyfish[stIdx] + (this.wave >= 4 ? 1 : 0)) this._spawnJellyfish(false);
-      const crabCap = isEnd ? (this.wave >= 2 ? Math.min(3, 1 + Math.floor(this.wave / 2)) : 0) : (pop.crabs?.[stIdx] || 0);
+      if (this.jellies.length < atStage(pop.jellyfish) + (this.wave >= 4 ? 1 : 0)) this._spawnJellyfish(false);
+      const crabCap = isEnd ? (this.wave >= 2 ? Math.min(3, 1 + Math.floor(this.wave / 2)) : 0) : atStage(pop.crabs);
       if (this.crabs.length < crabCap) this._spawnCrab(false);
 
-      const mantaCap = isEnd ? (this.wave >= 4 ? 1 : 0) : (pop.manta?.[stIdx] || 0);
+      const mantaCap = isEnd ? (this.wave >= 4 ? 1 : 0) : atStage(pop.manta);
       if (countKind('manta') < mantaCap) this._spawnFish('manta', false);
 
-      const octCap = pop.octopus?.[stIdx] || 0;
+      const octCap = atStage(pop.octopus);
       if (this.octopuses.length < octCap) this._spawnOctopus(false);
 
-      const anglerCap = isEnd ? (this.wave >= 5 ? 1 : 0) : (pop.angler?.[stIdx] || 0);
+      const anglerCap = isEnd ? (this.wave >= 5 ? 1 : 0) : atStage(pop.angler);
       if (countKind('angler') < anglerCap) this._spawnFish('angler', false);
+
+      const swordCap = isEnd ? (this.wave >= 6 ? 1 : 0) : atStage(pop.swordfish);
+      if (countKind('swordfish') < swordCap) this._spawnFish('swordfish', false);
     }
 
     if (this.mode === 'playing') {
+      // Grand Finale Boss: Król Rekinów w Papierowej Koronie!
+      if (this.level.hasSharkKing && !this.kingChomped) {
+        const hasKing = this.fish.some((f) => f.kind === 'shark_king') || this.warnings.some((w) => w.kind === 'shark_king');
+        if (!hasKing) {
+          this.kingTimer -= dt;
+          if (this.kingTimer <= 0 || this.hero.stage >= 4) {
+            this._queuePredatorWithWarning('shark_king');
+            this.kingTimer = 18.0;
+            if (this.hero.stage >= 4) {
+              this.cb.onToast('👑 NADPŁYWA KRÓL REKINÓW W KORONIE — SCHRUP GO!');
+            }
+          }
+        }
+      }
+
       const targetMines = isEnd ? (this.wave >= 4 ? 1 : 0) : (this.level.mines || 0);
       if (targetMines > 0 && this.mines.length < targetMines) {
         this.mineRespawnTimer -= dt;
@@ -1362,7 +1453,7 @@ export class ReefWorld {
       }
 
       const sharkInt = tm.sharkInterval
-        ? Math.max(8.5, tm.sharkInterval[stIdx] - (isEnd ? (this.wave - 1) * 1.1 : 0))
+        ? Math.max(8.5, atStage(tm.sharkInterval) - (isEnd ? (this.wave - 1) * 1.1 : 0))
         : null;
       if (sharkInt) {
         this.sharkTimer -= dt;
@@ -1374,7 +1465,7 @@ export class ReefWorld {
       }
 
       const hammerInt = tm.hammerheadInterval
-        ? tm.hammerheadInterval[stIdx]
+        ? atStage(tm.hammerheadInterval)
         : (isEnd && this.wave >= 3 ? Math.max(8.0, 15.5 - (this.wave - 3) * 1.2) : null);
       if (hammerInt) {
         this.hammerTimer -= dt;
@@ -1463,12 +1554,38 @@ export class ReefWorld {
         }
       }
 
+      // World 4 Crystal Swordfish: metallic glint windup -> swift horizontal joust dash!
+      if (f.kind === 'swordfish') {
+        f.dashCd = Math.max(0, (f.dashCd || 0) - dt);
+        if (f.windupTimer > 0) {
+          f.windupTimer -= dt;
+          f.vx *= Math.pow(0.15, dt);
+          f.vy *= Math.pow(0.15, dt);
+          if (f.windupTimer <= 0) {
+            f.joustTimer = 0.65;
+            f.dashCd = 3.8;
+            f.vx = f.joustDir * 425;
+            f.vy = Math.max(-65, Math.min(65, (h.y - f.y) * 0.4));
+            if (isPlaying) this.sound.playSwordDash();
+          }
+        } else if (f.joustTimer > 0) {
+          f.joustTimer -= dt;
+        } else if (isPlaying && !edible && h.invuln <= 0 && f.dashCd <= 0 && f.x > 80 && f.x < this.W - 80) {
+          if (Math.abs(f.y - h.y) < 115 && dist < 430) {
+            f.windupTimer = 0.45;
+            f.joustDir = h.x >= f.x ? 1 : -1;
+            f.flipAngle = f.joustDir > 0 ? 0 : Math.PI;
+          }
+        }
+      }
+
       if (isPlaying && edible && dist < h.hitboxR + f.hitboxR + 75 && dx * h.facing > -15) {
         h.chomp = Math.max(h.chomp, 0.52);
       }
 
-      // Ribbon currents gently accelerate origami & fireflies along the stream too!
-      if (f.kind === 'origami' || f.kind === 'firefly') {
+      // Ribbon currents gently accelerate origami, fireflies & golden koi along the stream too!
+      const isTinySchool = f.kind === 'origami' || f.kind === 'firefly' || f.kind === 'koi';
+      if (isTinySchool) {
         for (const cur of this.currents) {
           if (cur.state === 'active' && Math.abs(f.y - cur.y) < cur.height * 0.5) {
             f.vx += cur.dir * 160 * dt;
@@ -1476,7 +1593,7 @@ export class ReefWorld {
         }
       }
 
-      if (isPlaying && (f.kind === 'origami' || f.kind === 'firefly')) {
+      if (isPlaying && isTinySchool) {
         const passiveR = h.passiveMagnet ? h.passiveMagnet * 0.78 : 0;
         const pullRadius = h.magnetTimer > 0 ? 310 : Math.max(h.dashTimer > 0 ? 155 : 0, passiveR);
         if (pullRadius > 0 && dist < pullRadius && dist > 8) {
@@ -1488,12 +1605,15 @@ export class ReefWorld {
           f.vx += (dx / dist) * 210 * dt;
           f.vy += (dy / dist) * 160 * dt;
         }
-      } else if (isPlaying && edible && dist < 210 && dist > 1 && f.kind !== 'puffer') {
+      } else if (isPlaying && edible && dist < (f.kind === 'shark_king' ? 320 : 210) && dist > 1 && f.kind !== 'puffer') {
         f.fleeing = true;
-        f.vx += (dx / dist) * 240 * dt;
-        f.vy += (dy / dist) * 185 * dt;
+        const fleeStr = f.kind === 'shark_king' ? 215 : 240;
+        f.vx += (dx / dist) * fleeStr * dt;
+        f.vy += (dy / dist) * (fleeStr * 0.78) * dt;
       } else if (isPlaying && !edible && f.kind !== 'puffer' && f.kind !== 'manta' && h.invuln <= 0 && dist < 260 && dist > 1) {
         const chase = f.kind === 'hammerhead' ? 175
+          : f.kind === 'shark_king' ? 120
+          : f.kind === 'swordfish' ? (f.joustTimer > 0 ? 90 : 110)
           : f.kind === 'angler' ? (f.lungeTimer > 0 ? 220 : 105)
           : f.kind === 'shark' ? 75
           : f.kind === 'barracuda' ? 145
@@ -1509,8 +1629,10 @@ export class ReefWorld {
       f.swimPhase += dt * (5.5 + Math.min(2.4, spdNow / 90) * 6.5 + (f.fleeing ? 4 : 0));
       f.vy += Math.sin(f.swimPhase * (f.kind === 'manta' ? 0.35 : 0.55)) * (f.kind === 'manta' ? 38 : 22) * dt;
 
-      const cap = (f.kind === 'origami' || f.kind === 'firefly') ? 225
+      const cap = isTinySchool ? 225
+        : f.kind === 'swordfish' ? (f.joustTimer > 0 ? 440 : 215)
         : f.kind === 'hammerhead' ? 320
+        : f.kind === 'shark_king' ? (edible ? 240 : 205)
         : f.kind === 'angler' ? (f.lungeTimer > 0 ? 285 : 155)
         : f.kind === 'barracuda' ? 275
         : f.kind === 'manta' ? 190
@@ -1525,6 +1647,12 @@ export class ReefWorld {
       if (f.y < 76) { f.y = 76; f.vy = Math.abs(f.vy); }
       if (f.y > this.H - 94) { f.y = this.H - 94; f.vy = -Math.abs(f.vy); }
 
+      // On Stage 4 Grand Finale, Król Rekinów stays inside the palace arena so the Empress can chomp him!
+      if (f.kind === 'shark_king' && h.stage >= 4) {
+        if (f.x < 120) { f.x = 120; f.vx = Math.abs(f.vx) + 95; }
+        if (f.x > this.W - 120) { f.x = this.W - 120; f.vx = -Math.abs(f.vx) - 95; }
+      }
+
       if (Math.abs(f.vx) > 8) {
         const tf = f.vx >= 0 ? 0 : Math.PI;
         f.flipAngle += (tf - f.flipAngle) * Math.min(1, 11 * dt);
@@ -1533,7 +1661,7 @@ export class ReefWorld {
       const fRot = Math.max(-0.34, Math.min(0.34, (f.vy / 220) * fDir));
       f.rot += (fRot - f.rot) * Math.min(1, 8 * dt);
 
-      if (f.x < -340 || f.x > this.W + 340) {
+      if (f.x < -360 || f.x > this.W + 360) {
         this.fish.splice(i, 1);
         continue;
       }
@@ -1546,23 +1674,29 @@ export class ReefWorld {
           this._hurtHero(f.x, f.y, 'AUĆ! ROZDYMKA!', 'Ukłuła Cię nadęta Rozdymka-Pompon!');
         } else {
           f.chomp = 1.0;
-          const shortLbl = f.kind === 'hammerhead' ? 'CHAP! REKIN-MŁOT!'
+          const shortLbl = f.kind === 'shark_king' ? 'CHAP! KRÓL REKINÓW!'
+            : f.kind === 'swordfish' ? 'CIACH! MIECZNIK!'
+            : f.kind === 'hammerhead' ? 'CHAP! REKIN-MŁOT!'
             : f.kind === 'angler' ? 'KŁAP! ŻABNICA!'
             : f.kind === 'shark' ? 'CHAP! REKIN!'
             : f.kind === 'barracuda' ? 'CHAP! BARAKUDA!'
             : f.kind === 'manta' ? 'AUĆ! MANTA!'
             : 'ZA DUŻY SKALAR!';
-          const longLbl = f.kind === 'hammerhead'
-            ? 'Dopadł Cię błyskawiczny Kartonowy Rekin-Młot!'
-            : f.kind === 'angler'
-              ? 'Złapała Cię Żabnica-Latarenka z głębin!'
-              : f.kind === 'shark'
-                ? 'Złapał Cię Wielorybi Rekin w kropki!'
-                : f.kind === 'barracuda'
-                  ? 'Dopadła Cię głodna Filcowa Barakuda!'
-                  : f.kind === 'manta'
-                    ? 'Zderzyłeś się ze skrzydłem Manty-Latawca!'
-                    : 'Kartonowy Skalar był jeszcze za duży!';
+          const longLbl = f.kind === 'shark_king'
+            ? 'Król Rekinów w Koronie był jeszcze za duży — urośnij do Etapu 4!'
+            : f.kind === 'swordfish'
+              ? 'Przebił Cię błyskawiczny Kryształowy Miecznik z Folii!'
+              : f.kind === 'hammerhead'
+                ? 'Dopadł Cię błyskawiczny Kartonowy Rekin-Młot!'
+                : f.kind === 'angler'
+                  ? 'Złapała Cię Żabnica-Latarenka z głębin!'
+                  : f.kind === 'shark'
+                    ? 'Złapał Cię Wielorybi Rekin w kropki!'
+                    : f.kind === 'barracuda'
+                      ? 'Dopadła Cię głodna Filcowa Barakuda!'
+                      : f.kind === 'manta'
+                        ? 'Zderzyłeś się ze skrzydłem Manty-Latawca!'
+                        : 'Kartonowy Skalar był jeszcze za duży!';
           this._hurtHero(f.x, f.y, shortLbl, longLbl);
         }
       }
@@ -1614,27 +1748,58 @@ export class ReefWorld {
     h.mass += f.mass;
 
     this._markEaten(f.kind);
+    let koiButtonDrop = false;
     if (f.kind === 'origami') h.stats.origami++;
     else if (f.kind === 'firefly') {
       h.stats.origami++;
       h.lightBoost = Math.min(6.0, (h.lightBoost || 0) + 3.8);
+    } else if (f.kind === 'koi') {
+      h.stats.origami++;
+      this.koiCounter = (this.koiCounter || 0) + 1;
+      if (this.koiCounter % 3 === 0) {
+        h.buttonsEarned += 1;
+        koiButtonDrop = true;
+      }
     } else if (f.kind === 'angelfish' || f.kind === 'puffer') h.stats.medium++;
-    else if (f.kind === 'barracuda' || f.kind === 'manta' || f.kind === 'angler') {
+    else if (f.kind === 'barracuda' || f.kind === 'manta' || f.kind === 'angler' || f.kind === 'swordfish') {
       h.stats.large++;
       if (f.kind === 'manta') h.buttonsEarned += 2;
-      if (f.kind === 'angler') h.buttonsEarned += 3;
+      if (f.kind === 'angler' || f.kind === 'swordfish') h.buttonsEarned += 3;
+    } else if (f.kind === 'shark' || f.kind === 'hammerhead') {
+      h.stats.large++;
+      h.buttonsEarned += 5;
+    } else if (f.kind === 'shark_king') {
+      // EPIC GRAND FINALE BOSS CHOMP!!
+      h.stats.large++;
+      h.buttonsEarned += 15;
+      this.kingChomped = true;
+      if (this.runMeta) this.runMeta.kingChomped = true;
+      h.mass = Math.max(h.mass, this.level.targetMass);
+      this.screenShake = 16;
+      this.impactBursts.push({ x: f.x, y: f.y, label: '👑 CHRUP! KRÓL REKINÓW!', life: 1.4, maxLife: 1.4 });
+      this._spawnConfetti(f.x, f.y, 90);
+      this._popup(f.x, f.y - 24, `👑 KRÓL REKINÓW +${pts}!`, '#ffe066', 1.45);
+      this.sound.playGrandFinaleFanfare();
+      this.store?.vibrate([30, 30, 45, 30, 80]);
+      this._checkGrowthAndVictory();
+      return;
     }
 
     if (f.kind === 'firefly') this.sound.playFireflyChime();
+    else if (koiButtonDrop) this.sound.playButtonPickup();
     else this.sound.playChomp(h.combo, f.tier >= 2);
     this.store?.vibrate(f.tier >= 2 ? 15 : 8);
     this._spawnConfetti(f.x, f.y, f.tier >= 2 ? 18 : 9);
-    const popLabel = f.kind === 'angler'
-      ? `ŻABNICA +${pts}!`
-      : f.kind === 'firefly'
-        ? `BLASK +${pts}`
-        : `+${pts}`;
-    const popColor = f.kind === 'firefly' ? '#8ef8ff' : (mult > 1 ? '#ffe066' : '#fffdf7');
+    const popLabel = f.kind === 'swordfish'
+      ? `MIECZNIK +${pts}!`
+      : f.kind === 'angler'
+        ? `ŻABNICA +${pts}!`
+        : f.kind === 'firefly'
+          ? `BLASK +${pts}`
+          : koiButtonDrop
+            ? `KARP +${pts} (+1 🟡)`
+            : `+${pts}`;
+    const popColor = f.kind === 'firefly' ? '#8ef8ff' : (koiButtonDrop || mult > 1 ? '#ffe066' : '#fffdf7');
     this._popup(f.x, f.y - 12, popLabel, popColor, f.tier >= 2 ? 1.25 : 1.05);
 
     this._checkGrowthAndVictory();
@@ -1643,36 +1808,55 @@ export class ReefWorld {
   _checkGrowthAndVictory() {
     const h = this.hero;
     const pct = h.mass / this.level.targetMass;
+    const stages = this._getStages();
 
-    for (let s = SHARED_RULES.stages.length - 1; s >= 0; s--) {
-      const cfg = SHARED_RULES.stages[s];
+    for (let s = stages.length - 1; s >= 0; s--) {
+      const cfg = stages[s];
       if (pct >= cfg.threshold && h.stage < cfg.stage) {
         h.stage = cfg.stage;
         h.targetWidth = Math.round(cfg.heroWidth * (h.scaleMult || 1.0));
         h.hitboxR = cfg.hitboxR;
         h.maxSpeed = cfg.maxSpeed;
-        h.squash = 1.42;
-        h.invuln = Math.max(h.invuln, 1.5);
-        this.sound.playGrow();
-        this.store?.vibrate([20, 30, 40]);
-        this._spawnConfetti(h.x, h.y, 36);
-        this.cb.onToast(
-          cfg.stage === 2
-            ? 'ROŚNIESZ! ETAP 2 — ZJADAJ SKALARY I SPOKOJNE ROZDYMKI!'
-            : 'ETAP 3: KRÓLOWA! ZJADAJ BARAKUDY, KRABY, MANTY, OŚMIORNICE I ŻABNICE!'
-        );
+        h.squash = 1.45;
+        h.invuln = Math.max(h.invuln, cfg.stage === 4 ? 2.4 : 1.5);
+        if (cfg.stage === 4) {
+          this.sound.playEmpressAscend();
+          this.store?.vibrate([25, 30, 40, 30, 65]);
+          this._spawnConfetti(h.x, h.y, 70);
+          this.screenShake = 12;
+          this.cb.onToast('👑 ETAP 4: CESARZOWA OCEANU! SCHRUP KRÓLA REKINÓW W KORONIE!');
+          if (this.level.hasSharkKing && !this.kingChomped) {
+            const hasKing = this.fish.some((f) => f.kind === 'shark_king') || this.warnings.some((w) => w.kind === 'shark_king');
+            if (!hasKing) this._queuePredatorWithWarning('shark_king');
+          }
+        } else {
+          this.sound.playGrow();
+          this.store?.vibrate([20, 30, 40]);
+          this._spawnConfetti(h.x, h.y, 36);
+          this.cb.onToast(
+            cfg.stage === 2
+              ? 'ROŚNIESZ! ETAP 2 — ZJADAJ SKALARY I SPOKOJNE ROZDYMKI!'
+              : 'ETAP 3: KRÓLOWA! ZJADAJ BARAKUDY, KRABY, MANTY, MIECZNIKI I OŚMIORNICE!'
+          );
+        }
         break;
       }
     }
 
     if (!this.level.isEndless && pct >= 1.0 && this.mode === 'playing') {
       this.mode = 'celebrating';
-      this.celebrateTimer = 1.25;
+      this.celebrateTimer = this.level.isGrandFinale ? 2.35 : 1.25;
       this.sound.setPlaying(false);
-      this.sound.playVictory();
+      if (this.level.isGrandFinale) {
+        if (!this.kingChomped) this.sound.playGrandFinaleFanfare();
+        this._spawnConfetti(h.x, h.y, 95);
+        this.cb.onToast('👑 WIELKI FINAŁ UKOŃCZONY! PARADA KONFETTI!');
+      } else {
+        this.sound.playVictory();
+        this._spawnConfetti(h.x, h.y, 55);
+        this.cb.onToast(`${this.level.shortName.toUpperCase()} — UKOŃCZONO!`);
+      }
       this.store?.vibrate([25, 30, 25, 30, 60]);
-      this._spawnConfetti(h.x, h.y, 55);
-      this.cb.onToast(`${this.level.shortName.toUpperCase()} — UKOŃCZONO!`);
     }
   }
 
@@ -1862,7 +2046,8 @@ export class ReefWorld {
 
   _emitHud() {
     const h = this.hero;
-    const stageCfg = SHARED_RULES.stages[h.stage - 1];
+    const stages = this._getStages();
+    const stageCfg = stages[Math.min(h.stage - 1, stages.length - 1)] || stages[0];
     this.cb.onHud({
       levelNum: this.level.num,
       isEndless: !!this.level.isEndless,

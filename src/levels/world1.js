@@ -13,6 +13,12 @@ export const SHARED_RULES = {
     { stage: 1, name: 'Etap 1: Malutka', threshold: 0.0, heroWidth: 84, hitboxR: 24, maxSpeed: 370 },
     { stage: 2, name: 'Etap 2: Średnia', threshold: 0.32, heroWidth: 132, hitboxR: 36, maxSpeed: 405 },
     { stage: 3, name: 'Etap 3: Królowa', threshold: 0.68, heroWidth: 192, hitboxR: 49, maxSpeed: 435 }
+  ],
+  finaleStages: [
+    { stage: 1, name: 'Etap 1: Malutka', threshold: 0.0, heroWidth: 84, hitboxR: 24, maxSpeed: 375 },
+    { stage: 2, name: 'Etap 2: Średnia', threshold: 0.22, heroWidth: 132, hitboxR: 36, maxSpeed: 410 },
+    { stage: 3, name: 'Etap 3: Królowa', threshold: 0.48, heroWidth: 192, hitboxR: 49, maxSpeed: 440 },
+    { stage: 4, name: 'Etap 4: Cesarzowa!', threshold: 0.74, heroWidth: 266, hitboxR: 64, maxSpeed: 470 }
   ]
 };
 
@@ -70,6 +76,8 @@ export const SPECIES = {
     key: 'paper_shark',
     width: 286,
     hitboxR: 68,
+    mass: 11.0,
+    score: 360,
     speed: [130, 168]
   },
   hammerhead: {
@@ -77,6 +85,8 @@ export const SPECIES = {
     key: 'paper_hammerhead',
     width: 296,
     hitboxR: 62,
+    mass: 10.5,
+    score: 390,
     speed: [225, 295]
   },
   jellyfish: {
@@ -136,6 +146,40 @@ export const SPECIES = {
     width: 92,
     hitboxR: 28,
     riseSpeed: [34, 52]
+  },
+  koi: {
+    tier: 1, // Shimmering Gold-Foil Origami Koi: edible Stage 1+, every 3rd drops +1 Gold Button!
+    key: 'paper_koi',
+    width: 60,
+    hitboxR: 17,
+    mass: 1.75,
+    score: 35,
+    speed: [88, 142]
+  },
+  lace_jelly: {
+    tier: 99, // Crocheted Ivory Lace Royal Jellyfish: elegant drifting palace hazard!
+    key: 'paper_lace_jelly',
+    width: 92,
+    hitboxR: 28,
+    riseSpeed: [32, 48]
+  },
+  swordfish: {
+    tier: 3, // Iridescent Foil Crystal Swordfish: telegraphs then jousts swiftly, edible Stage 3 (+3 buttons!)
+    key: 'paper_swordfish',
+    width: 248,
+    hitboxR: 42,
+    mass: 6.8,
+    score: 195,
+    speed: [160, 230]
+  },
+  shark_king: {
+    tier: 4, // Grand Finale Boss: Royal Crowned Shark King — edible ONLY at Stage 4 (Cesarzowa Oceanu)!
+    key: 'paper_shark_king',
+    width: 312,
+    hitboxR: 66,
+    mass: 36.0,
+    score: 1500,
+    speed: [148, 188]
   }
 };
 

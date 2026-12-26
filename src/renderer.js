@@ -1,4 +1,4 @@
-// Layered 2.5D Papercraft Shadowbox Renderer (Worlds 1-3 + Zero-Lag Quarter-Res OLED Lightmap)
+// Layered 2.5D Papercraft Shadowbox Renderer (Worlds 1-4 + Zero-Lag Quarter-Res OLED Lightmap)
 
 import {
   buildShadowSilhouette,
@@ -18,6 +18,10 @@ import {
   drawAbyssFireflySparkles,
   drawAuroraRibbons,
   drawAnglerLureGlow,
+  drawRoyalStainedGlassRays,
+  drawSwordfishGlint,
+  drawEmpressRoyalAura,
+  drawBossTargetCrown,
   drawImpactStarburst,
   drawTissueSunbeams,
   drawTopScallopedWaves,
@@ -58,9 +62,9 @@ export class PapercraftRenderer {
 
   _loadAssets(assetsMap) {
     const skipSil = new Set([
-      'paper_bg', 'paper_bg_world2', 'paper_bg_world3',
+      'paper_bg', 'paper_bg_world2', 'paper_bg_world3', 'paper_bg_world4',
       'paper_icon',
-      'paper_map_world1', 'paper_map_world2', 'paper_map_world3'
+      'paper_map_world1', 'paper_map_world2', 'paper_map_world3', 'paper_map_world4'
     ]);
     for (const [key, src] of Object.entries(assetsMap)) {
       const im = new Image();
@@ -187,13 +191,14 @@ export class PapercraftRenderer {
     const parY = -(h.y / H - 0.5);
     const shadowPx = 14;
     const isAbyss = (world.level?.darkness || 0) > 0;
+    const isRoyal = !!world.level?.royalShimmer;
 
     ctx.save();
     if (world.screenShake > 0.2) {
       ctx.translate((Math.random() - 0.5) * world.screenShake, (Math.random() - 0.5) * world.screenShake);
     }
 
-    // 1. Handmade Layered Papercraft Backdrop (World 1 Reef / World 2 Shipwreck / World 3 Velvet Abyss!)
+    // 1. Handmade Layered Papercraft Backdrop (Worlds 1-4!)
     const bgKey = world.level?.bgKey || 'paper_bg';
     const bg = this.img[bgKey] || this.img.paper_bg;
     if (bg && bg.complete && bg.naturalWidth) {
@@ -202,13 +207,15 @@ export class PapercraftRenderer {
       const bh = bg.naturalHeight * coverScale;
       ctx.drawImage(bg, (W - bw) / 2 + parX * 24, (H - bh) / 2 + parY * 14, bw, bh);
     } else {
-      ctx.fillStyle = isAbyss ? '#0a1230' : '#3d8a96';
+      ctx.fillStyle = isAbyss ? '#0a1230' : isRoyal ? '#7ab8be' : '#3d8a96';
       ctx.fillRect(0, 0, W, H);
     }
 
-    // 2. Breathing Crinkled Tissue-Paper Sunbeams (Worlds 1-2) OR Glowing Abyss Sparkles (World 3)
+    // 2. Ambient Light Layer (Sunbeams W1-2 / Abyss Sparkles W3 / Stained-Glass Vellum Rays W4)
     if (isAbyss) {
       drawAbyssFireflySparkles(ctx, W, H, t, parX);
+    } else if (isRoyal) {
+      drawRoyalStainedGlassRays(ctx, W, H, t, parX);
     } else {
       drawTissueSunbeams(ctx, W, H, t, parX);
     }
@@ -270,24 +277,34 @@ export class PapercraftRenderer {
       }
     }
 
-    // 8. Midground Whale Sharks, Hammerheads, Barracudas, Kite Mantas & Lantern Anglerfish
+    // 8. Midground Predators: Sharks, Hammerheads, Shark King Boss, Barracudas, Mantas, Anglerfish & Swordfish
+    const isBigFish = (k) => (
+      k === 'shark' || k === 'hammerhead' || k === 'shark_king' ||
+      k === 'barracuda' || k === 'manta' || k === 'angler' || k === 'swordfish'
+    );
     for (const f of world.fish) {
-      if (f.kind !== 'shark' && f.kind !== 'hammerhead' && f.kind !== 'barracuda' && f.kind !== 'manta' && f.kind !== 'angler') continue;
+      if (!isBigFish(f.kind)) continue;
       drawArticulatedFish(ctx, this.img[f.key], this.sil[f.key], {
         x: f.x, y: f.y, width: f.width,
         flipAngle: f.flipAngle, rot: f.rot,
         swimPhase: f.swimPhase,
-        waveAmp: f.kind === 'manta' ? 0.115 : f.kind === 'hammerhead' ? 0.105 : f.kind === 'angler' ? 0.082 : f.kind === 'shark' ? 0.065 : 0.09,
-        waveFreq: f.kind === 'manta' ? 3.5 : f.kind === 'hammerhead' ? 5.2 : f.kind === 'angler' ? 4.4 : f.kind === 'shark' ? 3.8 : 5.0,
+        waveAmp: f.kind === 'manta' ? 0.115 : f.kind === 'hammerhead' ? 0.105 : f.kind === 'swordfish' ? 0.092 : f.kind === 'angler' ? 0.082 : (f.kind === 'shark' || f.kind === 'shark_king') ? 0.068 : 0.09,
+        waveFreq: f.kind === 'manta' ? 3.5 : f.kind === 'hammerhead' ? 5.2 : f.kind === 'swordfish' ? 5.6 : f.kind === 'angler' ? 4.4 : (f.kind === 'shark' || f.kind === 'shark_king') ? 3.8 : 5.0,
         chomp: f.chomp, depth: f.depth, shadowPx,
         strips: (f.kind === 'manta' || f.kind === 'angler') ? 7 : 8,
         fleeing: f.fleeing, t
       });
+      if (f.kind === 'swordfish' && f.windupTimer > 0) {
+        drawSwordfishGlint(ctx, f, world.time);
+      }
+      if (f.kind === 'shark_king' && h.stage >= 4 && world.mode === 'playing') {
+        drawBossTargetCrown(ctx, f.x, f.y - f.hitboxR - 22, world.time);
+      }
     }
 
-    // 9. Origami Schools, Glowing Origami-Świetliki, Striped Angelfish & Pom-Pom Puffers
+    // 9. Origami Schools, Fireflies, Golden Koi, Angelfish & Pom-Pom Puffers
     for (const f of world.fish) {
-      if (f.kind === 'shark' || f.kind === 'hammerhead' || f.kind === 'barracuda' || f.kind === 'manta' || f.kind === 'angler') continue;
+      if (isBigFish(f.kind)) continue;
       if (f.kind === 'puffer') {
         drawAnimatedPufferfish(
           ctx,
@@ -303,20 +320,21 @@ export class PapercraftRenderer {
           }
         );
       } else {
+        const tiny = f.kind === 'origami' || f.kind === 'firefly' || f.kind === 'koi';
         drawArticulatedFish(ctx, this.img[f.key], this.sil[f.key], {
           x: f.x, y: f.y, width: f.width,
           flipAngle: f.flipAngle, rot: f.rot,
           swimPhase: f.swimPhase,
-          waveAmp: (f.kind === 'origami' || f.kind === 'firefly') ? 0.115 : 0.085,
-          waveFreq: (f.kind === 'origami' || f.kind === 'firefly') ? 5.6 : 4.4,
+          waveAmp: tiny ? 0.115 : 0.085,
+          waveFreq: tiny ? 5.6 : 4.4,
           chomp: f.chomp, depth: f.depth, shadowPx,
-          strips: (f.kind === 'origami' || f.kind === 'firefly') ? 4 : 7,
+          strips: tiny ? 4 : 7,
           fleeing: f.fleeing, t
         });
       }
     }
 
-    // 10. World 2 Knit-Glove Octopuses
+    // 10. World 2/4 Knit-Glove Octopuses
     if (world.octopuses) {
       for (const oct of world.octopuses) {
         drawAnimatedOctopus(ctx, this.img.paper_octopus, this.sil.paper_octopus, oct, t);
@@ -332,7 +350,7 @@ export class PapercraftRenderer {
       });
     }
 
-    // 12. Articulated Crocheted Ribbon Jellyfish & World 3 Neon Lantern Jellyfish
+    // 12. Articulated Jellyfish (Crocheted W1-2 / Neon Glow W3 / Royal Ivory Lace W4!)
     for (const j of world.jellies) {
       const jKey = j.key || 'paper_jellyfish';
       drawArticulatedJellyfish(ctx, this.img[jKey] || this.img.paper_jellyfish, this.sil[jKey] || this.sil.paper_jellyfish, {
@@ -348,8 +366,11 @@ export class PapercraftRenderer {
       drawBonusBubble(ctx, b, t);
     }
 
-    // 14. Equipped Playable Hero Craft Fish + Live Animated Accessory
+    // 14. Equipped Playable Hero Craft Fish + Stage 4 Empress Royal Aura + Live Animated Accessory
     const isDefeated = world.mode === 'dying' || world.mode === 'gameover';
+    if (!isDefeated && h.stage >= 4) {
+      drawEmpressRoyalAura(ctx, h, t);
+    }
     const invulnAlpha = (!isDefeated && h.invuln > 0) ? (0.55 + 0.45 * Math.sin(world.time * 28)) : 1.0;
     const heroKey = h.assetKey || 'paper_hero';
     drawArticulatedFish(ctx, this.img[heroKey] || this.img.paper_hero, this.sil[heroKey] || this.sil.paper_hero, {
@@ -372,7 +393,7 @@ export class PapercraftRenderer {
       t
     });
 
-    // 15. World 2 Crinkled Black Tissue-Paper Ink Clouds (shattered by ZRYW!)
+    // 15. World 2/4 Crinkled Black Tissue-Paper Ink Clouds (shattered by ZRYW!)
     if (world.inkClouds) {
       for (const cl of world.inkClouds) {
         drawTissueInkCloud(ctx, cl, t);
@@ -417,7 +438,7 @@ export class PapercraftRenderer {
       this._renderAbyssLighting(ctx, world, W, H, t);
     }
 
-    // 18c. Lightweight Diegetic Danger Pip ("!") over nearby non-edible creatures (instant Stage 1-3 clarity!)
+    // 18c. Lightweight Diegetic Danger Pip ("!") over nearby non-edible creatures (instant Stage 1-4 clarity!)
     if (world.mode === 'playing') {
       const warnRange = 285;
       for (const f of world.fish) {

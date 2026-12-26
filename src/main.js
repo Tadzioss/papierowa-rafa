@@ -1,7 +1,7 @@
-// Entry point for Papierowa Rafa — Worlds 1-3 Diorama Maps, OLED Abyss, Workshop (5 Heroes), Atlas (17), 20 Badges & PWA v1.5.0
+// Entry point for Papierowa Rafa — Worlds 1-4 Diorama Maps, Grand Finale Empress & Shark King, 21 Atlas, 24 Badges & PWA v2.0.0
 
 import { LOGICAL_W, LOGICAL_H, ENDLESS_CONFIG } from './levels/world1.js';
-import { WORLDS_META, findLevelById } from './levels/world3.js';
+import { WORLDS_META, findLevelById } from './levels/world4.js';
 import { HERO_SKINS, ACCESSORIES, ATLAS_SPECIES, BADGES, getHeroById, getAccessoryById } from './meta.js';
 import { SaveStore } from './storage.js';
 import { SoundStudio } from './audio.js';
@@ -15,9 +15,11 @@ const DEFAULT_ASSETS = {
   paper_bg: './assets/paper_bg.webp',
   paper_bg_world2: './assets/paper_bg_world2.webp',
   paper_bg_world3: './assets/paper_bg_world3.webp',
+  paper_bg_world4: './assets/paper_bg_world4.webp',
   paper_map_world1: './assets/paper_map_world1.webp',
   paper_map_world2: './assets/paper_map_world2.webp',
   paper_map_world3: './assets/paper_map_world3.webp',
+  paper_map_world4: './assets/paper_map_world4.webp',
   paper_hero: './assets/paper_hero.webp',
   paper_hero_betta: './assets/paper_hero_betta.webp',
   paper_hero_whale: './assets/paper_hero_whale.webp',
@@ -35,6 +37,10 @@ const DEFAULT_ASSETS = {
   paper_firefly: './assets/paper_firefly.webp',
   paper_angler: './assets/paper_angler.webp',
   paper_glow_jelly: './assets/paper_glow_jelly.webp',
+  paper_koi: './assets/paper_koi.webp',
+  paper_lace_jelly: './assets/paper_lace_jelly.webp',
+  paper_swordfish: './assets/paper_swordfish.webp',
+  paper_shark_king: './assets/paper_shark_king.webp',
   paper_origami_pink: './assets/paper_origami_pink.webp',
   paper_origami_yellow: './assets/paper_origami_yellow.webp',
   paper_origami_mint: './assets/paper_origami_mint.webp',
@@ -61,6 +67,9 @@ export function bootGame(embeddedAssets = null) {
   const hudStageName = document.getElementById('hudStageName');
   const hudSurgeText = document.getElementById('hudSurgeText');
   const hudGrowthFill = document.getElementById('hudGrowthFill');
+  const growthMarker1 = document.getElementById('growthMarker1');
+  const growthMarker2 = document.getElementById('growthMarker2');
+  const growthMarker3 = document.getElementById('growthMarker3');
   const hudSurgeFill = document.getElementById('hudSurgeFill');
   const hudActiveBuffs = document.getElementById('hudActiveBuffs');
   const bannerToast = document.getElementById('bannerToast');
@@ -74,15 +83,18 @@ export function bootGame(embeddedAssets = null) {
   const overlayEndless = document.getElementById('overlayEndless');
   const overlayPause = document.getElementById('overlayPause');
   const overlayEnd = document.getElementById('overlayEnd');
+  const overlayCredits = document.getElementById('overlayCredits');
 
   const titleIcon = document.getElementById('titleIcon');
   const hubWorldSubtitle = document.getElementById('hubWorldSubtitle');
   const btnWorld1 = document.getElementById('btnWorld1');
   const btnWorld2 = document.getElementById('btnWorld2');
   const btnWorld3 = document.getElementById('btnWorld3');
+  const btnWorld4 = document.getElementById('btnWorld4');
   const w1StarsChip = document.getElementById('w1StarsChip');
   const w2StarsChip = document.getElementById('w2StarsChip');
   const w3StarsChip = document.getElementById('w3StarsChip');
+  const w4StarsChip = document.getElementById('w4StarsChip');
   const reefMapImg = document.getElementById('reefMapImg');
   const mapHeroPin = document.getElementById('mapHeroPin');
   const mapHeroPinImg = document.getElementById('mapHeroPinImg');
@@ -107,9 +119,20 @@ export function bootGame(embeddedAssets = null) {
   const btnPauseHaptics = document.getElementById('btnPauseHaptics');
   const btnPauseLeftHanded = document.getElementById('btnPauseLeftHanded');
   const pauseLevelSub = document.getElementById('pauseLevelSub');
+  const btnShowCredits = document.getElementById('btnShowCredits');
+  const btnHubCredits = document.getElementById('btnHubCredits');
   const btnNextLevel = document.getElementById('btnNextLevel');
   const btnPlayAgain = document.getElementById('btnPlayAgain');
   const endBadgesBanner = document.getElementById('endBadgesBanner');
+
+  // Grand Finale Credits elements
+  const creditsHeroImg = document.getElementById('creditsHeroImg');
+  const creditsHeroName = document.getElementById('creditsHeroName');
+  const creditsKingRibbon = document.getElementById('creditsKingRibbon');
+  const credStars = document.getElementById('credStars');
+  const credAtlas = document.getElementById('credAtlas');
+  const credBadges = document.getElementById('credBadges');
+  const credButtons = document.getElementById('credButtons');
 
   // Workshop elements
   const workshopButtons = document.getElementById('workshopButtons');
@@ -160,12 +183,14 @@ export function bootGame(embeddedAssets = null) {
     return bestId;
   }
 
-  // Default to World 3 if player beat World 2 Level 6, else World 2 if beat Level 3, else World 1!
-  let activeWorldId = store.getLevel('level6').completed
-    ? 'world3'
-    : store.getLevel('level3').completed
-      ? 'world2'
-      : 'world1';
+  // Default to the latest world the player unlocked by clearing the previous world's finale!
+  let activeWorldId = store.getLevel('level9').completed
+    ? 'world4'
+    : store.getLevel('level6').completed
+      ? 'world3'
+      : store.getLevel('level3').completed
+        ? 'world2'
+        : 'world1';
   let selectedLevelId = getHighestUnlockedInWorld(activeWorldId);
   let currentLevelId = selectedLevelId;
   let pendingNextLevelId = null;
@@ -305,6 +330,7 @@ export function bootGame(embeddedAssets = null) {
     if (w1StarsChip) w1StarsChip.textContent = `${store.getWorldStars(['level1', 'level2', 'level3'])}/9⭐`;
     if (w2StarsChip) w2StarsChip.textContent = `${store.getWorldStars(['level4', 'level5', 'level6'])}/9⭐`;
     if (w3StarsChip) w3StarsChip.textContent = `${store.getWorldStars(['level7', 'level8', 'level9'])}/9⭐`;
+    if (w4StarsChip) w4StarsChip.textContent = `${store.getWorldStars(['level10', 'level11', 'level12'])}/9⭐`;
     if (btnWorld1) {
       btnWorld1.classList.toggle('active', activeWorldId === 'world1');
       btnWorld1.setAttribute('aria-selected', activeWorldId === 'world1' ? 'true' : 'false');
@@ -316,6 +342,13 @@ export function bootGame(embeddedAssets = null) {
     if (btnWorld3) {
       btnWorld3.classList.toggle('active', activeWorldId === 'world3');
       btnWorld3.setAttribute('aria-selected', activeWorldId === 'world3' ? 'true' : 'false');
+    }
+    if (btnWorld4) {
+      btnWorld4.classList.toggle('active', activeWorldId === 'world4');
+      btnWorld4.setAttribute('aria-selected', activeWorldId === 'world4' ? 'true' : 'false');
+    }
+    if (btnHubCredits) {
+      btnHubCredits.classList.toggle('hidden', !store.getLevel('level12').completed);
     }
 
     const earnedBadges = Object.keys(store.data.badges || {}).length;
@@ -685,6 +718,42 @@ export function bootGame(embeddedAssets = null) {
     if (checkUpdateBtn) checkUpdateBtn.style.display = 'none';
   }
 
+  function renderCreditsModal() {
+    const activeHero = getHeroById(store.data.equippedHero);
+    const activeAcc = getAccessoryById(store.data.equippedAccessory);
+    if (creditsHeroImg && assets[activeHero.assetKey]) {
+      creditsHeroImg.src = assets[activeHero.assetKey];
+    }
+    if (creditsHeroName) {
+      creditsHeroName.textContent = activeAcc.id !== 'none'
+        ? `${activeHero.name} ${activeAcc.icon}`
+        : activeHero.name;
+    }
+    const chomps = store.data.totals?.kingChomps || 0;
+    if (creditsKingRibbon) {
+      creditsKingRibbon.textContent = chomps > 0
+        ? `🦈 Schrupano Króla Rekinów ×${chomps}!`
+        : '👑 Królewski Zamek z Koronki i Złota Zdobyty!';
+    }
+    const seenCount = ATLAS_SPECIES.filter((s) => !!store.data.atlas?.[s.id]?.seen).length;
+    const badgeCount = Object.keys(store.data.badges || {}).length;
+    if (credStars) credStars.textContent = `${store.getTotalStars()}/${store.getMaxStars()}`;
+    if (credAtlas) credAtlas.textContent = `${seenCount}/${ATLAS_SPECIES.length}`;
+    if (credBadges) credBadges.textContent = `${badgeCount}/${BADGES.length}`;
+    if (credButtons) credButtons.textContent = String(store.data.buttons || 0);
+  }
+
+  function openCreditsModal() {
+    hideAllHubSubmodals();
+    overlayEnd.classList.add('hidden');
+    overlayTitle.classList.add('hidden');
+    renderCreditsModal();
+    sound.unlock();
+    sound.playGrandFinaleFanfare();
+    store.vibrate([20, 25, 20, 25, 45]);
+    if (overlayCredits) overlayCredits.classList.remove('hidden');
+  }
+
   function showEndModal(isVictory, data) {
     const isEnd = !!data.isEndless;
     const earned = data.buttonsEarned || 0;
@@ -727,7 +796,7 @@ export function bootGame(embeddedAssets = null) {
         data.causeText || 'Świetny bieg bez końca — spróbuj pobić swój rekord!';
     } else {
       document.getElementById('endTitle').textContent = isVictory
-        ? `Poziom ${lv.num} Ukończony!`
+        ? (lv.isGrandFinale ? '👑 Wielki Finał Ukończony!' : `Poziom ${lv.num} Ukończony!`)
         : 'Koniec Przygody!';
       document.getElementById('endStars').textContent = isVictory
         ? ('⭐'.repeat(data.stars) + '☆'.repeat(3 - data.stars))
@@ -744,8 +813,12 @@ export function bootGame(embeddedAssets = null) {
             : 'Ukończyłeś Zatopiony Statek! Otwierają się neonowe Głębiny Świata 3!';
         } else if (lv.id === 'level9') {
           document.getElementById('endSubtitle').textContent = data.stars === 3
-            ? 'Królowa Zorzy Głębin! Perfekcyjny finał Świata 3 (wszystkie 9 poziomów)!'
-            : 'Rozświetliłeś Świecące Głębiny! Ukończyłeś wszystkie 9 poziomów Światów 1–3!';
+            ? 'Królowa Zorzy Głębin! Czas otworzyć bramy Świata 4 — Królewskiego Zamku z Koronki i Złota!'
+            : 'Rozświetliłeś Świecące Głębiny! Czeka wielki Świat 4 — Królewski Zamek!';
+        } else if (lv.id === 'level12') {
+          document.getElementById('endSubtitle').textContent = data.kingChomped
+            ? '👑 CESARZOWA OCEANU! Schrupałaś Króla Rekinów w Papierowej Koronie — wszystkie 4 Światy należą do Ciebie!'
+            : '👑 CESARZOWA OCEANU! Zdobyłaś Królewski Zamek i ukończyłaś wszystkie 12 poziomów!';
         } else {
           document.getElementById('endSubtitle').textContent = data.stars === 3
             ? 'Absolutna Królowa Głębin! Odblokowano kolejny poziom!'
@@ -777,8 +850,13 @@ export function bootGame(embeddedAssets = null) {
     document.getElementById('statLarge').textContent = String(data.stats.large);
     document.getElementById('statPearls').textContent = `${data.stats.pearls} / x${data.maxCombo}`;
 
+    const isFinaleWin = !isEnd && isVictory && !!lv.isGrandFinale;
+    if (btnShowCredits) {
+      btnShowCredits.classList.toggle('hidden', !isFinaleWin);
+    }
+
     const nextCandidate = !isEnd && isVictory
-      ? (data.nextLevelId || (lv.id === 'level3' ? 'level4' : lv.id === 'level6' ? 'level7' : null))
+      ? (data.nextLevelId || (lv.id === 'level3' ? 'level4' : lv.id === 'level6' ? 'level7' : lv.id === 'level9' ? 'level10' : null))
       : null;
     pendingNextLevelId = nextCandidate;
     if (btnNextLevel) {
@@ -788,12 +866,14 @@ export function bootGame(embeddedAssets = null) {
           ? `🏴‍☠️ Świat 2 — Poziom 4: ${nextLv.shortName}`
           : lv.id === 'level6'
             ? `✨ Świat 3 — Poziom 7: ${nextLv.shortName}`
-            : `▶ Poziom ${nextLv.num}: ${nextLv.shortName}`;
+            : lv.id === 'level9'
+              ? `👑 Świat 4 — Poziom 10: ${nextLv.shortName}`
+              : `▶ Poziom ${nextLv.num}: ${nextLv.shortName}`;
         btnNextLevel.classList.remove('hidden');
         if (btnPlayAgain) btnPlayAgain.classList.add('secondary');
       } else {
         btnNextLevel.classList.add('hidden');
-        if (btnPlayAgain) btnPlayAgain.classList.remove('secondary');
+        if (btnPlayAgain) btnPlayAgain.classList.toggle('secondary', isFinaleWin);
       }
     }
 
@@ -878,6 +958,23 @@ export function bootGame(embeddedAssets = null) {
     if (overlayWorkshop) overlayWorkshop.classList.add('hidden');
     if (overlayAtlas) overlayAtlas.classList.add('hidden');
     if (overlayEndless) overlayEndless.classList.add('hidden');
+    if (overlayCredits) overlayCredits.classList.add('hidden');
+  }
+
+  function syncGrowthTrackMarkers(lv) {
+    if (!growthMarker1 || !growthMarker2) return;
+    if (lv && lv.hasStage4) {
+      growthMarker1.style.left = '22%';
+      growthMarker2.style.left = '48%';
+      if (growthMarker3) {
+        growthMarker3.style.left = '74%';
+        growthMarker3.classList.remove('hidden');
+      }
+    } else {
+      growthMarker1.style.left = '32%';
+      growthMarker2.style.left = '68%';
+      if (growthMarker3) growthMarker3.classList.add('hidden');
+    }
   }
 
   function startLevel(levelId = selectedLevelId) {
@@ -892,6 +989,7 @@ export function bootGame(embeddedAssets = null) {
     overlayTitle.classList.add('hidden');
     overlayPause.classList.add('hidden');
     overlayEnd.classList.add('hidden');
+    syncGrowthTrackMarkers(lv);
     hudTop.style.display = 'flex';
     setTouchControlsActive(true);
     syncViewport();
@@ -968,6 +1066,12 @@ export function bootGame(embeddedAssets = null) {
   btnWorld1?.addEventListener('click', () => switchWorld('world1'));
   btnWorld2?.addEventListener('click', () => switchWorld('world2'));
   btnWorld3?.addEventListener('click', () => switchWorld('world3'));
+  btnWorld4?.addEventListener('click', () => switchWorld('world4'));
+
+  btnShowCredits?.addEventListener('click', openCreditsModal);
+  btnHubCredits?.addEventListener('click', openCreditsModal);
+  document.getElementById('btnCloseCredits')?.addEventListener('click', returnToMap);
+  document.getElementById('btnCreditsEndless')?.addEventListener('click', () => startLevel('endless'));
 
   if (btnPlaySelected) {
     btnPlaySelected.addEventListener('click', () => {

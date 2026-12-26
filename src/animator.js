@@ -1061,7 +1061,7 @@ export function drawEdgeWarning(ctx, w, W, t) {
   ctx.fillStyle = 'rgba(18, 42, 56, 0.32)';
   ctx.beginPath(); ctx.arc(4, 6, 24, 0, Math.PI * 2); ctx.fill();
 
-  ctx.fillStyle = w.kind === 'hammerhead' ? '#00a8b5' : w.kind === 'shark' ? '#e63946' : '#f77f00';
+  ctx.fillStyle = w.kind === 'shark_king' ? '#d49a1a' : w.kind === 'hammerhead' ? '#00a8b5' : w.kind === 'shark' ? '#e63946' : '#f77f00';
   ctx.beginPath(); ctx.arc(0, 0, 24, 0, Math.PI * 2); ctx.fill();
   ctx.strokeStyle = '#fffdf7';
   ctx.lineWidth = 2.2;
@@ -1070,10 +1070,10 @@ export function drawEdgeWarning(ctx, w, W, t) {
   ctx.setLineDash([]);
 
   ctx.fillStyle = '#ffffff';
-  ctx.font = '900 26px system-ui, sans-serif';
+  ctx.font = w.kind === 'shark_king' ? '900 20px system-ui, sans-serif' : '900 26px system-ui, sans-serif';
   ctx.textAlign = 'center';
   ctx.textBaseline = 'middle';
-  ctx.fillText('!', 0, 1);
+  ctx.fillText(w.kind === 'shark_king' ? '👑' : '!', 0, 1);
 
   const dir = w.side === 'left' ? 1 : -1;
   ctx.fillStyle = '#fffdf7';
@@ -1640,6 +1640,103 @@ export function drawDangerPip(ctx, x, y, closeness, t) {
   ctx.textAlign = 'center';
   ctx.textBaseline = 'middle';
   ctx.fillText('!', 0, 0.8);
+  ctx.restore();
+}
+
+// ---------- 18. World 4: Pastel Stained-Glass Vellum Rays, Swordfish Glint & Stage 4 Empress Royal Aura ----------
+export function drawRoyalStainedGlassRays(ctx, W, H, t, parX) {
+  const rays = [
+    { x: W * 0.24, w: 120, col: 'rgba(255, 224, 178, 0.14)', ph: 0.2 },
+    { x: W * 0.44, w: 155, col: 'rgba(255, 198, 228, 0.13)', ph: 1.5 },
+    { x: W * 0.64, w: 135, col: 'rgba(190, 248, 255, 0.14)', ph: 2.7 },
+    { x: W * 0.80, w: 110, col: 'rgba(255, 236, 152, 0.14)', ph: 4.1 }
+  ];
+  ctx.save();
+  for (const r of rays) {
+    const sway = Math.sin(t * 0.7 + r.ph) * 28 + parX * 22;
+    ctx.fillStyle = r.col;
+    ctx.beginPath();
+    ctx.moveTo(r.x - r.w * 0.35 + sway * 0.4, 0);
+    ctx.lineTo(r.x + r.w * 0.35 + sway * 0.4, 0);
+    ctx.lineTo(r.x + r.w * 0.95 + sway, H);
+    ctx.lineTo(r.x - r.w * 0.95 + sway, H);
+    ctx.closePath();
+    ctx.fill();
+  }
+  ctx.restore();
+}
+
+export function drawSwordfishGlint(ctx, f, t) {
+  const dir = Math.cos(f.flipAngle) >= 0 ? 1 : -1;
+  const gx = f.x + dir * (f.width * 0.48);
+  const gy = f.y;
+  const r = 16 + Math.sin(t * 28) * 5;
+  ctx.save();
+  ctx.translate(gx, gy);
+  ctx.rotate(t * 6);
+  ctx.fillStyle = '#fff9d6';
+  ctx.beginPath();
+  for (let i = 0; i < 8; i++) {
+    const rad = i % 2 === 0 ? r : r * 0.28;
+    const a = (i * Math.PI) / 4;
+    i === 0 ? ctx.moveTo(Math.cos(a) * rad, Math.sin(a) * rad) : ctx.lineTo(Math.cos(a) * rad, Math.sin(a) * rad);
+  }
+  ctx.closePath();
+  ctx.fill();
+  ctx.restore();
+}
+
+export function drawEmpressRoyalAura(ctx, hero, t) {
+  const rx = hero.width * 0.62;
+  const ry = hero.width * 0.42;
+  ctx.save();
+  ctx.translate(hero.x, hero.y);
+  ctx.fillStyle = 'rgba(255, 224, 108, 0.14)';
+  ctx.beginPath();
+  ctx.ellipse(0, 0, rx, ry, 0, 0, Math.PI * 2);
+  ctx.fill();
+
+  ctx.strokeStyle = 'rgba(255, 232, 132, 0.72)';
+  ctx.lineWidth = 2.6;
+  ctx.setLineDash([10, 7]);
+  ctx.beginPath();
+  ctx.ellipse(0, 0, rx * (0.96 + Math.sin(t * 4.5) * 0.03), ry * (0.96 + Math.cos(t * 4.5) * 0.03), 0, 0, Math.PI * 2);
+  ctx.stroke();
+  ctx.setLineDash([]);
+
+  // 4 orbiting golden craft diamond sparkles
+  ctx.fillStyle = '#ffe57f';
+  for (let i = 0; i < 4; i++) {
+    const a = t * 2.2 + (i * Math.PI) / 2;
+    const sx = Math.cos(a) * rx * 1.04;
+    const sy = Math.sin(a) * ry * 1.04;
+    ctx.beginPath();
+    ctx.moveTo(sx, sy - 6);
+    ctx.lineTo(sx + 4.5, sy);
+    ctx.lineTo(sx, sy + 6);
+    ctx.lineTo(sx - 4.5, sy);
+    ctx.closePath();
+    ctx.fill();
+  }
+  ctx.restore();
+}
+
+export function drawBossTargetCrown(ctx, x, y, t) {
+  const bob = Math.sin(t * 7.5) * 4;
+  ctx.save();
+  ctx.translate(x, y + bob);
+  ctx.fillStyle = 'rgba(214, 152, 22, 0.92)';
+  ctx.strokeStyle = '#fff9e6';
+  ctx.lineWidth = 2;
+  ctx.beginPath();
+  ctx.roundRect(-52, -13, 104, 24, 12);
+  ctx.fill();
+  ctx.stroke();
+  ctx.fillStyle = '#fffdf7';
+  ctx.font = '900 12px system-ui, sans-serif';
+  ctx.textAlign = 'center';
+  ctx.textBaseline = 'middle';
+  ctx.fillText('👑 SCHRUP GO!', 0, 0);
   ctx.restore();
 }
 

@@ -213,6 +213,38 @@ export const ATLAS_SPECIES = [
     tierLabel: 'Świeci i razi!',
     canEat: false,
     funFact: 'Plisowana lampka z neonowej bibułki i koralików! Rozświetla welurową głębię, ale jej wstążki paraliżują!'
+  },
+  {
+    id: 'koi',
+    name: 'Złoty Origami-Karp',
+    assetKey: 'paper_koi',
+    tierLabel: 'Etap 1+ (🟡 Bonus)',
+    canEat: true,
+    funFact: 'Złożony ze złotej folii i papieru czerpanego! Co trzeci zjedzony karp sypie dodatkowym Złotym Guzikiem!'
+  },
+  {
+    id: 'lace_jelly',
+    name: 'Koronkowa Meduza',
+    assetKey: 'paper_lace_jelly',
+    tierLabel: 'Pałacowa!',
+    canEat: false,
+    funFact: 'Szydełkowana z kremowej koronki ze złotymi gwiazdkami — piękna jak królewski żyrandol, ale lepiej jej nie dotykać!'
+  },
+  {
+    id: 'swordfish',
+    name: 'Kryształowy Miecznik',
+    assetKey: 'paper_swordfish',
+    tierLabel: 'Etap 3 (+3 🟡)',
+    canEat: true,
+    funFact: 'Lśniąca szpada z papierowej folii i witrażowej płetwy! Robi błyskawiczne szarże, a na Etapie 3 wart jest +3 Guziki!'
+  },
+  {
+    id: 'shark_king',
+    name: 'Król Rekinów w Koronie',
+    assetKey: 'paper_shark_king',
+    tierLabel: 'BOSS • Etap 4! 👑',
+    canEat: true,
+    funFact: 'Władca głębin z szafirowego filcu i złotej korony! Tylko GIGANTYCZNA CESARZOWA OCEANU (Etap 4 w Poziomie 12) potrafi go schrupać!'
   }
 ];
 
@@ -314,6 +346,38 @@ export const BADGES = [
     check: (d) => (d.totals?.fireflies || 0) >= 15
   },
   {
+    id: 'castle_guest',
+    icon: '🏰',
+    name: 'Gość Złotego Zamku',
+    desc: 'Ukończ Poziom 10: Złoty Dziedziniec.',
+    reward: 16,
+    check: (d) => !!d.levels?.level10?.completed
+  },
+  {
+    id: 'stained_glass_dancer',
+    icon: '🪟',
+    name: 'Tancerka Witraży',
+    desc: 'Ukończ Poziom 11: Witrażowa Galeria.',
+    reward: 18,
+    check: (d) => !!d.levels?.level11?.completed
+  },
+  {
+    id: 'ocean_empress',
+    icon: '👑',
+    name: 'Cesarzowa Oceanu!',
+    desc: 'Ukończ Poziom 12: Wielki Finał Papierowej Rafy!',
+    reward: 35,
+    check: (d) => !!d.levels?.level12?.completed
+  },
+  {
+    id: 'king_chomp',
+    icon: '🦈',
+    name: 'Korona dla Zwyciężczyni',
+    desc: 'Schrup Króla Rekinów w Koronie na Etapie 4!',
+    reward: 30,
+    check: (d) => (d.totals?.kingChomps || 0) >= 1
+  },
+  {
     id: 'star_collector',
     icon: '⭐',
     name: 'Gwiazdkowy Skarbiec',
@@ -355,7 +419,7 @@ export const BADGES = [
   },
   {
     id: 'fashion_fish',
-    icon: '👑',
+    icon: '🎀',
     name: 'Rybka z Klasą',
     desc: 'Odblokuj nową rybkę lub dodatek w Pracowni.',
     reward: 8,
@@ -373,8 +437,8 @@ export const BADGES = [
     id: 'atlas_keeper',
     icon: '📖',
     name: 'Kustoszka Atlasu',
-    desc: 'Odkryj wszystkie 17 wpisów w Atlasie Wycinanek.',
-    reward: 25,
+    desc: 'Odkryj wszystkie 21 wpisów w Atlasie Wycinanek.',
+    reward: 35,
     check: (d) => ATLAS_SPECIES.every((sp) => !!d.atlas?.[sp.id]?.seen)
   }
 ];

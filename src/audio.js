@@ -62,10 +62,36 @@ export class SoundStudio {
 
   updateMusic(dt) {
     if (!this.playing || !this.musicEnabled || !this.ctx || this.ctx.state !== 'running') return;
-    const stepDur = (this.theme === 'world3' ? 0.23 : this.theme === 'world2' ? 0.20 : 0.21) / this.tempoMult;
+    const stepDur = (this.theme === 'world4' ? 0.24 : this.theme === 'world3' ? 0.23 : this.theme === 'world2' ? 0.20 : 0.21) / this.tempoMult;
     this.musicTimer -= dt;
     if (this.musicTimer > 0) return;
     this.musicTimer += stepDur;
+
+    if (this.theme === 'world4') {
+      // Fairytale Royal Harp & Crystal Bells 3/4 Waltz (G-Major / Lydian 18-step cycle!)
+      const harp = [
+        392.0, 493.88, 587.33, 783.99, 659.25, 587.33,
+        440.0, 587.33, 739.99, 880.0, 739.99, 587.33,
+        392.0, 493.88, 659.25, 987.77, 880.0, 783.99
+      ];
+      const waltzBass = [
+        196.0, 293.66, 293.66, 246.94, 329.63, 329.63,
+        220.0, 293.66, 293.66, 146.83, 293.66, 293.66,
+        196.0, 293.66, 293.66, 196.0, 246.94, 293.66
+      ];
+      const i = this.stepIdx % harp.length;
+      this.stepIdx++;
+      const m = harp[i];
+      const pitch = this.tempoMult > 1.3 ? m * 1.122 : m;
+      this._tone(pitch, pitch * 1.002, 0.26, 'triangle', 0.034);
+      if (i % 3 === 0) {
+        // Shimmering fairytale glockenspiel bell on beat 1 of each 3/4 bar
+        this._tone(pitch * 2, pitch * 2.004, 0.24, 'sine', 0.015, 0.008);
+      }
+      const b = waltzBass[i];
+      this._tone(b, b * 0.994, i % 3 === 0 ? 0.34 : 0.16, 'sine', i % 3 === 0 ? 0.036 : 0.020);
+      return;
+    }
 
     if (this.theme === 'world3') {
       // Ethereal Underwater Music-Box Celesta + Crystal Bell Chimes (E minor / pentatonic shimmer)
@@ -314,6 +340,33 @@ export class SoundStudio {
     this.unlock();
     [523.25, 659.25, 783.99, 1046.5, 1318.5, 1567.98].forEach((f, i) => {
       this._tone(f, f * 1.015, 0.34, 'sine', 0.065, i * 0.048);
+    });
+  }
+
+  playSwordDash() {
+    if (!this.sfxEnabled) return;
+    this.unlock();
+    this._tone(980, 1860, 0.14, 'triangle', 0.075, 0);
+    this._tone(620, 320, 0.16, 'sawtooth', 0.045, 0.03);
+  }
+
+  playEmpressAscend() {
+    if (!this.sfxEnabled) return;
+    this.unlock();
+    [392.0, 493.88, 587.33, 783.99, 987.77, 1174.66, 1567.98].forEach((f, i) => {
+      this._tone(f, f * 1.01, 0.38, 'triangle', 0.095, i * 0.065);
+      this._tone(f * 2, f * 2.01, 0.22, 'sine', 0.035, i * 0.065 + 0.015);
+    });
+  }
+
+  playGrandFinaleFanfare() {
+    if (!this.sfxEnabled) return;
+    this.unlock();
+    const fanfare = [523.25, 659.25, 783.99, 1046.5, 987.77, 1046.5, 1318.5, 1567.98];
+    fanfare.forEach((f, i) => {
+      const dur = i === fanfare.length - 1 ? 0.85 : 0.24;
+      this._tone(f, f * 1.008, dur, 'triangle', 0.105, i * 0.095);
+      this._tone(f * 0.5, f * 0.5, dur, 'sine', 0.05, i * 0.095);
     });
   }
 
