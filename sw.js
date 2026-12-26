@@ -1,5 +1,5 @@
 // Papierowa Rafa — Offline-First & Auto-Updating Service Worker
-const APP_VERSION = '2.2.1';
+const APP_VERSION = '2.3.0';
 const CACHE_NAME = `papierowa-rafa-v${APP_VERSION}`;
 
 const CORE_ASSETS = [

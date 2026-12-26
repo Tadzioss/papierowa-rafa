@@ -106,17 +106,31 @@ const STRINGS = {
     'atlas.unseenName': '??? (Nieodkryty)',
     'atlas.unseenFact': 'Wypłyń na rafę, aby spotkać tego mieszkańca!',
     'atlas.eatenTag': 'Zjedzono: {count}',
+    'atlas.filterAll': 'Wszystkie',
+    'atlas.filterTodo': 'Do zdobycia',
+    'atlas.filterDone': 'Zdobyte',
+    'atlas.filterCampaign': '🗺️ Kampania',
+    'atlas.filterSkill': '⚔️ Wyzwania',
+    'atlas.filterEndless': '♾️ Wieczna Uczta',
+    'atlas.filterCollection': '✂️ Kolekcja',
+    'atlas.tierBronze': 'Brąz',
+    'atlas.tierSilver': 'Srebro',
+    'atlas.tierGold': 'Złoto',
+    'atlas.tierDiamond': 'Diament',
+    'atlas.rankBanner': '{icon} Ranga: {rank} • {earned}/{total} naszywek',
+    'atlas.emptyFilter': 'Brak naszywek w tej kategorii!',
 
-    'endless.title': '♾️ Wieczna Uczta',
-    'endless.sub': 'Tryb Arcade — rosnące fale ze wszystkich 4 Światów i Top 5!',
-    'endless.wave12': '🌊 <strong>Fala 1–2</strong><br/>Rafa, Prądy &amp; Kraby',
-    'endless.wave34': '🏴‍☠️ <strong>Fala 3–4</strong><br/>Młot, Manty &amp; Miny',
-    'endless.wave56': '👑 <strong>Fala 5–6+</strong><br/>Głębiny &amp; Złoty Zamek',
-    'endless.rewardNote': 'Każda nowa fala daje <strong>+3 🟡 Guziki</strong>, a co 2 fale odzyskujesz <strong>+1 ♥</strong>!',
+    'endless.title': '♾️ Wieczna Uczta 2.0',
+    'endless.sub': 'Podróż przez 4 Biomy, Etap 4 Cesarzowej, Fale Bossów i Prestiż ×2/×3!',
+    'endless.wave12': '☀️ <strong>4 Biomy na żywo</strong><br/>Rafa → Wrak → Głębiny → Zamek',
+    'endless.wave34': '👑 <strong>Fala Bossa (co 4)</strong><br/>Etap 4 &amp; Król Rekinów!',
+    'endless.wave56': '♻️ <strong>Prestiż ×2/×3</strong><br/>100% Etapu 4 = nowy cykl!',
+    'endless.rewardNote': 'Co 2 fale zmieniasz biom i odzyskujesz <strong>+1 ♥</strong>, a każde 100% Etapu 4 zwiększa stały mnożnik punktów <strong>×2, ×3, ×4!</strong>',
     'endless.emptyLb': 'Brak jeszcze rekordów — wskakuj i ustanów pierwszy wynik Top 5!',
     'endless.waveLabel': 'Fala {n}',
+    'endless.wavePrestigeLabel': 'Fala {n} • ×{p}',
     'endless.ptsUnit': '{score} pkt',
-    'endless.startBtn': '▶ Start Wiecznej Uczty!',
+    'endless.startBtn': '▶ Start Wiecznej Uczty 2.0!',
 
     'update.ready': '✨ Nowa wersja gry gotowa!',
     'update.apply': 'Aktualizuj',
@@ -138,6 +152,7 @@ const STRINGS = {
     'end.grandFinaleComplete': '👑 Wielki Finał Ukończony!',
     'end.gameOver': 'Koniec Przygody!',
     'end.endlessTitle': 'Wieczna Uczta — Fala {wave}!',
+    'end.endlessTitlePrestige': 'Wieczna Uczta — Fala {wave} (Prestiż ×{p})!',
     'end.top5': '🏆 #{rank} W TOP 5!',
     'end.endlessDefaultSub': 'Świetny bieg bez końca — spróbuj pobić swój rekord!',
     'end.w1Win3': 'Mistrzyni całego Świata 1! Wypłyń teraz do Świata 2 — Wraku z Tektury!',
@@ -176,9 +191,9 @@ const STRINGS = {
     'credits.statBadges': '🏅 Naszywki',
     'credits.statButtons': '🟡 Skarbiec Guzików',
     'credits.note1': '<strong>✂️ Rękodzielnicza Kronika:</strong> uszyto z filcu, wycięto z tektury falistej, podświetlono bibułką i ozdobiono złotą folią.',
-    'credits.note2': '4 Światy • 12 Poziomów • 5 Grywalnych Rybek • 21 Gatunków • 24 Naszywki • 4 Ścieżki Muzyczne',
+    'credits.note2': '4 Światy • 12 Poziomów • 5 Grywalnych Rybek • 21 Gatunków • 66 Naszywek • 4 Ścieżki Muzyczne',
     'credits.thanks': 'Dziękujemy za wspólną podwodną podróż po Papierowej Rafie! 🐠✨',
-    'credits.btnEndless': '♾️ Wieczna Uczta',
+    'credits.btnEndless': '♾️ Wieczna Uczta 2.0',
     'credits.btnMap': '🗺️ Wróć na Mapę',
 
     'toast.hapticsOn': 'WIBRACJE WŁĄCZONE',
@@ -212,6 +227,14 @@ const STRINGS = {
     'game.wave6': '👑 FALA 6: ZŁOTE KARPIE I KRYSZTAŁOWY MIECZNIK! (+3 🟡{heal})',
     'game.waveN': '🌊 FALA {wave}! (+3 🟡{heal})',
     'game.wavePopup': 'FALA {wave}! +3 🟡',
+    'game.endlessWreckWave': '🏴‍☠️ FALA {wave}: ZATOPIONY WRAK! SKRZYNIA, MANTY I MINY! (+3 🟡)',
+    'game.endlessBossWave': '👑 FALA BOSSA {wave}: NADPŁYWA KRÓL REKINÓW W KORONIE! (+5 🟡{heal})',
+    'game.endlessAbyssWave': '✨ FALA {wave}: ŚWIECĄCE GŁĘBINY OLED! ŁAP ŚWIETLIKI! (+3 🟡{heal})',
+    'game.endlessInkWave': '🐙 FALA {wave}: ZASADZKA OŚMIORNIC! ROZWIEWAJ TUSZ ZRYWEM! (+3 🟡{heal})',
+    'game.endlessPalaceWave': '👑 FALA {wave}: ZŁOTA GORĄCZKA W ZAMKU! KARPIE I MIECZNIKI! (+3 🟡{heal})',
+    'game.endlessTurboLoop': '🚀 FALA {wave}: TURBO PĘTLA {loop}! SZYBSZE REKINY! (+3 🟡{heal})',
+    'game.prestigeBurst': '♻️ PRESTIŻ ×{n}!',
+    'game.prestigeToast': '♻️ CYKL PRESTIŻU ×{n}! WSZYSTKIE PUNKTY ×{n} + TARCZA + 1 ♥!',
     'game.kingIncoming': '👑 NADPŁYWA KRÓL REKINÓW W KORONIE — SCHRUP GO!',
     'game.pufferHitShort': 'AUĆ! ROZDYMKA!',
     'game.pufferHitLong': 'Ukłuła Cię nadęta Rozdymka-Pompon!',
@@ -262,7 +285,9 @@ const STRINGS = {
     'game.popupStage2': '✨ ETAP 2!',
     'game.popupStage3': '👑 ETAP 3!',
     'game.popupStage4': '👑 CESARZOWA!',
-    'game.edibleNow': '😋 ZJEDZ!'
+    'game.edibleNow': '😋 ZJEDZ!',
+    'hud.wavePrestige': '∞ F{wave} • ×{p}',
+    'hud.prestige': '♻️ Prestiż ×{p}'
   },
 
   en: {
@@ -271,6 +296,8 @@ const STRINGS = {
     'hud.pts': 'PTS',
     'hud.levelShort': 'L{num}',
     'hud.waveShort': '∞ W{wave}',
+    'hud.wavePrestige': '∞ W{wave} • ×{p}',
+    'hud.prestige': '♻️ Prestige ×{p}',
     'hud.goldenWave': 'GOLDEN WAVE',
     'hud.goldenWaveX2': 'GOLDEN WAVE x2!',
     'hud.rainbowWaveX3': 'RAINBOW WAVE x3!',
@@ -342,17 +369,31 @@ const STRINGS = {
     'atlas.unseenName': '??? (Undiscovered)',
     'atlas.unseenFact': 'Swim out into the reef to meet this creature!',
     'atlas.eatenTag': 'Eaten: {count}',
+    'atlas.filterAll': 'All',
+    'atlas.filterTodo': 'To Earn',
+    'atlas.filterDone': 'Earned',
+    'atlas.filterCampaign': '🗺️ Campaign',
+    'atlas.filterSkill': '⚔️ Skill',
+    'atlas.filterEndless': '♾️ Endless',
+    'atlas.filterCollection': '✂️ Collection',
+    'atlas.tierBronze': 'Bronze',
+    'atlas.tierSilver': 'Silver',
+    'atlas.tierGold': 'Gold',
+    'atlas.tierDiamond': 'Diamond',
+    'atlas.rankBanner': '{icon} Rank: {rank} • {earned}/{total} badges',
+    'atlas.emptyFilter': 'No badges in this category yet!',
 
-    'endless.title': '♾️ Endless Feast',
-    'endless.sub': 'Arcade Mode — escalating waves from all 4 Worlds & local Top 5!',
-    'endless.wave12': '🌊 <strong>Wave 1–2</strong><br/>Reef, Currents &amp; Crabs',
-    'endless.wave34': '🏴‍☠️ <strong>Wave 3–4</strong><br/>Hammerhead, Mantas &amp; Mines',
-    'endless.wave56': '👑 <strong>Wave 5–6+</strong><br/>Abyss &amp; Royal Castle',
-    'endless.rewardNote': 'Every new wave grants <strong>+3 🟡 Buttons</strong>, and every 2 waves restores <strong>+1 ♥</strong>!',
+    'endless.title': '♾️ Endless Feast 2.0',
+    'endless.sub': '4-Biome Journey, Stage 4 Empress, Boss Waves & ×2/×3 Prestige!',
+    'endless.wave12': '☀️ <strong>4 Live Biomes</strong><br/>Reef → Wreck → Abyss → Castle',
+    'endless.wave34': '👑 <strong>Boss Wave (every 4)</strong><br/>Stage 4 &amp; Shark King!',
+    'endless.wave56': '♻️ <strong>Prestige ×2/×3</strong><br/>100% Stage 4 = new cycle!',
+    'endless.rewardNote': 'Switch biomes &amp; heal <strong>+1 ♥</strong> every 2 waves; filling Stage 4 triggers permanent <strong>×2, ×3, ×4</strong> score Prestige!',
     'endless.emptyLb': 'No scores yet — dive in and set the first Top 5 record!',
     'endless.waveLabel': 'Wave {n}',
+    'endless.wavePrestigeLabel': 'Wave {n} • ×{p}',
     'endless.ptsUnit': '{score} pts',
-    'endless.startBtn': '▶ Start Endless Feast!',
+    'endless.startBtn': '▶ Start Endless Feast 2.0!',
 
     'update.ready': '✨ New game version ready!',
     'update.apply': 'Update',
@@ -374,6 +415,7 @@ const STRINGS = {
     'end.grandFinaleComplete': '👑 Grand Finale Cleared!',
     'end.gameOver': 'Adventure Over!',
     'end.endlessTitle': 'Endless Feast — Wave {wave}!',
+    'end.endlessTitlePrestige': 'Endless Feast — Wave {wave} (Prestige ×{p})!',
     'end.top5': '🏆 #{rank} IN TOP 5!',
     'end.endlessDefaultSub': 'Awesome endless run — dive back in to beat your record!',
     'end.w1Win3': 'Champion of World 1! Set sail for World 2 — the Corrugated Shipwreck!',
@@ -412,9 +454,9 @@ const STRINGS = {
     'credits.statBadges': '🏅 Felt Badges',
     'credits.statButtons': '🟡 Button Vault',
     'credits.note1': '<strong>✂️ Handcrafted Chronicle:</strong> stitched from felt, cut from corrugated cardboard, lit with tissue paper, and gilded with gold foil.',
-    'credits.note2': '4 Worlds • 12 Levels • 5 Playable Fish • 21 Species • 24 Felt Badges • 4 Musical Themes',
+    'credits.note2': '4 Worlds • 12 Levels • 5 Playable Fish • 21 Species • 66 Felt Badges • 4 Musical Themes',
     'credits.thanks': 'Thank you for swimming through Paper Reef with us! 🐠✨',
-    'credits.btnEndless': '♾️ Endless Feast',
+    'credits.btnEndless': '♾️ Endless Feast 2.0',
     'credits.btnMap': '🗺️ Back to Map',
 
     'toast.hapticsOn': 'HAPTICS ENABLED',
@@ -448,6 +490,14 @@ const STRINGS = {
     'game.wave6': '👑 WAVE 6: GOLDEN KOI & CRYSTAL SWORDFISH! (+3 🟡{heal})',
     'game.waveN': '🌊 WAVE {wave}! (+3 🟡{heal})',
     'game.wavePopup': 'WAVE {wave}! +3 🟡',
+    'game.endlessWreckWave': '🏴‍☠️ WAVE {wave}: SUNKEN SHIPWRECK! CHEST, MANTAS & MINES! (+3 🟡)',
+    'game.endlessBossWave': '👑 BOSS WAVE {wave}: CROWNED SHARK KING INCOMING! (+5 🟡{heal})',
+    'game.endlessAbyssWave': '✨ WAVE {wave}: GLOWING OLED ABYSS! CATCH FIREFLIES! (+3 🟡{heal})',
+    'game.endlessInkWave': '🐙 WAVE {wave}: OCTOPUS AMBUSH! CLEAR INK WITH DASH! (+3 🟡{heal})',
+    'game.endlessPalaceWave': '👑 WAVE {wave}: ROYAL GOLD RUSH! KOI & SWORDFISH! (+3 🟡{heal})',
+    'game.endlessTurboLoop': '🚀 WAVE {wave}: TURBO LOOP {loop}! FASTER SHARKS! (+3 🟡{heal})',
+    'game.prestigeBurst': '♻️ PRESTIGE ×{n}!',
+    'game.prestigeToast': '♻️ PRESTIGE CYCLE ×{n}! ALL POINTS ×{n} + SHIELD + 1 ♥!',
     'game.kingIncoming': '👑 THE CROWNED SHARK KING APPROACHES — CHOMP HIM!',
     'game.pufferHitShort': 'OUCH! PUFFER!',
     'game.pufferHitLong': 'A puffed-up Pom-Pom Puffer poked you!',
@@ -602,11 +652,11 @@ const EN_LEVELS = {
     introToast: '👑 GRAND FINALE! GROW TO STAGE 4 AND CHOMP THE SHARK KING!'
   },
   endless: {
-    title: 'Endless Feast (Arcade)',
+    title: 'Endless Feast 2.0 (Arcade)',
     shortName: 'Endless Feast',
-    tagline: 'Non-stop escalating waves — from Sunny Reef through Shipwreck, Glowing Abyss & Royal Castle!',
-    badges: ['Escalating Waves', 'Top 5', 'Gold Buttons'],
-    introToast: 'ENDLESS FEAST — WAVE 1! SURVIVE AS LONG AS YOU CAN!'
+    tagline: 'Journey through all 4 Worlds live, evolve to Stage 4 Empress, battle Boss Waves & trigger ×2/×3 Prestige!',
+    badges: ['4 Live Biomes', 'Boss Every 4 Waves', 'Prestige ×2/×3'],
+    introToast: 'ENDLESS FEAST 2.0 — WAVE 1! GROW TO EMPRESS & PRESTIGE!'
   }
 };
 
@@ -751,11 +801,21 @@ const EN_ATLAS = {
   shark_king: {
     name: 'Crowned Shark King',
     tierLabel: 'BOSS • Stage 4! 👑',
-    funFact: 'Ruler of the deep in sapphire felt and a paper crown! Only the GIANT OCEAN EMPRESS (Stage 4 in Level 12) can chomp him!'
+    funFact: 'Ruler of the deep in sapphire felt and a paper crown! Only the GIANT OCEAN EMPRESS (Stage 4 in Level 12 & Endless) can chomp him!'
   }
 };
 
+const EN_RANKS = {
+  apprentice: 'Needle Apprentice',
+  stitcher: 'Reef Tailor',
+  artisan: 'Papercraft Artisan',
+  master: 'Master of Felt',
+  grandmaster: 'Diorama Grandmaster',
+  legend: 'Legend of the Paper Ocean'
+};
+
 const EN_BADGES = {
+  // Campaign (18)
   first_bite: { name: 'First Chomp', desc: 'Eat your very first Origami fish.' },
   sun_queen: { name: 'Sunny Reef Queen', desc: 'Clear Level 1.' },
   ribbon_rider: { name: 'Ribbon Rider', desc: 'Clear Level 2.' },
@@ -763,23 +823,71 @@ const EN_BADGES = {
   wreck_captain: { name: 'Wreck Captain', desc: 'Clear Level 4: Sunken Deck.' },
   yarn_sapper: { name: 'Yarn Sapper', desc: 'Clear Level 5: Yarn Anchorage.' },
   octopus_tamer: { name: 'Octopus Tamer', desc: 'Clear Level 6: Octopus Cabin.' },
-  ink_buster: { name: 'Wind in Your Fins', desc: 'Clear 3 tissue ink clouds using DASH.' },
   abyss_diver: { name: 'Abyss Diver', desc: 'Clear Level 7: Tissue Trench.' },
   lantern_dodger: { name: 'Lantern Dodger', desc: 'Clear Level 8: Angler Lanterns.' },
   aurora_queen: { name: 'Aurora Queen', desc: 'Clear Level 9: Abyss Aurora.' },
-  firefly_feast: { name: 'Firefly Feast', desc: 'Eat 15 Origami Fireflies in total.' },
   castle_guest: { name: 'Royal Castle Guest', desc: 'Clear Level 10: Golden Courtyard.' },
   stained_glass_dancer: { name: 'Stained-Glass Dancer', desc: 'Clear Level 11: Stained-Glass Gallery.' },
   ocean_empress: { name: 'Ocean Empress!', desc: 'Clear Level 12: Paper Reef Grand Finale!' },
-  king_chomp: { name: 'Crown of the Victor', desc: 'Chomp the Crowned Shark King at Stage 4!' },
   star_collector: { name: 'Star Vault', desc: 'Earn 6 total stars across the campaign.' },
   perfectionist: { name: 'Master of Felt', desc: 'Earn at least 12 total stars.' },
+  star_24: { name: 'Golden Constellation', desc: 'Earn 24 total stars across the campaign.' },
+  star_36_all: { name: 'Absolute Perfection 36⭐', desc: 'Earn all 36/36 stars across every single campaign level!' },
+  all_worlds_cleared: { name: '4-World Voyager', desc: 'Clear all 12 campaign levels.' },
+
+  // Skill, Combo & Hunter (23)
+  ink_buster: { name: 'Wind in Your Fins', desc: 'Clear 3 tissue ink clouds using DASH.' },
+  ink_hurricane: { name: 'Tissue Typhoon', desc: 'Clear 25 tissue ink clouds in total with DASH.' },
   rainbow_wave: { name: 'Rainbow Wave!', desc: 'Build a combo all the way to Rainbow Wave x3.' },
-  pearl_hunter: { name: 'Pearl Hunter', desc: 'Collect 5 pearls from Paper Clams.' },
+  rainbow_master: { name: 'Rainbow Tempest', desc: 'Trigger Rainbow Wave x3 a total of 15 times.' },
+  combo_15: { name: 'Hot Streak x15', desc: 'Reach a 15-chomp combo streak (Combo x15).' },
+  combo_30: { name: 'Unstoppable x30', desc: 'Reach a blazing 30-chomp combo streak (Combo x30)!' },
+  combo_50: { name: 'Ocean Comet x50', desc: 'Keep an unbroken Combo streak all the way to x50!' },
+  near_miss_5: { name: 'Close Call!', desc: 'Pull off 5 Near-Miss dodges ("CLOSE!") past predators or mines.' },
+  near_miss_25: { name: 'Shark Ballerina', desc: 'Pull off 25 total Near-Miss dodges.' },
+  near_miss_75: { name: 'Reef Daredevil', desc: 'Pull off 75 total Near-Miss dodges — nerves of steel!' },
+  near_miss_run_8: { name: 'Edge Dancer', desc: 'Score at least 8 Near-Miss dodges in a single run.' },
+  flawless_1: { name: 'Untouched', desc: 'Clear any campaign level without losing a single heart!' },
+  flawless_6: { name: 'Untouchable Fin', desc: 'Clear 6 campaign levels without losing a heart.' },
+  flawless_finale: { name: 'Flawless Empress', desc: 'Clear Level 12 (Grand Finale) without losing a single heart!' },
+  king_chomp: { name: 'Crown of the Victor', desc: 'Chomp the Crowned Shark King at Stage 4!' },
+  king_slayer_5: { name: 'Dethroner of Kings', desc: 'Chomp the Crowned Shark King 5 times in total (Finale or Endless)!' },
   crab_feast: { name: 'Crab Feast', desc: 'Eat 3 Clothespin Crabs at Stage 3.' },
-  fashion_fish: { name: 'Fancy Fish', desc: 'Unlock a new fish or accessory in the Workshop.' },
+  crab_banquet: { name: 'Clothespin Banquet', desc: 'Eat 20 Clothespin Crabs in total.' },
+  predator_eater_eel: { name: 'Shoelace Knotter', desc: 'Chomp 8 Shoelace Eels in total at Stage 3+.' },
+  predator_eater_sword: { name: 'Foil Fencer', desc: 'Chomp 10 Crystal Swordfish in total.' },
+  predator_eater_angler: { name: 'Abyss Lantern Hunter', desc: 'Chomp 10 Lantern Anglerfish in total.' },
+  predator_eater_octo: { name: 'Octopus Hunter', desc: 'Chomp 8 Knit-Glove Octopuses in total.' },
+  shark_eater_empress: { name: 'Shark Bane', desc: 'As Stage 4 Empress, chomp 6 Whale Sharks or Hammerheads!' },
+
+  // Endless 2.0 (10)
   endless_survivor: { name: 'Endless Rider', desc: 'Score at least 3,000 pts in Endless Feast.' },
-  atlas_keeper: { name: 'Atlas Curator', desc: 'Discover all 21 entries in the Cutout Atlas.' }
+  endless_10k: { name: 'Wave Veteran (10k)', desc: 'Score 10,000 pts in a single Endless Feast run.' },
+  endless_25k: { name: 'Sovereign of the Deep (25k)', desc: 'Score 25,000 pts in a single Endless Feast run!' },
+  endless_50k: { name: 'Paper Ocean Deity (50k)', desc: 'Break the legendary 50,000 pts barrier in Endless Feast!' },
+  endless_wave_5: { name: 'Abyss Plunge', desc: 'Reach Wave 5 (Glowing Abyss) in Endless Feast.' },
+  endless_wave_8: { name: '4-Biome Circuit', desc: 'Reach Wave 8 (Royal Castle + Boss) in Endless Feast.' },
+  endless_wave_12: { name: 'Turbo Loop (Wave 12)', desc: 'Survive to Wave 12 in Loop II of Endless Feast!' },
+  endless_wave_16: { name: 'Eternal Legend (Wave 16)', desc: 'Survive all the way to Wave 16 in Endless Feast — pure mastery!' },
+  endless_prestige_2: { name: 'Prestige Rebirth ×2', desc: 'Reach Prestige Cycle ×2 in Endless Feast (fill Stage 4)!' },
+  endless_prestige_3: { name: 'Infinite Cycle ×3', desc: 'Reach Prestige Cycle ×3 in a single Endless Feast run!' },
+
+  // Collection & Mastery (15)
+  firefly_feast: { name: 'Firefly Feast', desc: 'Eat 15 Origami Fireflies in total.' },
+  koi_harvester: { name: 'Golden Koi Harvest', desc: 'Eat 30 Golden Origami Koi in total.' },
+  pearl_hunter: { name: 'Pearl Hunter', desc: 'Collect 5 pearls from Paper Clams.' },
+  pearl_baroness: { name: 'Pearl Baroness', desc: 'Collect 25 pearls from Paper Clams in total.' },
+  gold_pearl_5: { name: 'Golden Clam Radiance', desc: 'Collect 5 rare Golden Pearls in total.' },
+  feast_150: { name: 'Big Appetite (150)', desc: 'Eat 150 creatures in total across all modes.' },
+  feast_500: { name: 'Insatiable Reef (500)', desc: 'Eat 500 creatures in total — a true feast!' },
+  feast_1500: { name: 'Paper Devourer (1500)', desc: 'Eat 1,500 cutouts in total — living legend!' },
+  fashion_fish: { name: 'Fancy Fish', desc: 'Unlock a new fish or accessory in the Workshop.' },
+  all_heroes: { name: 'Full Craft School', desc: 'Unlock all 5 playable fish in the Workshop.' },
+  all_accessories: { name: 'Royal Wardrobe', desc: 'Unlock all 5 animated accessories in the Workshop.' },
+  hero_mastery_all: { name: 'Master of Every Fish', desc: 'Clear at least 1 campaign level with each of the 5 playable fish!' },
+  atlas_keeper: { name: 'Atlas Curator', desc: 'Discover all 21 entries in the Cutout Atlas.' },
+  atlas_gourmet: { name: '100% Atlas Gourmet', desc: 'Taste (eat at least once) ALL 13 edible species in the Atlas!' },
+  veteran_30_runs: { name: 'Seasoned Swimmer (30 runs)', desc: 'Play 30 total runs across Campaign or Endless Feast.' }
 };
 
 export function tr(key, vars = null) {
@@ -803,7 +911,7 @@ export function tStageName(stageNum, isEndless = false) {
       : stageNum === 2 ? 'Etap 2: Średnia'
         : 'Etap 1: Malutka';
   const base = currentLang === 'en' ? (EN_STAGES[stageNum] || EN_STAGES[1]) : plFallback;
-  return (isEndless && stageNum >= 3) ? `${base} (∞)` : base;
+  return (isEndless && stageNum >= 4) ? `${base} (∞)` : base;
 }
 
 export function tWorld(wm) {
@@ -848,6 +956,12 @@ export function tBadge(b) {
   return { name: b.name, desc: b.desc };
 }
 
+export function tCraftRank(r) {
+  if (!r) return '';
+  if (currentLang === 'en' && EN_RANKS[r.id]) return EN_RANKS[r.id];
+  return r.name;
+}
+
 export function applyStaticI18n(root = typeof document !== 'undefined' ? document : null) {
   if (!root) return;
   if (root.documentElement) root.documentElement.lang = currentLang;
@@ -868,4 +982,4 @@ export function applyStaticI18n(root = typeof document !== 'undefined' ? documen
   }
 }
 
-export const I18N_CATALOGS = { STRINGS, EN_STAGES, EN_WORLDS, EN_LEVELS, EN_HEROES, EN_ACCESSORIES, EN_ATLAS, EN_BADGES };
+export const I18N_CATALOGS = { STRINGS, EN_STAGES, EN_WORLDS, EN_LEVELS, EN_HEROES, EN_ACCESSORIES, EN_ATLAS, EN_BADGES, EN_RANKS };

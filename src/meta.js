@@ -248,17 +248,58 @@ export const ATLAS_SPECIES = [
   }
 ];
 
+// Helper: count how many species have been eaten at least once or sum eaten counts
+const _eaten = (d, id) => d.atlas?.[id]?.eaten || 0;
+const _totalEaten = (d) => {
+  const fromTotals = d.totals?.totalFishEaten || 0;
+  const fromAtlas = Object.values(d.atlas || {}).reduce((acc, e) => acc + (e?.eaten || 0), 0);
+  return Math.max(fromTotals, fromAtlas);
+};
+const _bestEndlessScore = (d) => d.endlessTop5?.[0]?.score || 0;
+const _bestEndlessWave = (d) => Math.max(
+  d.totals?.bestEndlessWave || 0,
+  ...(d.endlessTop5 || []).map((r) => r.wave || 0)
+);
+const _bestEndlessPrestige = (d) => Math.max(
+  d.totals?.bestEndlessPrestige || 1,
+  ...(d.endlessTop5 || []).map((r) => r.prestige || 1)
+);
+const _completedLevelsCount = (d) => Object.values(d.levels || {}).filter((lv) => lv?.completed).length;
+
+export const CRAFT_RANKS = [
+  { min: 0,  id: 'apprentice',  icon: '🪡', name: 'Czeladniczka Igły' },
+  { min: 10, id: 'stitcher',    icon: '🧵', name: 'Krawcowa Rafy' },
+  { min: 22, id: 'artisan',     icon: '✂️', name: 'Artystka Wycinanek' },
+  { min: 36, id: 'master',      icon: '🌟', name: 'Mistrzyni Filcu' },
+  { min: 52, id: 'grandmaster', icon: '👑', name: 'Arcymistrzyni Dioramy' },
+  { min: 66, id: 'legend',      icon: '💎', name: 'Legenda Papierowego Oceanu' }
+];
+
+export function getCraftRank(earnedCount) {
+  let res = CRAFT_RANKS[0];
+  for (const r of CRAFT_RANKS) {
+    if (earnedCount >= r.min) res = r;
+  }
+  return res;
+}
+
 export const BADGES = [
+  // ========== CAMPAIGN & WORLDS (16) ==========
   {
     id: 'first_bite',
+    tier: 'bronze',
+    cat: 'campaign',
     icon: '🐠',
     name: 'Pierwsze Chapnięcie',
     desc: 'Zjedz pierwszą rybkę Origami.',
     reward: 5,
+    progress: (d) => [Math.min(1, d.totals?.origami || 0), 1],
     check: (d) => (d.totals?.origami || 0) >= 1
   },
   {
     id: 'sun_queen',
+    tier: 'bronze',
+    cat: 'campaign',
     icon: '☀️',
     name: 'Królowa Słonecznej Rafy',
     desc: 'Ukończ Poziom 1.',
@@ -267,6 +308,8 @@ export const BADGES = [
   },
   {
     id: 'ribbon_rider',
+    tier: 'bronze',
+    cat: 'campaign',
     icon: '🎀',
     name: 'Ujeżdżaczka Wstążek',
     desc: 'Ukończ Poziom 2.',
@@ -275,6 +318,8 @@ export const BADGES = [
   },
   {
     id: 'reef_legend',
+    tier: 'bronze',
+    cat: 'campaign',
     icon: '🏆',
     name: 'Legenda Świata 1',
     desc: 'Ukończ Poziom 3.',
@@ -283,6 +328,8 @@ export const BADGES = [
   },
   {
     id: 'wreck_captain',
+    tier: 'bronze',
+    cat: 'campaign',
     icon: '🏴‍☠️',
     name: 'Kapitan Wraku',
     desc: 'Ukończ Poziom 4: Pokład Wraku.',
@@ -291,6 +338,8 @@ export const BADGES = [
   },
   {
     id: 'yarn_sapper',
+    tier: 'bronze',
+    cat: 'campaign',
     icon: '🧶',
     name: 'Saperka Włóczki',
     desc: 'Ukończ Poziom 5: Kotwicowisko Włóczki.',
@@ -299,6 +348,8 @@ export const BADGES = [
   },
   {
     id: 'octopus_tamer',
+    tier: 'silver',
+    cat: 'campaign',
     icon: '🐙',
     name: 'Pogromczyni Ośmiornicy',
     desc: 'Ukończ Poziom 6: Kajuta Ośmiornicy.',
@@ -306,15 +357,9 @@ export const BADGES = [
     check: (d) => !!d.levels?.level6?.completed
   },
   {
-    id: 'ink_buster',
-    icon: '💨',
-    name: 'Wiatr w Płetwach',
-    desc: 'Rozwiej Zrywem 3 chmury tuszu z bibułki.',
-    reward: 14,
-    check: (d) => (d.totals?.inkCleared || 0) >= 3
-  },
-  {
     id: 'abyss_diver',
+    tier: 'bronze',
+    cat: 'campaign',
     icon: '🌌',
     name: 'Nurek Głębin',
     desc: 'Ukończ Poziom 7: Bibułkowy Jar.',
@@ -323,6 +368,8 @@ export const BADGES = [
   },
   {
     id: 'lantern_dodger',
+    tier: 'silver',
+    cat: 'campaign',
     icon: '🏮',
     name: 'Pogromczyni Latarni',
     desc: 'Ukończ Poziom 8: Latarnie Żabnic.',
@@ -331,6 +378,8 @@ export const BADGES = [
   },
   {
     id: 'aurora_queen',
+    tier: 'silver',
+    cat: 'campaign',
     icon: '✨',
     name: 'Królowa Zorzy Głębin',
     desc: 'Ukończ Poziom 9: Zorza Głębin.',
@@ -338,15 +387,9 @@ export const BADGES = [
     check: (d) => !!d.levels?.level9?.completed
   },
   {
-    id: 'firefly_feast',
-    icon: '💡',
-    name: 'Świetlikowa Uczta',
-    desc: 'Zjedz łącznie 15 Origami-Świetlików.',
-    reward: 15,
-    check: (d) => (d.totals?.fireflies || 0) >= 15
-  },
-  {
     id: 'castle_guest',
+    tier: 'silver',
+    cat: 'campaign',
     icon: '🏰',
     name: 'Gość Złotego Zamku',
     desc: 'Ukończ Poziom 10: Złoty Dziedziniec.',
@@ -355,6 +398,8 @@ export const BADGES = [
   },
   {
     id: 'stained_glass_dancer',
+    tier: 'silver',
+    cat: 'campaign',
     icon: '🪟',
     name: 'Tancerka Witraży',
     desc: 'Ukończ Poziom 11: Witrażowa Galeria.',
@@ -363,6 +408,8 @@ export const BADGES = [
   },
   {
     id: 'ocean_empress',
+    tier: 'gold',
+    cat: 'campaign',
     icon: '👑',
     name: 'Cesarzowa Oceanu!',
     desc: 'Ukończ Poziom 12: Wielki Finał Papierowej Rafy!',
@@ -370,55 +417,521 @@ export const BADGES = [
     check: (d) => !!d.levels?.level12?.completed
   },
   {
-    id: 'king_chomp',
-    icon: '🦈',
-    name: 'Korona dla Zwyciężczyni',
-    desc: 'Schrup Króla Rekinów w Koronie na Etapie 4!',
-    reward: 30,
-    check: (d) => (d.totals?.kingChomps || 0) >= 1
-  },
-  {
     id: 'star_collector',
+    tier: 'bronze',
+    cat: 'campaign',
     icon: '⭐',
     name: 'Gwiazdkowy Skarbiec',
     desc: 'Zdobądź łącznie 6 gwiazdek w kampanii.',
     reward: 12,
+    progress: (d, st) => [st.getTotalStars(), 6],
     check: (d, st) => st.getTotalStars() >= 6
   },
   {
     id: 'perfectionist',
+    tier: 'silver',
+    cat: 'campaign',
     icon: '🌟',
     name: 'Mistrzyni Filcu',
     desc: 'Zdobądź łącznie co najmniej 12 gwiazdek.',
     reward: 25,
+    progress: (d, st) => [st.getTotalStars(), 12],
     check: (d, st) => st.getTotalStars() >= 12
   },
   {
+    id: 'star_24',
+    tier: 'gold',
+    cat: 'campaign',
+    icon: '💫',
+    name: 'Złoty Gwiazdozbiór',
+    desc: 'Zdobądź łącznie 24 gwiazdki w kampanii.',
+    reward: 35,
+    progress: (d, st) => [st.getTotalStars(), 24],
+    check: (d, st) => st.getTotalStars() >= 24
+  },
+  {
+    id: 'star_36_all',
+    tier: 'diamond',
+    cat: 'campaign',
+    icon: '💎',
+    name: 'Absolutna Perfekcja 36⭐',
+    desc: 'Zdobądź komplet 36/36 gwiazdek we wszystkich 12 poziomach!',
+    reward: 80,
+    progress: (d, st) => [st.getTotalStars(), 36],
+    check: (d, st) => st.getTotalStars() >= 36
+  },
+  {
+    id: 'all_worlds_cleared',
+    tier: 'gold',
+    cat: 'campaign',
+    icon: '🗺️',
+    name: 'Podróżniczka 4 Światów',
+    desc: 'Ukończ wszystkie 12 poziomów kampanii.',
+    reward: 40,
+    progress: (d) => [_completedLevelsCount(d), 12],
+    check: (d) => _completedLevelsCount(d) >= 12
+  },
+
+  // ========== SKILL, COMBO & HUNTER CHALLENGES (20) ==========
+  {
+    id: 'ink_buster',
+    tier: 'bronze',
+    cat: 'skill',
+    icon: '💨',
+    name: 'Wiatr w Płetwach',
+    desc: 'Rozwiej Zrywem 3 chmury tuszu z bibułki.',
+    reward: 14,
+    progress: (d) => [d.totals?.inkCleared || 0, 3],
+    check: (d) => (d.totals?.inkCleared || 0) >= 3
+  },
+  {
+    id: 'ink_hurricane',
+    tier: 'gold',
+    cat: 'skill',
+    icon: '🌪️',
+    name: 'Tajfun z Bibułki',
+    desc: 'Rozwiej Zrywem łącznie 25 chmur tuszu.',
+    reward: 30,
+    progress: (d) => [d.totals?.inkCleared || 0, 25],
+    check: (d) => (d.totals?.inkCleared || 0) >= 25
+  },
+  {
     id: 'rainbow_wave',
+    tier: 'bronze',
+    cat: 'skill',
     icon: '🌈',
     name: 'Tęczowa Fala!',
     desc: 'Rozpędź kombo aż do Tęczowej Fali x3.',
     reward: 10,
+    progress: (d) => [d.totals?.rainbowWaves || 0, 1],
     check: (d) => (d.totals?.rainbowWaves || 0) >= 1
   },
   {
-    id: 'pearl_hunter',
-    icon: '🦪',
-    name: 'Łowczyni Pereł',
-    desc: 'Zbierz łącznie 5 pereł z małży.',
-    reward: 10,
-    check: (d) => (d.totals?.pearls || 0) >= 5
+    id: 'rainbow_master',
+    tier: 'gold',
+    cat: 'skill',
+    icon: '🎇',
+    name: 'Tęczowa Burza',
+    desc: 'Uruchom Tęczową Falę x3 łącznie 15 razy.',
+    reward: 32,
+    progress: (d) => [d.totals?.rainbowWaves || 0, 15],
+    check: (d) => (d.totals?.rainbowWaves || 0) >= 15
+  },
+  {
+    id: 'combo_15',
+    tier: 'silver',
+    cat: 'skill',
+    icon: '🔥',
+    name: 'Gorąca Seria x15',
+    desc: 'Osiągnij serię 15 chrupnięć pod rząd (Combo x15).',
+    reward: 20,
+    progress: (d) => [d.totals?.bestCombo || 0, 15],
+    check: (d) => (d.totals?.bestCombo || 0) >= 15
+  },
+  {
+    id: 'combo_30',
+    tier: 'gold',
+    cat: 'skill',
+    icon: '⚡',
+    name: 'Niepowstrzymana x30',
+    desc: 'Osiągnij obłędną serię 30 chrupnięć pod rząd (Combo x30)!',
+    reward: 40,
+    progress: (d) => [d.totals?.bestCombo || 0, 30],
+    check: (d) => (d.totals?.bestCombo || 0) >= 30
+  },
+  {
+    id: 'combo_50',
+    tier: 'diamond',
+    cat: 'skill',
+    icon: '☄️',
+    name: 'Kometa Oceanu x50',
+    desc: 'Utrzymaj nieprzerwane Combo aż do x50 w jednej grze!',
+    reward: 70,
+    progress: (d) => [d.totals?.bestCombo || 0, 50],
+    check: (d) => (d.totals?.bestCombo || 0) >= 50
+  },
+  {
+    id: 'near_miss_5',
+    tier: 'bronze',
+    cat: 'skill',
+    icon: '😅',
+    name: 'O Włos!',
+    desc: 'Wykonaj 5 uników Near-Miss („UFF!”) tuż przy drapieżniku lub minie.',
+    reward: 12,
+    progress: (d) => [d.totals?.nearMisses || 0, 5],
+    check: (d) => (d.totals?.nearMisses || 0) >= 5
+  },
+  {
+    id: 'near_miss_25',
+    tier: 'silver',
+    cat: 'skill',
+    icon: '🩰',
+    name: 'Baletnica wśród Rekinów',
+    desc: 'Wykonaj łącznie 25 uników Near-Miss.',
+    reward: 25,
+    progress: (d) => [d.totals?.nearMisses || 0, 25],
+    check: (d) => (d.totals?.nearMisses || 0) >= 25
+  },
+  {
+    id: 'near_miss_75',
+    tier: 'diamond',
+    cat: 'skill',
+    icon: '🕶️',
+    name: 'Kaskaderka Rafy',
+    desc: 'Wykonaj łącznie 75 uników Near-Miss — stalowe nerwy!',
+    reward: 60,
+    progress: (d) => [d.totals?.nearMisses || 0, 75],
+    check: (d) => (d.totals?.nearMisses || 0) >= 75
+  },
+  {
+    id: 'near_miss_run_8',
+    tier: 'gold',
+    cat: 'skill',
+    icon: '🎯',
+    name: 'Taniec na Krawędzi',
+    desc: 'Zrób co najmniej 8 uników Near-Miss w jednej grze.',
+    reward: 35,
+    progress: (d) => [d.totals?.bestNearMissRun || 0, 8],
+    check: (d) => (d.totals?.bestNearMissRun || 0) >= 8
+  },
+  {
+    id: 'flawless_1',
+    tier: 'silver',
+    cat: 'skill',
+    icon: '🛡️',
+    name: 'Bez Draśnięcia',
+    desc: 'Ukończ dowolny poziom kampanii bez utraty ani jednego serduszka!',
+    reward: 22,
+    progress: (d) => [d.totals?.flawlessWins || 0, 1],
+    check: (d) => (d.totals?.flawlessWins || 0) >= 1
+  },
+  {
+    id: 'flawless_6',
+    tier: 'gold',
+    cat: 'skill',
+    icon: '🪽',
+    name: 'Nietykalna Płetwa',
+    desc: 'Wygraj 6 poziomów kampanii bez utraty serduszka.',
+    reward: 45,
+    progress: (d) => [d.totals?.flawlessWins || 0, 6],
+    check: (d) => (d.totals?.flawlessWins || 0) >= 6
+  },
+  {
+    id: 'flawless_finale',
+    tier: 'diamond',
+    cat: 'skill',
+    icon: '👑',
+    name: 'Nieskazitelna Cesarzowa',
+    desc: 'Ukończ Poziom 12 (Wielki Finał) bez utraty ani jednego serduszka!',
+    reward: 75,
+    progress: (d) => [d.totals?.flawlessFinale || 0, 1],
+    check: (d) => (d.totals?.flawlessFinale || 0) >= 1
+  },
+  {
+    id: 'king_chomp',
+    tier: 'gold',
+    cat: 'skill',
+    icon: '🦈',
+    name: 'Korona dla Zwyciężczyni',
+    desc: 'Schrup Króla Rekinów w Koronie na Etapie 4!',
+    reward: 30,
+    progress: (d) => [d.totals?.kingChomps || 0, 1],
+    check: (d) => (d.totals?.kingChomps || 0) >= 1
+  },
+  {
+    id: 'king_slayer_5',
+    tier: 'diamond',
+    cat: 'skill',
+    icon: '⚔️',
+    name: 'Detronizatorka Królów',
+    desc: 'Schrup Króla Rekinów łącznie 5 razy (w Finale lub Wiecznej Uczcie)!',
+    reward: 75,
+    progress: (d) => [d.totals?.kingChomps || 0, 5],
+    check: (d) => (d.totals?.kingChomps || 0) >= 5
   },
   {
     id: 'crab_feast',
+    tier: 'bronze',
+    cat: 'skill',
     icon: '🦀',
     name: 'Krabowa Uczta',
     desc: 'Zjedz 3 Kraby-Spinacze na Etapie 3.',
     reward: 12,
-    check: (d) => (d.totals?.crabs || 0) >= 3
+    progress: (d) => [Math.max(d.totals?.crabs || 0, _eaten(d, 'crab')), 3],
+    check: (d) => Math.max(d.totals?.crabs || 0, _eaten(d, 'crab')) >= 3
+  },
+  {
+    id: 'crab_banquet',
+    tier: 'silver',
+    cat: 'skill',
+    icon: '🦞',
+    name: 'Bankiet ze Spinaczy',
+    desc: 'Zjedz łącznie 20 Krabów-Spinaczy.',
+    reward: 25,
+    progress: (d) => [Math.max(d.totals?.crabs || 0, _eaten(d, 'crab')), 20],
+    check: (d) => Math.max(d.totals?.crabs || 0, _eaten(d, 'crab')) >= 20
+  },
+  {
+    id: 'predator_eater_eel',
+    tier: 'silver',
+    cat: 'skill',
+    icon: '🐍',
+    name: 'Supłaczka Węgorzy',
+    desc: 'Schrup łącznie 8 Węgorzy-Sznurówek na Etapie 3+.',
+    reward: 24,
+    progress: (d) => [Math.max(d.totals?.eels || 0, _eaten(d, 'eel')), 8],
+    check: (d) => Math.max(d.totals?.eels || 0, _eaten(d, 'eel')) >= 8
+  },
+  {
+    id: 'predator_eater_sword',
+    tier: 'gold',
+    cat: 'skill',
+    icon: '🗡️',
+    name: 'Szermierka z Folii',
+    desc: 'Schrup łącznie 10 Kryształowych Mieczników.',
+    reward: 32,
+    progress: (d) => [Math.max(d.totals?.swordfish || 0, _eaten(d, 'swordfish')), 10],
+    check: (d) => Math.max(d.totals?.swordfish || 0, _eaten(d, 'swordfish')) >= 10
+  },
+  {
+    id: 'predator_eater_angler',
+    tier: 'gold',
+    cat: 'skill',
+    icon: '🔦',
+    name: 'Pogromczyni Głębinowych Latarni',
+    desc: 'Schrup łącznie 10 Żabnic-Latarenek.',
+    reward: 32,
+    progress: (d) => [Math.max(d.totals?.anglers || 0, _eaten(d, 'angler')), 10],
+    check: (d) => Math.max(d.totals?.anglers || 0, _eaten(d, 'angler')) >= 10
+  },
+  {
+    id: 'predator_eater_octo',
+    tier: 'silver',
+    cat: 'skill',
+    icon: '🧤',
+    name: 'Łowczyni Ośmiornic',
+    desc: 'Schrup łącznie 8 Ośmiornic z Rękawiczki.',
+    reward: 26,
+    progress: (d) => [Math.max(d.totals?.octopuses || 0, _eaten(d, 'octopus')), 8],
+    check: (d) => Math.max(d.totals?.octopuses || 0, _eaten(d, 'octopus')) >= 8
+  },
+  {
+    id: 'shark_eater_empress',
+    tier: 'gold',
+    cat: 'skill',
+    icon: '🦷',
+    name: 'Postrach Rekinów',
+    desc: 'Jako Cesarzowa (Etap 4) schrup łącznie 6 Rekinów lub Rekinów-Młotów!',
+    reward: 40,
+    progress: (d) => [Math.max(d.totals?.sharks || 0, _eaten(d, 'shark') + _eaten(d, 'hammerhead')), 6],
+    check: (d) => Math.max(d.totals?.sharks || 0, _eaten(d, 'shark') + _eaten(d, 'hammerhead')) >= 6
+  },
+
+  // ========== ENDLESS 2.0 ENDGAME (10) ==========
+  {
+    id: 'endless_survivor',
+    tier: 'bronze',
+    cat: 'endless',
+    icon: '♾️',
+    name: 'Długa Fala',
+    desc: 'Zdobądź co najmniej 3 000 pkt w Wiecznej Uczcie.',
+    reward: 15,
+    progress: (d) => [_bestEndlessScore(d), 3000],
+    check: (d) => _bestEndlessScore(d) >= 3000
+  },
+  {
+    id: 'endless_10k',
+    tier: 'silver',
+    cat: 'endless',
+    icon: '🌊',
+    name: 'Weteranka Fal (10k)',
+    desc: 'Zdobądź 10 000 pkt w jednej Wiecznej Uczcie.',
+    reward: 28,
+    progress: (d) => [_bestEndlessScore(d), 10000],
+    check: (d) => _bestEndlessScore(d) >= 10000
+  },
+  {
+    id: 'endless_25k',
+    tier: 'gold',
+    cat: 'endless',
+    icon: '🔱',
+    name: 'Władczyni Bezmiaru (25k)',
+    desc: 'Zdobądź 25 000 pkt w jednej Wiecznej Uczcie!',
+    reward: 45,
+    progress: (d) => [_bestEndlessScore(d), 25000],
+    check: (d) => _bestEndlessScore(d) >= 25000
+  },
+  {
+    id: 'endless_50k',
+    tier: 'diamond',
+    cat: 'endless',
+    icon: '🌌',
+    name: 'Bóstwo Papierowego Oceanu (50k)',
+    desc: 'Przekrocz legendarne 50 000 pkt w Wiecznej Uczcie!',
+    reward: 90,
+    progress: (d) => [_bestEndlessScore(d), 50000],
+    check: (d) => _bestEndlessScore(d) >= 50000
+  },
+  {
+    id: 'endless_wave_5',
+    tier: 'bronze',
+    cat: 'endless',
+    icon: '✨',
+    name: 'Zanurzenie w Głębiny',
+    desc: 'Dotrzyj do Fali 5 (Świecące Głębiny) w Wiecznej Uczcie.',
+    reward: 16,
+    progress: (d) => [_bestEndlessWave(d), 5],
+    check: (d) => _bestEndlessWave(d) >= 5
+  },
+  {
+    id: 'endless_wave_8',
+    tier: 'silver',
+    cat: 'endless',
+    icon: '🏰',
+    name: 'Okrążenie 4 Biomów',
+    desc: 'Dotrzyj aż do Fali 8 (Królewski Zamek + Boss) w Wiecznej Uczcie.',
+    reward: 30,
+    progress: (d) => [_bestEndlessWave(d), 8],
+    check: (d) => _bestEndlessWave(d) >= 8
+  },
+  {
+    id: 'endless_wave_12',
+    tier: 'gold',
+    cat: 'endless',
+    icon: '🚀',
+    name: 'Turbo Pętla (Fala 12)',
+    desc: 'Przetrwaj do Fali 12 w przyspieszonej II Pętli Wiecznej Uczty!',
+    reward: 50,
+    progress: (d) => [_bestEndlessWave(d), 12],
+    check: (d) => _bestEndlessWave(d) >= 12
+  },
+  {
+    id: 'endless_wave_16',
+    tier: 'diamond',
+    cat: 'endless',
+    icon: '🌠',
+    name: 'Wieczna Legenda (Fala 16)',
+    desc: 'Przetrwaj aż do Fali 16 w Wiecznej Uczcie — czysty kunszt!',
+    reward: 85,
+    progress: (d) => [_bestEndlessWave(d), 16],
+    check: (d) => _bestEndlessWave(d) >= 16
+  },
+  {
+    id: 'endless_prestige_2',
+    tier: 'gold',
+    cat: 'endless',
+    icon: '♻️',
+    name: 'Odrodzenie Prestiżu ×2',
+    desc: 'Osiągnij Cykl Prestiżu ×2 w Wiecznej Uczcie (napełnij Etap 4)!',
+    reward: 38,
+    progress: (d) => [_bestEndlessPrestige(d), 2],
+    check: (d) => _bestEndlessPrestige(d) >= 2
+  },
+  {
+    id: 'endless_prestige_3',
+    tier: 'diamond',
+    cat: 'endless',
+    icon: '💠',
+    name: 'Nieskończony Cykl ×3',
+    desc: 'Wbij aż Cykl Prestiżu ×3 w jednej rozgrywce Wiecznej Uczty!',
+    reward: 80,
+    progress: (d) => [_bestEndlessPrestige(d), 3],
+    check: (d) => _bestEndlessPrestige(d) >= 3
+  },
+
+  // ========== COLLECTION, WORKSHOP & LONG-TERM MASTERY (14) ==========
+  {
+    id: 'firefly_feast',
+    tier: 'bronze',
+    cat: 'collection',
+    icon: '💡',
+    name: 'Świetlikowa Uczta',
+    desc: 'Zjedz łącznie 15 Origami-Świetlików.',
+    reward: 15,
+    progress: (d) => [d.totals?.fireflies || 0, 15],
+    check: (d) => (d.totals?.fireflies || 0) >= 15
+  },
+  {
+    id: 'koi_harvester',
+    tier: 'silver',
+    cat: 'collection',
+    icon: '🎏',
+    name: 'Złote Żniwa Karpi',
+    desc: 'Zjedz łącznie 30 Złotych Origami-Karpi.',
+    reward: 24,
+    progress: (d) => [d.totals?.koi || 0, 30],
+    check: (d) => (d.totals?.koi || 0) >= 30
+  },
+  {
+    id: 'pearl_hunter',
+    tier: 'bronze',
+    cat: 'collection',
+    icon: '🦪',
+    name: 'Łowczyni Pereł',
+    desc: 'Zbierz łącznie 5 pereł z małży.',
+    reward: 10,
+    progress: (d) => [d.totals?.pearls || 0, 5],
+    check: (d) => (d.totals?.pearls || 0) >= 5
+  },
+  {
+    id: 'pearl_baroness',
+    tier: 'gold',
+    cat: 'collection',
+    icon: '📿',
+    name: 'Królowa Naszyjników',
+    desc: 'Zbierz łącznie 25 pereł z małży.',
+    reward: 35,
+    progress: (d) => [d.totals?.pearls || 0, 25],
+    check: (d) => (d.totals?.pearls || 0) >= 25
+  },
+  {
+    id: 'gold_pearl_5',
+    tier: 'gold',
+    cat: 'collection',
+    icon: '🟡',
+    name: 'Złoty Blask Małży',
+    desc: 'Zdobądź łącznie 5 rzadkich Złotych Pereł.',
+    reward: 35,
+    progress: (d) => [d.totals?.goldPearls || 0, 5],
+    check: (d) => (d.totals?.goldPearls || 0) >= 5
+  },
+  {
+    id: 'feast_150',
+    tier: 'silver',
+    cat: 'collection',
+    icon: '🍽️',
+    name: 'Wielki Apetyt (150)',
+    desc: 'Zjedz łącznie 150 stworzeń we wszystkich trybach.',
+    reward: 18,
+    progress: (d) => [_totalEaten(d), 150],
+    check: (d) => _totalEaten(d) >= 150
+  },
+  {
+    id: 'feast_500',
+    tier: 'gold',
+    cat: 'collection',
+    icon: '🐋',
+    name: 'Nienasycona Rafa (500)',
+    desc: 'Zjedz łącznie 500 stworzeń — prawdziwa uczta!',
+    reward: 40,
+    progress: (d) => [_totalEaten(d), 500],
+    check: (d) => _totalEaten(d) >= 500
+  },
+  {
+    id: 'feast_1500',
+    tier: 'diamond',
+    cat: 'collection',
+    icon: '🌌',
+    name: 'Pożeraczka Papieru (1500)',
+    desc: 'Zjedz łącznie 1 500 wycinanek — absolutna legenda!',
+    reward: 85,
+    progress: (d) => [_totalEaten(d), 1500],
+    check: (d) => _totalEaten(d) >= 1500
   },
   {
     id: 'fashion_fish',
+    tier: 'bronze',
+    cat: 'collection',
     icon: '🎀',
     name: 'Rybka z Klasą',
     desc: 'Odblokuj nową rybkę lub dodatek w Pracowni.',
@@ -426,20 +939,73 @@ export const BADGES = [
     check: (d) => (d.unlockedHeroes?.length || 1) > 1 || (d.unlockedAccessories?.length || 1) > 1
   },
   {
-    id: 'endless_survivor',
-    icon: '♾️',
-    name: 'Długa Fala',
-    desc: 'Zdobądź co najmniej 3 000 pkt w Wiecznej Uczcie.',
-    reward: 15,
-    check: (d) => (d.endlessTop5?.[0]?.score || 0) >= 3000
+    id: 'all_heroes',
+    tier: 'gold',
+    cat: 'collection',
+    icon: '🐠',
+    name: 'Pełna Ławica Bohaterów',
+    desc: 'Odblokuj wszystkie 5 grywalnych rybek w Pracowni.',
+    reward: 40,
+    progress: (d) => [d.unlockedHeroes?.length || 1, HERO_SKINS.length],
+    check: (d) => (d.unlockedHeroes?.length || 1) >= HERO_SKINS.length
+  },
+  {
+    id: 'all_accessories',
+    tier: 'silver',
+    cat: 'collection',
+    icon: '🎩',
+    name: 'Królewska Garderoba',
+    desc: 'Odblokuj wszystkie 5 animowanych dodatków w Pracowni.',
+    reward: 30,
+    progress: (d) => [Math.max(0, (d.unlockedAccessories?.length || 1) - 1), ACCESSORIES.length - 1],
+    check: (d) => (d.unlockedAccessories?.length || 1) >= ACCESSORIES.length
+  },
+  {
+    id: 'hero_mastery_all',
+    tier: 'diamond',
+    cat: 'collection',
+    icon: '🎭',
+    name: 'Mistrzyni Wszystkich Rybek',
+    desc: 'Wygraj co najmniej 1 poziom kampanii każdą z 5 grywalnych rybek!',
+    reward: 65,
+    progress: (d) => [(d.totals?.heroesWonWith || []).length, HERO_SKINS.length],
+    check: (d) => (d.totals?.heroesWonWith || []).length >= HERO_SKINS.length
   },
   {
     id: 'atlas_keeper',
+    tier: 'gold',
+    cat: 'collection',
     icon: '📖',
     name: 'Kustoszka Atlasu',
     desc: 'Odkryj wszystkie 21 wpisów w Atlasie Wycinanek.',
     reward: 35,
+    progress: (d) => [ATLAS_SPECIES.filter((sp) => !!d.atlas?.[sp.id]?.seen).length, ATLAS_SPECIES.length],
     check: (d) => ATLAS_SPECIES.every((sp) => !!d.atlas?.[sp.id]?.seen)
+  },
+  {
+    id: 'atlas_gourmet',
+    tier: 'diamond',
+    cat: 'collection',
+    icon: '🍽️',
+    name: 'Smakoszka 100% Atlasu',
+    desc: 'Spróbuj (zjedz co najmniej raz) KAŻDEGO z 13 jadalnych gatunków w Atlasie!',
+    reward: 75,
+    progress: (d) => [
+      ATLAS_SPECIES.filter((sp) => sp.canEat && (d.atlas?.[sp.id]?.eaten || 0) > 0).length,
+      ATLAS_SPECIES.filter((sp) => sp.canEat).length
+    ],
+    check: (d) => ATLAS_SPECIES.filter((sp) => sp.canEat).every((sp) => (d.atlas?.[sp.id]?.eaten || 0) > 0)
+  },
+  {
+    id: 'veteran_30_runs',
+    tier: 'silver',
+    cat: 'collection',
+    icon: '🧭',
+    name: 'Stara Wyjadaczka (30 wypraw)',
+    desc: 'Rozegraj łącznie 30 wypraw (w kampanii lub Wiecznej Uczcie).',
+    reward: 25,
+    progress: (d) => [d.totals?.runs || 0, 30],
+    check: (d) => (d.totals?.runs || 0) >= 30
   }
 ];
 

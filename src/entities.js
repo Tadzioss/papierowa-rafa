@@ -71,11 +71,19 @@ export class ReefWorld {
   _buildRunMeta() {
     const h = this.hero;
     return {
+      heroId: h.heroId,
+      heartsLost: h.heartsLost || 0,
+      maxCombo: h.maxCombo || 0,
       origami: h.stats.origami,
       pearls: h.stats.pearls,
+      goldPearls: this.runMeta?.goldPearls || 0,
       crabs: this.runMeta?.eaten?.crab || 0,
       inkCleared: this.runMeta?.inkCleared || 0,
+      nearMisses: this.runMeta?.nearMisses || 0,
       hitRainbow: !!this.runMeta?.hitRainbow,
+      kingChomped: !!this.runMeta?.kingChomped,
+      endlessPrestige: this.prestige || 1,
+      endlessWave: this.wave || 1,
       seen: this.runMeta ? [...this.runMeta.seen] : [],
       eaten: this.runMeta ? { ...this.runMeta.eaten } : {}
     };
@@ -83,6 +91,13 @@ export class ReefWorld {
 
   _getStages() {
     return this.level?.hasStage4 ? SHARED_RULES.finaleStages : SHARED_RULES.stages;
+  }
+
+  _getScoreMult() {
+    const h = this.hero;
+    const surge = h.surgeLevel >= 2 ? 3 : h.surgeLevel === 1 ? 2 : 1;
+    const prestige = this.level?.isEndless ? (this.prestige || 1) : 1;
+    return surge * prestige;
   }
 
   applyEquippedCosmetics() {
@@ -105,7 +120,11 @@ export class ReefWorld {
   }
 
   reset(nextMode = 'playing', levelCfg = null) {
-    if (levelCfg) this.level = levelCfg;
+    if (levelCfg) {
+      this.level = levelCfg.isEndless
+        ? { ...levelCfg, population: { ...levelCfg.population }, timers: { ...levelCfg.timers } }
+        : levelCfg;
+    }
     this.mode = nextMode;
     const s0 = this._getStages()[0];
     const heroSkin = getHeroById(this.store?.data?.equippedHero);
@@ -179,7 +198,10 @@ export class ReefWorld {
       eaten: {},
       hitRainbow: false,
       inkCleared: 0,
-      kingChomped: false
+      nearMisses: 0,
+      goldPearls: 0,
+      kingChomped: false,
+      endlessPrestige: 1
     };
 
     this.koiCounter = 0;
@@ -187,10 +209,13 @@ export class ReefWorld {
     this.kingChomped = false;
     this.kingTimer = this.level.hasSharkKing ? 14.0 : 9999;
     this.auroraLevel = 0;
+    this.targetDarkness = this.level.darkness || 0;
     this.sound.setTheme(this.level.musicTheme || 'world1');
 
     this.wave = 1;
-    this.waveTimer = 24.0;
+    this.waveTimer = 22.0;
+    this.prestige = 1;
+    this.endlessEvent = null;
 
     this.fish = [];
     this.crabs = [];
@@ -458,7 +483,10 @@ export class ReefWorld {
     this._markSeen(kind);
     const cfg = SPECIES[kind];
     const fromLeft = forcedSide ? forcedSide === 'left' : Math.random() < 0.5;
-    const sp = cfg.speed[0] + Math.random() * (cfg.speed[1] - cfg.speed[0]);
+    const waveSpeedBoost = (this.level.isEndless && cfg.tier >= 3)
+      ? Math.min(1.42, 1 + (this.wave - 1) * 0.028)
+      : 1.0;
+    const sp = (cfg.speed[0] + Math.random() * (cfg.speed[1] - cfg.speed[0])) * waveSpeedBoost;
     const y = forcedY != null ? forcedY : (105 + Math.random() * (this.H - 245));
     const margin = (cfg.width || cfg.calmWidth) * 0.65 + 25;
     const x = randomX
@@ -679,6 +707,7 @@ export class ReefWorld {
           levelId: this.level.id,
           isEndless: !!this.level.isEndless,
           wave: this.wave,
+          prestige: this.prestige || 1,
           heroId: h.heroId,
           score: h.score,
           maxCombo: h.maxCombo,
@@ -854,6 +883,16 @@ export class ReefWorld {
       h.afterimageCd = 0;
     }
 
+    if (this.level.isEndless) {
+      const curD = this.level.darkness || 0;
+      const tgtD = this.targetDarkness || 0;
+      if (Math.abs(tgtD - curD) > 0.002) {
+        this.level.darkness = curD + (tgtD - curD) * Math.min(1, 2.2 * dt);
+      } else {
+        this.level.darkness = tgtD;
+      }
+    }
+
     const targetAurora = (this.level.darkness > 0 && h.surgeLevel > 0)
       ? (h.surgeLevel >= 2 ? 1.0 : 0.62)
       : 0;
@@ -1011,7 +1050,8 @@ export class ReefWorld {
   _triggerNearMiss(hx, hy, srcX, srcY) {
     const h = this.hero;
     this.nearMissGlobalCd = 0.75;
-    const mult = h.surgeLevel >= 2 ? 3 : h.surgeLevel === 1 ? 2 : 1;
+    if (this.runMeta) this.runMeta.nearMisses = (this.runMeta.nearMisses || 0) + 1;
+    const mult = this._getScoreMult();
     const pts = 25 * mult;
     h.score += pts;
     const mx = (hx + srcX) * 0.5;
@@ -1138,7 +1178,7 @@ export class ReefWorld {
           h.comboTimer = SHARED_RULES.comboWindow;
           h.chomp = 1.0;
           h.squash = 1.3;
-          const mult = h.surgeLevel >= 2 ? 3 : h.surgeLevel === 1 ? 2 : 1;
+          const mult = this._getScoreMult();
           const pts = SPECIES.eel.score * mult;
           h.score += pts;
           h.mass += SPECIES.eel.mass;
@@ -1243,7 +1283,7 @@ export class ReefWorld {
             h.comboTimer = SHARED_RULES.comboWindow;
             h.chomp = 1.0;
             h.squash = 1.32;
-            const mult = h.surgeLevel >= 2 ? 3 : h.surgeLevel === 1 ? 2 : 1;
+            const mult = this._getScoreMult();
             const pts = o.score * mult;
             h.score += pts;
             h.mass += o.mass;
@@ -1371,7 +1411,7 @@ export class ReefWorld {
           h.comboTimer = SHARED_RULES.comboWindow;
           h.chomp = 1.0;
           h.squash = 1.3;
-          const mult = h.surgeLevel >= 2 ? 3 : h.surgeLevel === 1 ? 2 : 1;
+          const mult = this._getScoreMult();
           const pts = c.score * mult;
           h.score += pts;
           h.mass += c.mass;
@@ -1466,7 +1506,7 @@ export class ReefWorld {
 
       if (this.mode === 'playing' && dist < h.hitboxR + b.r + 8) {
         this.goldButtons.splice(i, 1);
-        const mult = h.surgeLevel >= 2 ? 3 : h.surgeLevel === 1 ? 2 : 1;
+        const mult = this._getScoreMult();
         const pts = 50 * mult;
         h.score += pts;
         h.mass += 1.25;
@@ -1524,15 +1564,44 @@ export class ReefWorld {
     }
   }
 
+  _applyEndlessBiome(wave) {
+    const BIOMES = [
+      { worldId: 'world1', bgKey: 'paper_bg',        darkness: 0,    royalShimmer: false, glowJellies: false, laceJellies: false, musicTheme: 'world1' },
+      { worldId: 'world2', bgKey: 'paper_bg_world2', darkness: 0,    royalShimmer: false, glowJellies: false, laceJellies: false, musicTheme: 'world2' },
+      { worldId: 'world3', bgKey: 'paper_bg_world3', darkness: 0.78, royalShimmer: false, glowJellies: true,  laceJellies: false, musicTheme: 'world3' },
+      { worldId: 'world4', bgKey: 'paper_bg_world4', darkness: 0,    royalShimmer: true,  glowJellies: false, laceJellies: true,  musicTheme: 'world4' }
+    ];
+    const idx = Math.floor((wave - 1) / 2) % 4;
+    const b = BIOMES[idx];
+    const prevWorld = this.level.worldId;
+    this.level.worldId = b.worldId;
+    this.level.bgKey = b.bgKey;
+    this.targetDarkness = b.darkness;
+    this.level.royalShimmer = b.royalShimmer;
+    this.level.glowJellies = b.glowJellies;
+    this.level.laceJellies = b.laceJellies;
+    this.level.musicTheme = b.musicTheme;
+    if (prevWorld !== b.worldId) {
+      this.sound.setTheme(b.musicTheme);
+      // Clear shipwreck mines cleanly when leaving World 2 waves
+      if (b.worldId !== 'world2' && this.mines.length > 0) {
+        this.mines.length = 0;
+      }
+    }
+    return idx;
+  }
+
   _updateEndlessWave(dt) {
     this.waveTimer -= dt;
     if (this.waveTimer > 0) return;
 
     this.wave++;
-    this.waveTimer = 24.0;
+    const loopNum = Math.floor((this.wave - 1) / 8) + 1;
+    this.waveTimer = Math.max(18.0, 23.0 - (loopNum - 1) * 1.5);
     const h = this.hero;
-    h.buttonsEarned += 3;
-    h.score += 150 * this.wave;
+    const pMult = this.prestige || 1;
+    h.buttonsEarned += 3 + (this.wave % 4 === 0 ? 2 : 0);
+    h.score += 150 * this.wave * pMult;
 
     // Reward survival with +1 heart every even wave (up to hero's maxHearts)
     let healed = false;
@@ -1542,13 +1611,31 @@ export class ReefWorld {
     }
     const heal = healed ? ' +1 ♥' : '';
 
-    // Unlock Wave 2 mechanics: Ribbon Currents & Crabs
-    if (this.wave === 2) {
-      this.currentTimer = 2.0;
+    const biomeIdx = this._applyEndlessBiome(this.wave);
+    const mod8 = ((this.wave - 1) % 8) + 1; // 1..8 within each 4-biome loop
+
+    if (this.wave % 4 === 0) {
+      // BOSS WAVE (Wave 4, 8, 12, 16...): Crowned Shark King enters the arena!
+      this.endlessEvent = 'boss_wave';
+      this.kingChomped = false;
+      const hasKing = this.fish.some((f) => f.kind === 'shark_king') || this.warnings.some((w) => w.kind === 'shark_king');
+      if (!hasKing) this._queuePredatorWithWarning('shark_king');
+      if (biomeIdx === 1) {
+        this._spawnFish('manta', false);
+        this.mineRespawnTimer = Math.min(this.mineRespawnTimer, 1.5);
+      } else if (biomeIdx === 3) {
+        this._spawnKoiSchool(false);
+        this._spawnFish('swordfish', false);
+      }
+      this.cb.onToast(tr('game.endlessBossWave', { wave: this.wave, heal }));
+    } else if (mod8 === 2) {
+      this.endlessEvent = 'turbo_currents';
+      this.currentTimer = 1.5;
       this._spawnCrab(false);
+      this._spawnOrigamiSchool(false);
       this.cb.onToast(tr('game.wave2'));
-    } else if (this.wave === 3) {
-      // Unlock Wave 3 mechanics: Hammerhead & Treasure Chest
+    } else if (mod8 === 3) {
+      this.endlessEvent = 'wreck_enter';
       this.hammerTimer = 2.5;
       if (!this.chest) {
         this.chest = {
@@ -1563,21 +1650,42 @@ export class ReefWorld {
         if (this.clam) this.clam.x = this.W * 0.72;
         this._markSeen('chest');
       }
-      this.cb.onToast(tr('game.wave3'));
-    } else if (this.wave === 4) {
       this._spawnFish('manta', false);
-      this.mineRespawnTimer = Math.min(this.mineRespawnTimer, 1.5);
-      this.cb.onToast(tr('game.wave4', { heal }));
-    } else if (this.wave === 5) {
+      this.mineRespawnTimer = 1.8;
+      this.cb.onToast(tr('game.endlessWreckWave', { wave: this.wave }));
+    } else if (mod8 === 5) {
+      this.endlessEvent = 'abyss_dive';
       this._spawnFireflySchool(false);
       this._spawnFish('angler', false);
-      this.cb.onToast(tr('game.wave5', { heal }));
-    } else if (this.wave === 6) {
+      this.cb.onToast(tr('game.endlessAbyssWave', { wave: this.wave, heal }));
+    } else if (mod8 === 6) {
+      this.endlessEvent = 'ink_ambush';
+      this._spawnFireflySchool(false);
+      if (this.octopuses.length < 2) this._spawnOctopus(false);
+      this.cb.onToast(tr('game.endlessInkWave', { wave: this.wave, heal }));
+    } else if (mod8 === 7) {
+      this.endlessEvent = 'gold_rush';
       this._spawnKoiSchool(false);
       this._spawnFish('swordfish', false);
-      this.cb.onToast(tr('game.wave6', { heal }));
+      // Celebratory golden button shower when rising into the Royal Palace!
+      for (let k = 0; k < 4; k++) {
+        this.goldButtons.push({
+          x: this.W * (0.22 + k * 0.18),
+          y: 120,
+          vx: (Math.random() - 0.5) * 60,
+          vy: 45 + Math.random() * 40,
+          r: 15,
+          phase: Math.random() * 6.28,
+          life: 9.0
+        });
+      }
+      this.cb.onToast(tr('game.endlessPalaceWave', { wave: this.wave, heal }));
     } else {
-      this.cb.onToast(tr('game.waveN', { wave: this.wave, heal }));
+      // Loop II, III... Turbo Reef!
+      this.endlessEvent = 'shark_hunt';
+      this._spawnOrigamiSchool(false);
+      this._queuePredatorWithWarning('hammerhead');
+      this.cb.onToast(tr('game.endlessTurboLoop', { wave: this.wave, loop: loopNum, heal }));
     }
 
     this.sound.playWaveUp();
@@ -1592,6 +1700,8 @@ export class ReefWorld {
     const pop = this.level.population;
     const tm = this.level.timers;
     const isEnd = !!this.level.isEndless;
+    const biomeIdx = isEnd ? (Math.floor((this.wave - 1) / 2) % 4) : -1;
+    const loopNum = isEnd ? (Math.floor((this.wave - 1) / 8) + 1) : 1;
     const waveBoost = isEnd ? Math.min(3, Math.floor((this.wave - 1) / 2)) : 0;
 
     this.spawnCheckTimer -= dt;
@@ -1600,9 +1710,9 @@ export class ReefWorld {
       const countKind = (k) => this.fish.filter((f) => f.kind === k).length + this.warnings.filter((w) => w.kind === k).length;
 
       if (countKind('origami') < pop.origamiSchools - 3) this._spawnOrigamiSchool(false);
-      const fireflyCap = isEnd ? (this.wave >= 5 ? 6 : 0) : (pop.fireflySchools || 0);
+      const fireflyCap = isEnd ? (biomeIdx === 2 ? 9 : (this.wave >= 5 ? 4 : 0)) : (pop.fireflySchools || 0);
       if (fireflyCap > 0 && countKind('firefly') < fireflyCap - 2) this._spawnFireflySchool(false);
-      const koiCap = isEnd ? (this.wave >= 6 ? 6 : 0) : (pop.koiSchools || 0);
+      const koiCap = isEnd ? ((biomeIdx === 3 || this.endlessEvent === 'gold_rush') ? 9 : (this.wave >= 7 ? 4 : 0)) : (pop.koiSchools || 0);
       if (koiCap > 0 && countKind('koi') < koiCap - 2) this._spawnKoiSchool(false);
 
       if (countKind('angelfish') < atStage(pop.angelfish)) this._spawnFish('angelfish', false);
@@ -1611,19 +1721,23 @@ export class ReefWorld {
         this._queuePredatorWithWarning('barracuda');
       }
       if (this.jellies.length < atStage(pop.jellyfish) + (this.wave >= 4 ? 1 : 0)) this._spawnJellyfish(false);
-      const crabCap = isEnd ? (this.wave >= 2 ? Math.min(3, 1 + Math.floor(this.wave / 2)) : 0) : atStage(pop.crabs);
+      const crabCap = isEnd
+        ? (this.wave >= 2 ? (biomeIdx <= 1 ? Math.min(3, 1 + Math.floor(this.wave / 3)) : 1) : 0)
+        : atStage(pop.crabs);
       if (this.crabs.length < crabCap) this._spawnCrab(false);
 
-      const mantaCap = isEnd ? (this.wave >= 4 ? 1 : 0) : atStage(pop.manta);
+      const mantaCap = isEnd ? (this.wave >= 3 && (biomeIdx === 1 || loopNum >= 2) ? 1 : 0) : atStage(pop.manta);
       if (countKind('manta') < mantaCap) this._spawnFish('manta', false);
 
-      const octCap = atStage(pop.octopus);
+      const octCap = isEnd
+        ? (this.endlessEvent === 'ink_ambush' ? 2 : (this.wave >= 4 && (biomeIdx === 1 || loopNum >= 2) ? 1 : 0))
+        : atStage(pop.octopus);
       if (this.octopuses.length < octCap) this._spawnOctopus(false);
 
-      const anglerCap = isEnd ? (this.wave >= 5 ? 1 : 0) : atStage(pop.angler);
+      const anglerCap = isEnd ? (this.wave >= 5 && (biomeIdx === 2 || loopNum >= 2) ? 1 : 0) : atStage(pop.angler);
       if (countKind('angler') < anglerCap) this._spawnFish('angler', false);
 
-      const swordCap = isEnd ? (this.wave >= 6 ? 1 : 0) : atStage(pop.swordfish);
+      const swordCap = isEnd ? (this.wave >= 7 && (biomeIdx === 3 || loopNum >= 2) ? 1 : 0) : atStage(pop.swordfish);
       if (countKind('swordfish') < swordCap) this._spawnFish('swordfish', false);
     }
 
@@ -1643,7 +1757,7 @@ export class ReefWorld {
         }
       }
 
-      const targetMines = isEnd ? (this.wave >= 4 ? 1 : 0) : (this.level.mines || 0);
+      const targetMines = isEnd ? (biomeIdx === 1 ? Math.min(2, loopNum) : 0) : (this.level.mines || 0);
       if (targetMines > 0 && this.mines.length < targetMines) {
         this.mineRespawnTimer -= dt;
         if (this.mineRespawnTimer <= 0) {
@@ -1653,7 +1767,7 @@ export class ReefWorld {
       }
 
       const sharkInt = tm.sharkInterval
-        ? Math.max(8.5, atStage(tm.sharkInterval) - (isEnd ? (this.wave - 1) * 1.1 : 0))
+        ? Math.max(7.5, atStage(tm.sharkInterval) - (isEnd ? (this.wave - 1) * 0.85 : 0))
         : null;
       if (sharkInt) {
         this.sharkTimer -= dt;
@@ -1666,7 +1780,9 @@ export class ReefWorld {
 
       const hammerInt = tm.hammerheadInterval
         ? atStage(tm.hammerheadInterval)
-        : (isEnd && this.wave >= 3 ? Math.max(8.0, 15.5 - (this.wave - 3) * 1.2) : null);
+        : (isEnd && this.wave >= 3
+          ? (this.endlessEvent === 'shark_hunt' ? 7.5 : Math.max(7.5, 14.5 - (this.wave - 3) * 0.7))
+          : null);
       if (hammerInt) {
         this.hammerTimer -= dt;
         if (this.hammerTimer <= 0) {
@@ -1676,7 +1792,7 @@ export class ReefWorld {
         }
       }
 
-      const curInt = tm.currentInterval || (isEnd && this.wave >= 2 ? 12.0 : null);
+      const curInt = tm.currentInterval || (isEnd && this.wave >= 2 ? (this.endlessEvent === 'turbo_currents' ? 7.0 : 11.5) : null);
       if (curInt) {
         this.currentTimer -= dt;
         if (this.currentTimer <= 0) {
@@ -1954,7 +2070,7 @@ export class ReefWorld {
       h.surgeTimer = Math.min(surgeDur, h.surgeTimer + 0.4);
     }
 
-    const mult = h.surgeLevel >= 2 ? 3 : h.surgeLevel === 1 ? 2 : 1;
+    const mult = this._getScoreMult();
     const pts = f.score * mult;
     h.score += pts;
     h.mass += f.mass;
@@ -1985,12 +2101,17 @@ export class ReefWorld {
       this.hitStop = Math.max(this.hitStop, 0.055);
       this.screenShake = Math.max(this.screenShake, 7.5);
     } else if (f.kind === 'shark_king') {
-      // EPIC GRAND FINALE BOSS CHOMP!!
+      // EPIC BOSS CHOMP (Grand Finale OR Endless 2.0 Boss Wave!)
       h.stats.large++;
-      h.buttonsEarned += 15;
+      h.buttonsEarned += this.level.isEndless ? 8 : 15;
       this.kingChomped = true;
       if (this.runMeta) this.runMeta.kingChomped = true;
-      h.mass = Math.max(h.mass, this.level.targetMass);
+      if (this.level.isEndless) {
+        if (h.hearts < h.maxHearts) h.hearts++;
+        h.mass += 42;
+      } else {
+        h.mass = Math.max(h.mass, this.level.targetMass);
+      }
       this.hitStop = Math.max(this.hitStop, 0.075);
       this.screenShake = 16;
       this.impactBursts.push({ x: f.x, y: f.y, label: tr('game.kingChompBurst'), life: 1.4, maxLife: 1.4 });
@@ -2020,6 +2141,67 @@ export class ReefWorld {
     this._popup(f.x, f.y - 12, popLabel, popColor, f.tier >= 2 ? 1.25 : 1.05);
 
     this._checkGrowthAndVictory();
+  }
+
+  _triggerEndlessPrestige() {
+    const h = this.hero;
+    const stages = this._getStages();
+    const s0 = stages[0];
+
+    this.prestige = (this.prestige || 1) + 1;
+    if (this.runMeta) {
+      this.runMeta.endlessPrestige = Math.max(this.runMeta.endlessPrestige || 1, this.prestige);
+    }
+
+    const bonusPts = 600 * this.prestige;
+    h.score += bonusPts;
+    h.buttonsEarned += 6;
+    if (h.hearts < h.maxHearts) h.hearts++;
+    h.shield = true;
+    h.invuln = 2.8;
+
+    // Reset back to nimble Stage 1 with permanent ×Prestige score multiplier!
+    h.mass = 0;
+    h.stage = 1;
+    h.targetWidth = Math.round(s0.heroWidth * (h.scaleMult || 1.0));
+    h.hitboxR = s0.hitboxR;
+    h.maxSpeed = s0.maxSpeed;
+    h.squash = 1.5;
+    h.newTierGlowTimer = 0;
+    this.level.targetMass = Math.min(144, Math.round(this.level.targetMass * 1.12));
+
+    // Gently push all nearby fish outward so shrinking back to Stage 1 always feels safe & heroic!
+    for (const f of this.fish) {
+      const dx = f.x - h.x;
+      const dy = f.y - h.y;
+      const d = Math.hypot(dx, dy);
+      if (d < 340 && d > 1) {
+        f.vx += (dx / d) * 260;
+        f.vy += (dy / d) * 210;
+      }
+    }
+
+    this.shockwaves.push({
+      x: h.x,
+      y: h.y,
+      maxR: 540,
+      life: 0.85,
+      maxLife: 0.85,
+      color: '#ffe066'
+    });
+    this.impactBursts.push({
+      x: h.x,
+      y: h.y - 22,
+      label: tr('game.prestigeBurst', { n: this.prestige }),
+      life: 1.25,
+      maxLife: 1.25
+    });
+    this._spawnConfetti(h.x, h.y, 75);
+    this._popup(h.x, h.y - 44, `+${bonusPts}`, '#ffe066', 1.4);
+    this.screenShake = 12;
+    this.sound.playEmpressAscend();
+    this.store?.vibrate([25, 30, 40, 30, 65]);
+    this.cb.onToast(tr('game.prestigeToast', { n: this.prestige }));
   }
 
   _checkGrowthAndVictory() {
@@ -2091,6 +2273,11 @@ export class ReefWorld {
         }
         break;
       }
+    }
+
+    if (this.level.isEndless && pct >= 1.0 && this.mode === 'playing') {
+      this._triggerEndlessPrestige();
+      return;
     }
 
     if (!this.level.isEndless && pct >= 1.0 && this.mode === 'playing') {
@@ -2232,8 +2419,12 @@ export class ReefWorld {
         c.pearlTaken = true;
         c.spring = 1.18;
         h.stats.pearls++;
+        if (c.isGold && this.runMeta) {
+          this.runMeta.goldPearls = (this.runMeta.goldPearls || 0) + 1;
+        }
         h.buttonsEarned += c.isGold ? 6 : 3;
-        const pts = c.isGold ? 400 : 150;
+        const pMult = this.level.isEndless ? (this.prestige || 1) : 1;
+        const pts = (c.isGold ? 400 : 150) * pMult;
         h.score += pts;
         h.mass += c.isGold ? 5.0 : 2.5;
         this.sound.playPearl(c.isGold);
@@ -2284,7 +2475,8 @@ export class ReefWorld {
           this._popup(b.x, b.y - 16, tr('game.magnetPopup'), '#ff8fa3', 1.2);
           this.cb.onToast(tr('game.magnetToast'));
         } else {
-          h.score += 200;
+          const pMult = this.level.isEndless ? (this.prestige || 1) : 1;
+          h.score += 200 * pMult;
           h.mass += 2.6;
           h.buttonsEarned += 2;
           this._popup(b.x, b.y - 16, tr('game.starPopup'), '#ffe066', 1.25);
@@ -2300,6 +2492,7 @@ export class ReefWorld {
       levelNum: this.level.num,
       isEndless: !!this.level.isEndless,
       wave: this.wave,
+      prestige: this.prestige || 1,
       score: h.score,
       hearts: h.hearts,
       maxHearts: h.maxHearts || SHARED_RULES.maxHearts,

@@ -286,30 +286,36 @@ export const ENDLESS_CONFIG = {
   id: 'endless',
   num: 0,
   isEndless: true,
+  hasStage4: true,
+  worldId: 'world1',
+  bgKey: 'paper_bg',
+  darkness: 0,
+  royalShimmer: false,
+  musicTheme: 'world1',
   nextId: null,
-  title: 'Wieczna Uczta (Endless)',
+  title: 'Wieczna Uczta 2.0 (Endless)',
   shortName: 'Wieczna Uczta',
-  tagline: 'Rosnące fale wyzwań bez końca — od Słonecznej Rafy aż po Prądy, Kraby, Rekiny-Młoty i Skrzynie Skarbów!',
-  badges: ['Rosnące Fale', 'Top 5', 'Złote Guziki'],
-  introToast: 'WIECZNA UCZTA — FALA 1! PRZETRWAJ JAK NAJDŁUŻEJ!',
-  targetMass: 72,
-  starScores: [3000, 6000],
+  tagline: 'Podróż przez wszystkie 4 Światy, Etap 4 Cesarzowej, Fale Bossów i Cykl Prestiżu ×2/×3/×4!',
+  badges: ['4 Biomy', 'Boss co 4 Fale', 'Prestiż ×2/×3'],
+  introToast: 'WIECZNA UCZTA 2.0 — FALA 1! ROŚNIJ DO CESARZOWEJ I PRESTIŻU!',
+  targetMass: 96,
+  starScores: [4000, 10000],
   population: {
     origamiSchools: 18,
-    angelfish: [3, 4, 5],
-    pufferfish: [1, 2, 3],
-    barracuda: [1, 2, 3],
-    jellyfish: [1, 2, 3],
-    crabs: [0, 0, 0] // dynamically escalated in Endless from Wave 2+
+    angelfish: [3, 4, 5, 5],
+    pufferfish: [1, 2, 3, 3],
+    barracuda: [1, 2, 3, 3],
+    jellyfish: [1, 2, 2, 3],
+    crabs: [0, 0, 0, 0] // dynamically escalated per biome & wave in Endless 2.0
   },
   timers: {
-    sharkInterval: [19, 15, 13],
+    sharkInterval: [19, 15, 13, 11],
     hammerheadInterval: null, // unlocked dynamically from Wave 3+
     currentInterval: null,    // unlocked dynamically from Wave 2+
     clamClosedTime: 7.0,
     clamOpenTime: 5.5,
     clamWarnTime: 1.4,
-    bonusInterval: 11.0
+    bonusInterval: 10.5
   },
   hasChest: false // unlocked dynamically from Wave 3+
 };

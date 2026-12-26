@@ -40,9 +40,24 @@ function defaultSave() {
       koi: 0,
       kingChomps: 0,
       pearls: 0,
+      goldPearls: 0,
       crabs: 0,
+      eels: 0,
+      octopuses: 0,
+      anglers: 0,
+      swordfish: 0,
+      sharks: 0,
       inkCleared: 0,
       rainbowWaves: 0,
+      nearMisses: 0,
+      bestCombo: 0,
+      bestNearMissRun: 0,
+      flawlessWins: 0,
+      flawlessFinale: 0,
+      bestEndlessWave: 0,
+      bestEndlessPrestige: 1,
+      totalFishEaten: 0,
+      heroesWonWith: [],
       runs: 0
     },
     endlessTop5: [],
@@ -68,6 +83,10 @@ export class SaveStore {
       const raw = localStorage.getItem(SAVE_KEY);
       if (!raw) return base;
       const parsed = JSON.parse(raw);
+      const mergedTotals = { ...base.totals, ...(parsed.totals || {}) };
+      mergedTotals.heroesWonWith = Array.isArray(mergedTotals.heroesWonWith)
+        ? [...new Set(mergedTotals.heroesWonWith)]
+        : [];
       return {
         buttons: Number(parsed.buttons) || 0,
         levels: {
@@ -94,7 +113,7 @@ export class SaveStore {
           : ['none'],
         atlas: (parsed.atlas && typeof parsed.atlas === 'object') ? parsed.atlas : {},
         badges: (parsed.badges && typeof parsed.badges === 'object') ? parsed.badges : {},
-        totals: { ...base.totals, ...(parsed.totals || {}) },
+        totals: mergedTotals,
         endlessTop5: Array.isArray(parsed.endlessTop5) ? parsed.endlessTop5.slice(0, 5) : [],
         prefs: { ...base.prefs, ...(parsed.prefs || {}) }
       };
@@ -193,6 +212,20 @@ export class SaveStore {
     }
     this.data.buttons = (this.data.buttons || 0) + (buttonsEarned || 0);
     this._mergeRunMeta(runMeta);
+    if (isVictory) {
+      const t = this.data.totals;
+      if (runMeta && runMeta.heartsLost === 0) {
+        t.flawlessWins = (t.flawlessWins || 0) + 1;
+        if (levelId === 'level12') {
+          t.flawlessFinale = (t.flawlessFinale || 0) + 1;
+        }
+      }
+      const hId = runMeta?.heroId || this.data.equippedHero;
+      if (hId) {
+        if (!Array.isArray(t.heroesWonWith)) t.heroesWonWith = [];
+        if (!t.heroesWonWith.includes(hId)) t.heroesWonWith.push(hId);
+      }
+    }
     const newBadges = this.evaluateBadges();
     this.save();
     return { bestScore: lv ? lv.bestScore : score, newBadges };
@@ -202,9 +235,15 @@ export class SaveStore {
     this.data.buttons = (this.data.buttons || 0) + (buttonsEarned || 0);
     this._mergeRunMeta(runMeta);
 
+    const prestige = Math.max(1, runMeta?.endlessPrestige || 1);
+    const t = this.data.totals;
+    t.bestEndlessWave = Math.max(t.bestEndlessWave || 0, wave || 1);
+    t.bestEndlessPrestige = Math.max(t.bestEndlessPrestige || 1, prestige);
+
     const entry = {
       score: Math.round(score || 0),
       wave: Math.max(1, wave || 1),
+      prestige,
       heroId: heroId || this.data.equippedHero || 'clownfish',
       ts: Date.now()
     };
@@ -225,18 +264,32 @@ export class SaveStore {
     t.origami = (t.origami || 0) + (runMeta.origami || 0);
     t.fireflies = (t.fireflies || 0) + (runMeta.fireflies || runMeta.eaten?.firefly || 0);
     t.koi = (t.koi || 0) + (runMeta.koi || runMeta.eaten?.koi || 0);
-    t.kingChomps = (t.kingChomps || 0) + (runMeta.kingChomped ? 1 : (runMeta.eaten?.shark_king || 0));
+    t.kingChomps = (t.kingChomps || 0) + (runMeta.eaten?.shark_king || (runMeta.kingChomped ? 1 : 0));
     t.pearls = (t.pearls || 0) + (runMeta.pearls || 0);
-    t.crabs = (t.crabs || 0) + (runMeta.crabs || 0);
+    t.goldPearls = (t.goldPearls || 0) + (runMeta.goldPearls || 0);
+    t.crabs = (t.crabs || 0) + (runMeta.crabs || runMeta.eaten?.crab || 0);
+    t.eels = (t.eels || 0) + (runMeta.eaten?.eel || 0);
+    t.octopuses = (t.octopuses || 0) + (runMeta.eaten?.octopus || 0);
+    t.anglers = (t.anglers || 0) + (runMeta.eaten?.angler || 0);
+    t.swordfish = (t.swordfish || 0) + (runMeta.eaten?.swordfish || 0);
+    t.sharks = (t.sharks || 0) + (runMeta.eaten?.shark || 0) + (runMeta.eaten?.hammerhead || 0);
     t.inkCleared = (t.inkCleared || 0) + (runMeta.inkCleared || 0);
+    t.nearMisses = (t.nearMisses || 0) + (runMeta.nearMisses || 0);
+    t.bestCombo = Math.max(t.bestCombo || 0, runMeta.maxCombo || 0);
+    t.bestNearMissRun = Math.max(t.bestNearMissRun || 0, runMeta.nearMisses || 0);
     if (runMeta.hitRainbow) t.rainbowWaves = (t.rainbowWaves || 0) + 1;
     if (runMeta.seen) {
       for (const sp of runMeta.seen) this.recordAtlasSeen(sp);
     }
     if (runMeta.eaten) {
+      let runEatenSum = 0;
       for (const [sp, cnt] of Object.entries(runMeta.eaten)) {
-        if (cnt > 0) this.recordAtlasEaten(sp, cnt);
+        if (cnt > 0) {
+          this.recordAtlasEaten(sp, cnt);
+          runEatenSum += cnt;
+        }
       }
+      t.totalFishEaten = (t.totalFishEaten || 0) + runEatenSum;
     }
   }
 

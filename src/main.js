@@ -1,9 +1,9 @@
-// Entry point for Paper Reef / Papierowa Rafa — Bilingual PL/EN, Seamless Mesh & Visual Polish, Worlds 1-4 & PWA v2.2.1
+// Entry point for Paper Reef / Papierowa Rafa — Bilingual PL/EN, 66 Felt Badges, Endless 2.0 & PWA v2.3.0
 
-import { tr, getLang, setLang, resolveLang, tWorld, tLevel, tHero, tAccessory, tAtlas, tBadge, applyStaticI18n } from './i18n.js';
+import { tr, getLang, setLang, resolveLang, tWorld, tLevel, tHero, tAccessory, tAtlas, tBadge, tCraftRank, applyStaticI18n } from './i18n.js';
 import { LOGICAL_W, LOGICAL_H, ENDLESS_CONFIG } from './levels/world1.js';
 import { WORLDS_META, findLevelById } from './levels/world4.js';
-import { HERO_SKINS, ACCESSORIES, ATLAS_SPECIES, BADGES, getHeroById, getAccessoryById } from './meta.js';
+import { HERO_SKINS, ACCESSORIES, ATLAS_SPECIES, BADGES, getHeroById, getAccessoryById, getCraftRank } from './meta.js';
 import { SaveStore } from './storage.js';
 import { SoundStudio } from './audio.js';
 import { InputController } from './input.js';
@@ -158,10 +158,12 @@ export function bootGame(embeddedAssets = null) {
   const tabShopAccessories = document.getElementById('tabShopAccessories');
   const workshopGrid = document.getElementById('workshopGrid');
 
-  // Atlas & Badges elements
+  // Atlas & 66 Badges elements
   const atlasSubtitle = document.getElementById('atlasSubtitle');
   const tabAtlasSpecies = document.getElementById('tabAtlasSpecies');
   const tabAtlasBadges = document.getElementById('tabAtlasBadges');
+  const badgeRankBanner = document.getElementById('badgeRankBanner');
+  const badgeFilterRow = document.getElementById('badgeFilterRow');
   const atlasContentGrid = document.getElementById('atlasContentGrid');
 
   // Endless elements
@@ -210,6 +212,7 @@ export function bootGame(embeddedAssets = null) {
   let lastHeroPinX = findLevelById(selectedLevelId).mapPos.x;
   let workshopTab = 'heroes'; // 'heroes' | 'accessories'
   let atlasTab = 'species';   // 'species' | 'badges'
+  let badgeFilter = 'all';    // 'all' | 'todo' | 'done' | 'campaign' | 'skill' | 'endless' | 'collection'
   let workshopOpen = false;
   let previewPhase = 0;
 
@@ -655,13 +658,14 @@ export function bootGame(embeddedAssets = null) {
     });
   }
 
-  // ---------- Cutout Atlas & 24 Felt Badges ----------
+  // ---------- Cutout Atlas & 66 Felt Badges ----------
   function renderAtlasModal() {
     if (tabAtlasSpecies) tabAtlasSpecies.classList.toggle('active', atlasTab === 'species');
     if (tabAtlasBadges) tabAtlasBadges.classList.toggle('active', atlasTab === 'badges');
 
     const seenCount = ATLAS_SPECIES.filter((s) => !!store.data.atlas?.[s.id]?.seen).length;
-    const badgeCount = Object.keys(store.data.badges || {}).length;
+    const badgeMap = store.data.badges || {};
+    const badgeCount = Object.keys(badgeMap).length;
     if (atlasSubtitle) {
       atlasSubtitle.textContent = tr('atlas.subCounts', {
         seen: seenCount,
@@ -670,6 +674,11 @@ export function bootGame(embeddedAssets = null) {
         totalBadges: BADGES.length
       });
     }
+
+    const showBadgesUI = atlasTab === 'badges';
+    if (badgeRankBanner) badgeRankBanner.classList.toggle('hidden', !showBadgesUI);
+    if (badgeFilterRow) badgeFilterRow.classList.toggle('hidden', !showBadgesUI);
+
     if (!atlasContentGrid) return;
     atlasContentGrid.innerHTML = '';
 
@@ -697,26 +706,114 @@ export function bootGame(embeddedAssets = null) {
         `;
         atlasContentGrid.appendChild(card);
       }
-    } else {
-      for (const b of BADGES) {
-        const bTxt = tBadge(b);
-        const earned = !!store.data.badges?.[b.id];
-        const card = document.createElement('div');
-        card.className = `badge-card${earned ? ' earned' : ''}`;
-        card.innerHTML = `
-          <div class="badge-patch">${earned ? b.icon : '🔒'}</div>
-          <div class="atlas-meta">
-            <h4 class="atlas-name">${bTxt.name}</h4>
-            <p class="atlas-fact">${bTxt.desc}</p>
-          </div>
-          <div class="badge-reward">${earned ? '✓' : `+${b.reward} 🟡`}</div>
-        `;
-        atlasContentGrid.appendChild(card);
+      return;
+    }
+
+    // Craft Rank Banner
+    if (badgeRankBanner) {
+      const rank = getCraftRank(badgeCount);
+      const rankPct = Math.min(100, Math.round((badgeCount / Math.max(1, BADGES.length)) * 100));
+      badgeRankBanner.innerHTML = `
+        <span>${tr('atlas.rankBanner', { icon: rank.icon, rank: tCraftRank(rank), earned: badgeCount, total: BADGES.length })}</span>
+        <div class="badge-rank-bar"><div class="badge-rank-bar-fill" style="width:${rankPct}%"></div></div>
+      `;
+    }
+
+    // 7 Category / Status Filter Chips
+    const matchFilter = (b, f) => {
+      const earned = !!badgeMap[b.id];
+      if (f === 'all') return true;
+      if (f === 'todo') return !earned;
+      if (f === 'done') return earned;
+      return (b.cat || 'campaign') === f;
+    };
+
+    if (badgeFilterRow) {
+      const filters = [
+        { id: 'all', key: 'atlas.filterAll' },
+        { id: 'todo', key: 'atlas.filterTodo' },
+        { id: 'done', key: 'atlas.filterDone' },
+        { id: 'campaign', key: 'atlas.filterCampaign' },
+        { id: 'skill', key: 'atlas.filterSkill' },
+        { id: 'endless', key: 'atlas.filterEndless' },
+        { id: 'collection', key: 'atlas.filterCollection' }
+      ];
+      badgeFilterRow.innerHTML = '';
+      for (const f of filters) {
+        const count = BADGES.reduce((acc, b) => acc + (matchFilter(b, f.id) ? 1 : 0), 0);
+        const btn = document.createElement('button');
+        btn.type = 'button';
+        btn.className = `badge-filter-pill${badgeFilter === f.id ? ' active' : ''}`;
+        btn.setAttribute('role', 'tab');
+        btn.setAttribute('aria-selected', badgeFilter === f.id ? 'true' : 'false');
+        btn.textContent = `${tr(f.key)} (${count})`;
+        btn.addEventListener('click', () => {
+          if (badgeFilter === f.id) return;
+          badgeFilter = f.id;
+          store.vibrate(8);
+          renderAtlasModal();
+        });
+        badgeFilterRow.appendChild(btn);
       }
+    }
+
+    const filtered = BADGES.filter((b) => matchFilter(b, badgeFilter));
+    if (filtered.length === 0) {
+      const empty = document.createElement('div');
+      empty.style.cssText = 'grid-column:1 / -1; text-align:center; padding:18px 8px; color:#5e7987; font-size:13px; font-weight:800;';
+      empty.textContent = tr('atlas.emptyFilter');
+      atlasContentGrid.appendChild(empty);
+      return;
+    }
+
+    const tierKeys = {
+      bronze: 'atlas.tierBronze',
+      silver: 'atlas.tierSilver',
+      gold: 'atlas.tierGold',
+      diamond: 'atlas.tierDiamond'
+    };
+
+    for (const b of filtered) {
+      const bTxt = tBadge(b);
+      const earned = !!badgeMap[b.id];
+      const tier = b.tier || 'bronze';
+      const tierLabel = tr(tierKeys[tier] || 'atlas.tierBronze');
+
+      let progHtml = '';
+      if (!earned && typeof b.progress === 'function') {
+        const pair = b.progress(store.data, store);
+        if (Array.isArray(pair) && pair.length >= 2) {
+          const target = Math.max(1, Math.floor(pair[1] || 1));
+          const cur = Math.min(target, Math.max(0, Math.floor(pair[0] || 0)));
+          const pPct = Math.min(100, Math.round((cur / target) * 100));
+          progHtml = `
+            <div class="badge-prog-wrap">
+              <div class="badge-prog-track"><div class="badge-prog-fill" style="width:${pPct}%"></div></div>
+              <span class="badge-prog-txt">${cur}/${target}</span>
+            </div>
+          `;
+        }
+      }
+
+      const card = document.createElement('div');
+      card.className = `badge-card tier-${tier}${earned ? ' earned' : ''}`;
+      card.innerHTML = `
+        <div class="badge-patch">${earned ? b.icon : '🔒'}</div>
+        <div class="atlas-meta">
+          <div class="badge-head-row">
+            <h4 class="atlas-name">${bTxt.name}</h4>
+            <span class="badge-tier-pill tier-${tier}">${tierLabel}</span>
+          </div>
+          <p class="atlas-fact">${bTxt.desc}</p>
+          ${progHtml}
+        </div>
+        <div class="badge-reward">${earned ? '✓' : `+${b.reward} 🟡`}</div>
+      `;
+      atlasContentGrid.appendChild(card);
     }
   }
 
-  // ---------- Endless Feast (Top 5) ----------
+  // ---------- Endless Feast 2.0 (Top 5) ----------
   function renderEndlessModal() {
     if (!endlessLeaderboard) return;
     const rows = store.data.endlessTop5 || [];
@@ -732,12 +829,15 @@ export function bootGame(embeddedAssets = null) {
     const medals = ['🥇', '🥈', '🥉', '4.', '5.'];
     endlessLeaderboard.innerHTML = rows.map((r, idx) => {
       const hero = getHeroById(r.heroId);
+      const waveTxt = (r.prestige || 1) > 1
+        ? tr('endless.wavePrestigeLabel', { n: r.wave || 1, p: r.prestige })
+        : tr('endless.waveLabel', { n: r.wave || 1 });
       return `
         <div class="lb-row${idx === 0 ? ' top1' : ''}">
           <div class="lb-left">
             <span style="min-width:24px;">${medals[idx] || `${idx + 1}.`}</span>
             <img class="lb-hero-mini" src="${assets[hero.assetKey] || ''}" alt="" />
-            <span>${tr('endless.waveLabel', { n: r.wave || 1 })}</span>
+            <span>${waveTxt}</span>
           </div>
           <strong style="color:#c8561e; font-variant-numeric:tabular-nums;">${tr('endless.ptsUnit', { score: r.score })}</strong>
         </div>
@@ -833,7 +933,9 @@ export function bootGame(embeddedAssets = null) {
     renderReefMap();
 
     if (isEnd) {
-      document.getElementById('endTitle').textContent = tr('end.endlessTitle', { wave: data.wave || 1 });
+      document.getElementById('endTitle').textContent = (data.prestige || 1) > 1
+        ? tr('end.endlessTitlePrestige', { wave: data.wave || 1, p: data.prestige })
+        : tr('end.endlessTitle', { wave: data.wave || 1 });
       document.getElementById('endStars').textContent = endlessRank
         ? tr('end.top5', { rank: endlessRank })
         : '♾️🐠♾️';
@@ -960,7 +1062,9 @@ export function bootGame(embeddedAssets = null) {
     onToast: showToast,
     onHud(h) {
       const badgeKey = h.isEndless
-        ? tr('hud.waveShort', { wave: h.wave || 1 })
+        ? ((h.prestige || 1) > 1
+          ? tr('hud.wavePrestige', { wave: h.wave || 1, p: h.prestige })
+          : tr('hud.waveShort', { wave: h.wave || 1 }))
         : tr('hud.levelShort', { num: h.levelNum || 1 });
       if (hudCache.badgeKey !== badgeKey) {
         hudCache.badgeKey = badgeKey;
@@ -1009,10 +1113,12 @@ export function bootGame(embeddedAssets = null) {
       }
       hudCache.lastCombo = h.combo;
 
-      const buffsKey = `${getLang()}|${h.shield ? 1 : 0}|${h.magnetSec}|${h.lightBoostSec || 0}|${h.inCurrent ? 1 : 0}`;
+      const prestigeVal = h.isEndless ? (h.prestige || 1) : 1;
+      const buffsKey = `${getLang()}|${prestigeVal}|${h.shield ? 1 : 0}|${h.magnetSec}|${h.lightBoostSec || 0}|${h.inCurrent ? 1 : 0}`;
       if (hudCache.buffsKey !== buffsKey) {
         hudCache.buffsKey = buffsKey;
         const buffs = [];
+        if (prestigeVal > 1) buffs.push(`<span class="felt-pill" style="padding:4px 8px; font-size:11px; font-weight:900; color:#ffe066;">${tr('hud.prestige', { p: prestigeVal })}</span>`);
         if (h.shield) buffs.push(`<span class="felt-pill" style="padding:4px 8px; font-size:11px; font-weight:800; color:#8ef5ff;">${tr('hud.shield')}</span>`);
         if (h.magnetSec > 0) buffs.push(`<span class="felt-pill" style="padding:4px 8px; font-size:11px; font-weight:800; color:#ffd6e4;">🧲 ${h.magnetSec}s</span>`);
         if (h.lightBoostSec > 0) buffs.push(`<span class="felt-pill" style="padding:4px 8px; font-size:11px; font-weight:800; color:#9af9ff;">💡 ${h.lightBoostSec}s</span>`);
