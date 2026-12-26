@@ -1,5 +1,6 @@
-// Entry point for Papierowa Rafa — Worlds 1-4 Diorama Maps, Grand Finale Empress & Shark King, 21 Atlas, 24 Badges & PWA v2.0.0
+// Entry point for Paper Reef / Papierowa Rafa — Bilingual PL/EN (Auto Device Locale), Worlds 1-4, Grand Finale & PWA v2.1.0
 
+import { tr, getLang, setLang, resolveLang, tWorld, tLevel, tHero, tAccessory, tAtlas, tBadge, applyStaticI18n } from './i18n.js';
 import { LOGICAL_W, LOGICAL_H, ENDLESS_CONFIG } from './levels/world1.js';
 import { WORLDS_META, findLevelById } from './levels/world4.js';
 import { HERO_SKINS, ACCESSORIES, ATLAS_SPECIES, BADGES, getHeroById, getAccessoryById } from './meta.js';
@@ -59,6 +60,10 @@ export function bootGame(embeddedAssets = null) {
   const assets = embeddedAssets || DEFAULT_ASSETS;
   const store = new SaveStore();
 
+  // Auto-detect device language (PL on Polish devices, EN elsewhere), respecting explicit user choice!
+  setLang(resolveLang(store.data.prefs.lang));
+  applyStaticI18n();
+
   const canvas = document.getElementById('gameCanvas');
   const hudTop = document.getElementById('hudTop');
   const hudLevelBadge = document.getElementById('hudLevelBadge');
@@ -91,6 +96,10 @@ export function bootGame(embeddedAssets = null) {
   const btnWorld2 = document.getElementById('btnWorld2');
   const btnWorld3 = document.getElementById('btnWorld3');
   const btnWorld4 = document.getElementById('btnWorld4');
+  const w1TabLabel = document.getElementById('w1TabLabel');
+  const w2TabLabel = document.getElementById('w2TabLabel');
+  const w3TabLabel = document.getElementById('w3TabLabel');
+  const w4TabLabel = document.getElementById('w4TabLabel');
   const w1StarsChip = document.getElementById('w1StarsChip');
   const w2StarsChip = document.getElementById('w2StarsChip');
   const w3StarsChip = document.getElementById('w3StarsChip');
@@ -113,11 +122,14 @@ export function bootGame(embeddedAssets = null) {
   const walletButtons = document.getElementById('walletButtons');
   const hubBadgeCount = document.getElementById('hubBadgeCount');
   const settingsDrawer = document.getElementById('settingsDrawer');
+  const btnToggleLang = document.getElementById('btnToggleLang');
   const btnToggleSettings = document.getElementById('btnToggleSettings');
   const btnPrefHaptics = document.getElementById('btnPrefHaptics');
   const btnPrefLeftHanded = document.getElementById('btnPrefLeftHanded');
+  const btnPrefLang = document.getElementById('btnPrefLang');
   const btnPauseHaptics = document.getElementById('btnPauseHaptics');
   const btnPauseLeftHanded = document.getElementById('btnPauseLeftHanded');
+  const btnPauseLang = document.getElementById('btnPauseLang');
   const pauseLevelSub = document.getElementById('pauseLevelSub');
   const btnShowCredits = document.getElementById('btnShowCredits');
   const btnHubCredits = document.getElementById('btnHubCredits');
@@ -226,9 +238,16 @@ export function bootGame(embeddedAssets = null) {
     const p = store.data.prefs;
     document.body.classList.toggle('left-handed', !!p.leftHanded);
 
-    const hapText = `📳 Wibracje: ${p.haptics ? 'WŁ' : 'WYŁ'}`;
-    const leftText = `✋ Układ leworęczny: ${p.leftHanded ? 'WŁ' : 'WYŁ'}`;
-    const leftShort = `✋ Leworęczny: ${p.leftHanded ? 'WŁ' : 'WYŁ'}`;
+    const onOff = (b) => (b ? tr('hub.on') : tr('hub.off'));
+    const hapText = tr('hub.hapticsLabel', { state: onOff(p.haptics) });
+    const leftText = tr('hub.leftHandedFull', { state: onOff(p.leftHanded) });
+    const leftShort = tr('hub.leftHandedShort', { state: onOff(p.leftHanded) });
+    const langCode = getLang().toUpperCase();
+    const langFull = tr('hub.langPref', { label: tr('hub.langName') });
+
+    if (btnToggleLang) btnToggleLang.textContent = `🌐 ${langCode}`;
+    if (btnPrefLang) btnPrefLang.textContent = langFull;
+    if (btnPauseLang) btnPauseLang.textContent = langFull;
 
     if (btnPrefHaptics) {
       btnPrefHaptics.textContent = hapText;
@@ -265,7 +284,7 @@ export function bootGame(embeddedAssets = null) {
     store.setPref('haptics', next);
     syncPrefsUI();
     if (next) store.vibrate(18);
-    showToast(next ? 'WIBRACJE WŁĄCZONE' : 'WIBRACJE WYŁĄCZONE');
+    showToast(next ? tr('toast.hapticsOn') : tr('toast.hapticsOff'));
   }
 
   function toggleLeftHandedPref() {
@@ -273,7 +292,7 @@ export function bootGame(embeddedAssets = null) {
     store.setPref('leftHanded', next);
     syncPrefsUI();
     store.vibrate(14);
-    showToast(next ? 'UKŁAD LEWORĘCZNY: JOYSTICK PO PRAWEJ' : 'UKŁAD STANDARDOWY: JOYSTICK PO LEWEJ');
+    showToast(next ? tr('toast.leftOn') : tr('toast.leftOff'));
   }
 
   function updateHeroPinPosition(lv) {
@@ -292,36 +311,42 @@ export function bootGame(embeddedAssets = null) {
   function renderSelectedDock() {
     const lv = findLevelById(selectedLevelId);
     if (!lv || lv.isEndless) return;
+    const lvTxt = tLevel(lv);
     const prog = store.getLevel(lv.id);
     const locked = !prog.unlocked;
 
-    if (dockTitle) dockTitle.textContent = lv.title;
+    if (dockTitle) dockTitle.textContent = lvTxt.title;
     if (dockBest) {
       dockBest.textContent = locked
-        ? `🔒 Ukończ Poziom ${lv.num - 1}`
+        ? tr('hub.dockLocked', { prev: lv.num - 1 })
         : prog.bestScore > 0
-          ? `🏆 Rekord: ${prog.bestScore} pkt`
-          : '✨ Nowa lokacja';
+          ? tr('hub.dockBest', { score: prog.bestScore })
+          : tr('hub.dockNew');
     }
-    if (dockDesc) dockDesc.textContent = lv.tagline;
+    if (dockDesc) dockDesc.textContent = lvTxt.tagline;
     if (dockChips) {
-      dockChips.innerHTML = lv.badges.map((b) => `<span class="level-chip">${b}</span>`).join('');
+      dockChips.innerHTML = lvTxt.badges.map((b) => `<span class="level-chip">${b}</span>`).join('');
     }
     if (btnPlaySelected) {
       btnPlaySelected.disabled = locked;
       btnPlaySelected.textContent = locked
-        ? `🔒 Zablokowany`
+        ? tr('hub.playLocked')
         : prog.completed
-          ? `▶ Płyń — Poziom ${lv.num}`
-          : `▶ Płyń — Poziom ${lv.num}!`;
+          ? tr('hub.playLevel', { num: lv.num })
+          : tr('hub.playLevelNew', { num: lv.num });
     }
     updateHeroPinPosition(lv);
   }
 
   function renderReefMap() {
     const wm = getWorldMeta(activeWorldId);
-    if (hubWorldSubtitle) hubWorldSubtitle.textContent = wm.subtitle;
+    if (hubWorldSubtitle) hubWorldSubtitle.textContent = tWorld(wm).subtitle;
     if (reefMapImg && assets[wm.mapKey]) reefMapImg.src = assets[wm.mapKey];
+
+    if (w1TabLabel) w1TabLabel.textContent = tWorld(WORLDS_META[0]).tabLabel;
+    if (w2TabLabel) w2TabLabel.textContent = tWorld(WORLDS_META[1]).tabLabel;
+    if (w3TabLabel) w3TabLabel.textContent = tWorld(WORLDS_META[2]).tabLabel;
+    if (w4TabLabel) w4TabLabel.textContent = tWorld(WORLDS_META[3]).tabLabel;
 
     if (walletStars) walletStars.textContent = `${store.getTotalStars()}/${store.getMaxStars()}`;
     if (walletButtons) walletButtons.textContent = String(store.data.buttons || 0);
@@ -376,6 +401,7 @@ export function bootGame(embeddedAssets = null) {
     mapNodesLayer.innerHTML = '';
 
     for (const lv of wm.levels) {
+      const lvTxt = tLevel(lv);
       const prog = store.getLevel(lv.id);
       const locked = !prog.unlocked;
       const isSelected = lv.id === selectedLevelId;
@@ -386,7 +412,7 @@ export function bootGame(embeddedAssets = null) {
       node.style.left = `${lv.mapPos.x}%`;
       node.style.top = `${lv.mapPos.y}%`;
       node.setAttribute('role', 'listitem');
-      node.setAttribute('aria-label', `${lv.title}${locked ? ' (zablokowany)' : ''}`);
+      node.setAttribute('aria-label', `${lvTxt.title}${locked ? tr('hub.lockedSuffix') : ''}`);
 
       const starsText = locked
         ? '🔒'
@@ -399,14 +425,14 @@ export function bootGame(embeddedAssets = null) {
         <span class="map-node-medallion">
           <img class="map-node-sprite" src="${spriteSrc}" alt="" />
         </span>
-        <span class="map-node-label">${lv.num}. ${lv.shortName}</span>
+        <span class="map-node-label">${lv.num}. ${lvTxt.shortName}</span>
       `;
 
       node.addEventListener('click', () => {
         if (selectedLevelId === lv.id) {
           if (locked) {
             store.vibrate([15, 20, 15]);
-            showToast(`UKOŃCZ NAJPIERW POZIOM ${lv.num - 1}!`);
+            showToast(tr('hub.unlockPrevToast', { prev: lv.num - 1 }));
           } else {
             startLevel(lv.id);
           }
@@ -436,20 +462,21 @@ export function bootGame(embeddedAssets = null) {
     renderReefMap();
   }
 
-  // ---------- Pracownia Rękodzieła (Workshop) ----------
+  // ---------- Craft Workshop ----------
   function renderWorkshop() {
     if (workshopButtons) workshopButtons.textContent = String(store.data.buttons || 0);
     if (walletButtons) walletButtons.textContent = String(store.data.buttons || 0);
 
     const activeHero = getHeroById(store.data.equippedHero);
+    const activeHeroTxt = tHero(activeHero);
     const activeAcc = getAccessoryById(store.data.equippedAccessory);
     if (previewHeroName) {
       previewHeroName.textContent = activeAcc.id !== 'none'
-        ? `${activeHero.name} + ${activeAcc.icon}`
-        : activeHero.name;
+        ? `${activeHeroTxt.name} + ${activeAcc.icon}`
+        : activeHeroTxt.name;
     }
-    if (previewHeroPerk) previewHeroPerk.textContent = activeHero.perkLabel;
-    if (previewHeroDesc) previewHeroDesc.textContent = activeHero.perkDesc;
+    if (previewHeroPerk) previewHeroPerk.textContent = activeHeroTxt.perkLabel;
+    if (previewHeroDesc) previewHeroDesc.textContent = activeHeroTxt.perkDesc;
 
     if (tabShopHeroes) tabShopHeroes.classList.toggle('active', workshopTab === 'heroes');
     if (tabShopAccessories) tabShopAccessories.classList.toggle('active', workshopTab === 'accessories');
@@ -460,6 +487,7 @@ export function bootGame(embeddedAssets = null) {
 
     if (workshopTab === 'heroes') {
       for (const hero of HERO_SKINS) {
+        const hTxt = tHero(hero);
         const owned = store.data.unlockedHeroes.includes(hero.id);
         const equipped = store.data.equippedHero === hero.id;
         const canAfford = coins >= hero.cost;
@@ -468,23 +496,23 @@ export function bootGame(embeddedAssets = null) {
         card.className = `shop-card${equipped ? ' equipped' : ''}`;
         const btnCls = equipped ? 'equipped' : owned ? 'owned' : canAfford ? '' : 'cant-afford';
         const btnLabel = equipped
-          ? '✓ Wybrana rybka'
+          ? tr('workshop.heroEquipped')
           : owned
-            ? 'Załóż rybkę'
+            ? tr('workshop.heroEquip')
             : canAfford
-              ? `🟡 ${hero.cost} — Uszyj!`
+              ? tr('workshop.heroBuy', { cost: hero.cost })
               : `🔒 ${hero.cost} 🟡`;
 
         card.innerHTML = `
           <div>
             <div class="shop-card-head">
-              <img class="shop-card-thumb" src="${assets[hero.assetKey] || ''}" alt="${hero.name}" />
+              <img class="shop-card-thumb" src="${assets[hero.assetKey] || ''}" alt="${hTxt.name}" />
               <div>
-                <h4 class="shop-card-title">${hero.name}</h4>
-                <span class="shop-card-perk">${hero.perkLabel}</span>
+                <h4 class="shop-card-title">${hTxt.name}</h4>
+                <span class="shop-card-perk">${hTxt.perkLabel}</span>
               </div>
             </div>
-            <p class="shop-card-desc" style="margin-top:5px;">${hero.perkDesc}</p>
+            <p class="shop-card-desc" style="margin-top:5px;">${hTxt.perkDesc}</p>
           </div>
           <button type="button" class="shop-action-btn ${btnCls}">${btnLabel}</button>
         `;
@@ -494,21 +522,21 @@ export function bootGame(embeddedAssets = null) {
           const res = store.buyOrEquipHero(hero.id, hero.cost);
           if (!res.ok) {
             store.vibrate([15, 20, 15]);
-            showToast(`POTRZEBUJESZ ${hero.cost} ZŁOTYCH GUZIKÓW!`);
+            showToast(tr('workshop.needButtons', { cost: hero.cost }));
             return;
           }
           sound.unlock();
           if (res.bought) {
             sound.playBuyCraft();
             store.vibrate([18, 20, 26]);
-            showToast(`USZYTO: ${hero.name.toUpperCase()}!`);
+            showToast(tr('workshop.stitchedToast', { name: hTxt.name.toUpperCase() }));
           } else {
             sound.playButtonPickup();
             store.vibrate(12);
           }
           if (res.newBadges.length > 0) {
             sound.playBadgeUnlock();
-            showToast(`🏅 NASZYWKA: ${res.newBadges[0].name} (+${res.newBadges[0].reward} 🟡)!`);
+            showToast(tr('workshop.badgeToast', { name: tBadge(res.newBadges[0]).name, reward: res.newBadges[0].reward }));
           }
           renderReefMap();
           renderWorkshop();
@@ -518,6 +546,7 @@ export function bootGame(embeddedAssets = null) {
       }
     } else {
       for (const acc of ACCESSORIES) {
+        const aTxt = tAccessory(acc);
         const owned = store.data.unlockedAccessories.includes(acc.id);
         const equipped = store.data.equippedAccessory === acc.id;
         const canAfford = coins >= acc.cost;
@@ -526,11 +555,11 @@ export function bootGame(embeddedAssets = null) {
         card.className = `shop-card${equipped ? ' equipped' : ''}`;
         const btnCls = equipped ? 'equipped' : owned ? 'owned' : canAfford ? '' : 'cant-afford';
         const btnLabel = equipped
-          ? '✓ Założone'
+          ? tr('workshop.accEquipped')
           : owned
-            ? 'Załóż'
+            ? tr('workshop.accEquip')
             : canAfford
-              ? `🟡 ${acc.cost} — Kup!`
+              ? tr('workshop.accBuy', { cost: acc.cost })
               : `🔒 ${acc.cost} 🟡`;
 
         card.innerHTML = `
@@ -538,11 +567,11 @@ export function bootGame(embeddedAssets = null) {
             <div class="shop-card-head">
               <div class="shop-card-emoji">${acc.icon}</div>
               <div>
-                <h4 class="shop-card-title">${acc.name}</h4>
-                <span class="shop-card-perk">${acc.cost === 0 ? 'Darmowe' : `${acc.cost} 🟡`}</span>
+                <h4 class="shop-card-title">${aTxt.name}</h4>
+                <span class="shop-card-perk">${acc.cost === 0 ? tr('workshop.free') : `${acc.cost} 🟡`}</span>
               </div>
             </div>
-            <p class="shop-card-desc" style="margin-top:5px;">${acc.desc}</p>
+            <p class="shop-card-desc" style="margin-top:5px;">${aTxt.desc}</p>
           </div>
           <button type="button" class="shop-action-btn ${btnCls}">${btnLabel}</button>
         `;
@@ -552,21 +581,21 @@ export function bootGame(embeddedAssets = null) {
           const res = store.buyOrEquipAccessory(acc.id, acc.cost);
           if (!res.ok) {
             store.vibrate([15, 20, 15]);
-            showToast(`POTRZEBUJESZ ${acc.cost} ZŁOTYCH GUZIKÓW!`);
+            showToast(tr('workshop.needButtons', { cost: acc.cost }));
             return;
           }
           sound.unlock();
           if (res.bought) {
             sound.playBuyCraft();
             store.vibrate([18, 20, 26]);
-            showToast(`DODATEK: ${acc.name.toUpperCase()}!`);
+            showToast(tr('workshop.accToast', { name: aTxt.name.toUpperCase() }));
           } else {
             sound.playButtonPickup();
             store.vibrate(12);
           }
           if (res.newBadges.length > 0) {
             sound.playBadgeUnlock();
-            showToast(`🏅 NASZYWKA: ${res.newBadges[0].name} (+${res.newBadges[0].reward} 🟡)!`);
+            showToast(tr('workshop.badgeToast', { name: tBadge(res.newBadges[0]).name, reward: res.newBadges[0].reward }));
           }
           renderReefMap();
           renderWorkshop();
@@ -618,7 +647,7 @@ export function bootGame(embeddedAssets = null) {
     });
   }
 
-  // ---------- Atlas Wycinanek & 12 Filcowych Naszywek ----------
+  // ---------- Cutout Atlas & 24 Felt Badges ----------
   function renderAtlasModal() {
     if (tabAtlasSpecies) tabAtlasSpecies.classList.toggle('active', atlasTab === 'species');
     if (tabAtlasBadges) tabAtlasBadges.classList.toggle('active', atlasTab === 'badges');
@@ -626,44 +655,51 @@ export function bootGame(embeddedAssets = null) {
     const seenCount = ATLAS_SPECIES.filter((s) => !!store.data.atlas?.[s.id]?.seen).length;
     const badgeCount = Object.keys(store.data.badges || {}).length;
     if (atlasSubtitle) {
-      atlasSubtitle.textContent = `Odkryto ${seenCount}/${ATLAS_SPECIES.length} gatunków • Zdobyto ${badgeCount}/${BADGES.length} naszywek`;
+      atlasSubtitle.textContent = tr('atlas.subCounts', {
+        seen: seenCount,
+        totalSp: ATLAS_SPECIES.length,
+        badges: badgeCount,
+        totalBadges: BADGES.length
+      });
     }
     if (!atlasContentGrid) return;
     atlasContentGrid.innerHTML = '';
 
     if (atlasTab === 'species') {
       for (const sp of ATLAS_SPECIES) {
+        const spTxt = tAtlas(sp);
         const entry = store.data.atlas?.[sp.id];
         const seen = !!entry?.seen;
         const eaten = entry?.eaten || 0;
 
         const card = document.createElement('div');
         card.className = `atlas-card${seen ? '' : ' unseen'}`;
-        const eatenBadge = seen && sp.canEat ? `<span class="atlas-tag">Zjedzono: ${eaten}</span>` : '';
+        const eatenBadge = seen && sp.canEat ? `<span class="atlas-tag">${tr('atlas.eatenTag', { count: eaten })}</span>` : '';
 
         card.innerHTML = `
-          <img class="atlas-thumb" src="${assets[sp.assetKey] || ''}" alt="${seen ? sp.name : '?'}" />
+          <img class="atlas-thumb" src="${assets[sp.assetKey] || ''}" alt="${seen ? spTxt.name : '?'}" />
           <div class="atlas-meta">
-            <h4 class="atlas-name">${seen ? sp.name : '??? (Nieodkryty)'}</h4>
+            <h4 class="atlas-name">${seen ? spTxt.name : tr('atlas.unseenName')}</h4>
             <div class="atlas-tags">
-              <span class="atlas-tag">${sp.tierLabel}</span>
+              <span class="atlas-tag">${spTxt.tierLabel}</span>
               ${eatenBadge}
             </div>
-            <p class="atlas-fact">${seen ? sp.funFact : 'Wypłyń na rafę, aby spotkać tego mieszkańca!'}</p>
+            <p class="atlas-fact">${seen ? spTxt.funFact : tr('atlas.unseenFact')}</p>
           </div>
         `;
         atlasContentGrid.appendChild(card);
       }
     } else {
       for (const b of BADGES) {
+        const bTxt = tBadge(b);
         const earned = !!store.data.badges?.[b.id];
         const card = document.createElement('div');
         card.className = `badge-card${earned ? ' earned' : ''}`;
         card.innerHTML = `
           <div class="badge-patch">${earned ? b.icon : '🔒'}</div>
           <div class="atlas-meta">
-            <h4 class="atlas-name">${b.name}</h4>
-            <p class="atlas-fact">${b.desc}</p>
+            <h4 class="atlas-name">${bTxt.name}</h4>
+            <p class="atlas-fact">${bTxt.desc}</p>
           </div>
           <div class="badge-reward">${earned ? '✓' : `+${b.reward} 🟡`}</div>
         `;
@@ -672,14 +708,14 @@ export function bootGame(embeddedAssets = null) {
     }
   }
 
-  // ---------- Wieczna Uczta (Endless Top 5) ----------
+  // ---------- Endless Feast (Top 5) ----------
   function renderEndlessModal() {
     if (!endlessLeaderboard) return;
     const rows = store.data.endlessTop5 || [];
     if (rows.length === 0) {
       endlessLeaderboard.innerHTML = `
         <div class="lb-row" style="justify-content:center; color:#5e7987;">
-          Brak jeszcze rekordów — wskakuj i ustanów pierwszy wynik Top 5!
+          ${tr('endless.emptyLb')}
         </div>
       `;
       return;
@@ -693,9 +729,9 @@ export function bootGame(embeddedAssets = null) {
           <div class="lb-left">
             <span style="min-width:24px;">${medals[idx] || `${idx + 1}.`}</span>
             <img class="lb-hero-mini" src="${assets[hero.assetKey] || ''}" alt="" />
-            <span>Fala ${r.wave || 1}</span>
+            <span>${tr('endless.waveLabel', { n: r.wave || 1 })}</span>
           </div>
-          <strong style="color:#c8561e; font-variant-numeric:tabular-nums;">${r.score} pkt</strong>
+          <strong style="color:#c8561e; font-variant-numeric:tabular-nums;">${tr('endless.ptsUnit', { score: r.score })}</strong>
         </div>
       `;
     }).join('');
@@ -720,20 +756,21 @@ export function bootGame(embeddedAssets = null) {
 
   function renderCreditsModal() {
     const activeHero = getHeroById(store.data.equippedHero);
+    const activeHeroTxt = tHero(activeHero);
     const activeAcc = getAccessoryById(store.data.equippedAccessory);
     if (creditsHeroImg && assets[activeHero.assetKey]) {
       creditsHeroImg.src = assets[activeHero.assetKey];
     }
     if (creditsHeroName) {
       creditsHeroName.textContent = activeAcc.id !== 'none'
-        ? `${activeHero.name} ${activeAcc.icon}`
-        : activeHero.name;
+        ? `${activeHeroTxt.name} ${activeAcc.icon}`
+        : activeHeroTxt.name;
     }
     const chomps = store.data.totals?.kingChomps || 0;
     if (creditsKingRibbon) {
       creditsKingRibbon.textContent = chomps > 0
-        ? `🦈 Schrupano Króla Rekinów ×${chomps}!`
-        : '👑 Królewski Zamek z Koronki i Złota Zdobyty!';
+        ? tr('credits.ribbonKing', { n: chomps })
+        : tr('credits.ribbonCastle');
     }
     const seenCount = ATLAS_SPECIES.filter((s) => !!store.data.atlas?.[s.id]?.seen).length;
     const badgeCount = Object.keys(store.data.badges || {}).length;
@@ -788,45 +825,35 @@ export function bootGame(embeddedAssets = null) {
     renderReefMap();
 
     if (isEnd) {
-      document.getElementById('endTitle').textContent = `Wieczna Uczta — Fala ${data.wave || 1}!`;
+      document.getElementById('endTitle').textContent = tr('end.endlessTitle', { wave: data.wave || 1 });
       document.getElementById('endStars').textContent = endlessRank
-        ? `🏆 #${endlessRank} W TOP 5!`
+        ? tr('end.top5', { rank: endlessRank })
         : '♾️🐠♾️';
       document.getElementById('endSubtitle').textContent =
-        data.causeText || 'Świetny bieg bez końca — spróbuj pobić swój rekord!';
+        data.causeText || tr('end.endlessDefaultSub');
     } else {
       document.getElementById('endTitle').textContent = isVictory
-        ? (lv.isGrandFinale ? '👑 Wielki Finał Ukończony!' : `Poziom ${lv.num} Ukończony!`)
-        : 'Koniec Przygody!';
+        ? (lv.isGrandFinale ? tr('end.grandFinaleComplete') : tr('end.levelComplete', { num: lv.num }))
+        : tr('end.gameOver');
       document.getElementById('endStars').textContent = isVictory
         ? ('⭐'.repeat(data.stars) + '☆'.repeat(3 - data.stars))
         : '💫🐠💫';
 
       if (isVictory) {
         if (lv.id === 'level3') {
-          document.getElementById('endSubtitle').textContent = data.stars === 3
-            ? 'Mistrzyni całego Świata 1! Wypłyń teraz do Świata 2 — Wraku z Tektury!'
-            : 'Ukończyłeś Słoneczną Rafę! Czeka na Ciebie Świat 2 — Zatopiony Statek!';
+          document.getElementById('endSubtitle').textContent = data.stars === 3 ? tr('end.w1Win3') : tr('end.w1Win');
         } else if (lv.id === 'level6') {
-          document.getElementById('endSubtitle').textContent = data.stars === 3
-            ? 'Kapitan Wraku! Czas zanurkować w Świat 3 — Świecące Głębiny z Bibułki!'
-            : 'Ukończyłeś Zatopiony Statek! Otwierają się neonowe Głębiny Świata 3!';
+          document.getElementById('endSubtitle').textContent = data.stars === 3 ? tr('end.w2Win3') : tr('end.w2Win');
         } else if (lv.id === 'level9') {
-          document.getElementById('endSubtitle').textContent = data.stars === 3
-            ? 'Królowa Zorzy Głębin! Czas otworzyć bramy Świata 4 — Królewskiego Zamku z Koronki i Złota!'
-            : 'Rozświetliłeś Świecące Głębiny! Czeka wielki Świat 4 — Królewski Zamek!';
+          document.getElementById('endSubtitle').textContent = data.stars === 3 ? tr('end.w3Win3') : tr('end.w3Win');
         } else if (lv.id === 'level12') {
-          document.getElementById('endSubtitle').textContent = data.kingChomped
-            ? '👑 CESARZOWA OCEANU! Schrupałaś Króla Rekinów w Papierowej Koronie — wszystkie 4 Światy należą do Ciebie!'
-            : '👑 CESARZOWA OCEANU! Zdobyłaś Królewski Zamek i ukończyłaś wszystkie 12 poziomów!';
+          document.getElementById('endSubtitle').textContent = data.kingChomped ? tr('end.w4WinKing') : tr('end.w4Win');
         } else {
-          document.getElementById('endSubtitle').textContent = data.stars === 3
-            ? 'Absolutna Królowa Głębin! Odblokowano kolejny poziom!'
-            : 'Świetne pływanie! Kolejny poziom jest już otwarty!';
+          document.getElementById('endSubtitle').textContent = data.stars === 3 ? tr('end.stdWin3') : tr('end.stdWin');
         }
       } else {
         document.getElementById('endSubtitle').textContent =
-          data.causeText || 'Głębina była dziś groźna — spróbuj jeszcze raz!';
+          data.causeText || tr('end.defeatDefault');
       }
     }
 
@@ -834,8 +861,8 @@ export function bootGame(embeddedAssets = null) {
       if (newBadges.length > 0) {
         sound.playBadgeUnlock();
         const totalBonus = newBadges.reduce((acc, b) => acc + (b.reward || 0), 0);
-        const names = newBadges.map((b) => `${b.icon} ${b.name}`).join(' • ');
-        endBadgesBanner.textContent = `🏅 Nowa naszywka: ${names} (+${totalBonus} 🟡!)`;
+        const names = newBadges.map((b) => `${b.icon} ${tBadge(b).name}`).join(' • ');
+        endBadgesBanner.textContent = tr('end.newBadgeBanner', { names, bonus: totalBonus });
         endBadgesBanner.classList.remove('hidden');
       } else {
         endBadgesBanner.classList.add('hidden');
@@ -862,13 +889,14 @@ export function bootGame(embeddedAssets = null) {
     if (btnNextLevel) {
       if (pendingNextLevelId) {
         const nextLv = findLevelById(pendingNextLevelId);
+        const nextName = tLevel(nextLv).shortName;
         btnNextLevel.textContent = lv.id === 'level3'
-          ? `🏴‍☠️ Świat 2 — Poziom 4: ${nextLv.shortName}`
+          ? tr('end.btnNextW2', { name: nextName })
           : lv.id === 'level6'
-            ? `✨ Świat 3 — Poziom 7: ${nextLv.shortName}`
+            ? tr('end.btnNextW3', { name: nextName })
             : lv.id === 'level9'
-              ? `👑 Świat 4 — Poziom 10: ${nextLv.shortName}`
-              : `▶ Poziom ${nextLv.num}: ${nextLv.shortName}`;
+              ? tr('end.btnNextW4', { name: nextName })
+              : tr('end.btnNextStd', { num: nextLv.num, name: nextName });
         btnNextLevel.classList.remove('hidden');
         if (btnPlayAgain) btnPlayAgain.classList.add('secondary');
       } else {
@@ -893,10 +921,38 @@ export function bootGame(embeddedAssets = null) {
     buffsKey: ''
   };
 
+  function toggleLanguagePref() {
+    const next = getLang() === 'pl' ? 'en' : 'pl';
+    store.setPref('lang', next);
+    setLang(next);
+    applyStaticI18n();
+    hudCache.badgeKey = '';
+    hudCache.stageName = '';
+    hudCache.surgeText = '';
+    hudCache.buffsKey = '';
+    syncPrefsUI();
+    renderReefMap();
+    if (workshopOpen) renderWorkshop();
+    if (overlayAtlas && !overlayAtlas.classList.contains('hidden')) renderAtlasModal();
+    if (overlayEndless && !overlayEndless.classList.contains('hidden')) renderEndlessModal();
+    if (overlayCredits && !overlayCredits.classList.contains('hidden')) renderCreditsModal();
+    if (world) {
+      const activeLv = world.level || findLevelById(currentLevelId);
+      if (pauseLevelSub && activeLv) {
+        pauseLevelSub.textContent = tr('pause.subLevel', { title: tLevel(activeLv).title });
+      }
+      world._emitHud();
+    }
+    store.vibrate(12);
+    showToast(tr('toast.langSwitched'));
+  }
+
   world = new ReefWorld(sound, store, {
     onToast: showToast,
     onHud(h) {
-      const badgeKey = h.isEndless ? `∞ F${h.wave || 1}` : `P${h.levelNum || 1}`;
+      const badgeKey = h.isEndless
+        ? tr('hud.waveShort', { wave: h.wave || 1 })
+        : tr('hud.levelShort', { num: h.levelNum || 1 });
       if (hudCache.badgeKey !== badgeKey) {
         hudCache.badgeKey = badgeKey;
         if (hudLevelBadge) {
@@ -929,23 +985,23 @@ export function bootGame(embeddedAssets = null) {
         hudSurgeFill.style.transform = `scaleX(${(sStep / 100).toFixed(3)})`;
       }
       const sText = h.surgeLevel >= 2
-        ? 'TĘCZOWA FALA x3!'
+        ? tr('hud.rainbowWaveX3')
         : h.surgeLevel === 1
-          ? 'ZŁOTA FALA x2!'
-          : (h.combo > 1 ? `KOMBO x${h.combo}` : 'ZŁOTA FALA');
+          ? tr('hud.goldenWaveX2')
+          : (h.combo > 1 ? tr('hud.combo', { n: h.combo }) : tr('hud.goldenWave'));
       if (hudCache.surgeText !== sText) {
         hudCache.surgeText = sText;
         hudSurgeText.textContent = sText;
       }
 
-      const buffsKey = `${h.shield ? 1 : 0}|${h.magnetSec}|${h.lightBoostSec || 0}|${h.inCurrent ? 1 : 0}`;
+      const buffsKey = `${getLang()}|${h.shield ? 1 : 0}|${h.magnetSec}|${h.lightBoostSec || 0}|${h.inCurrent ? 1 : 0}`;
       if (hudCache.buffsKey !== buffsKey) {
         hudCache.buffsKey = buffsKey;
         const buffs = [];
-        if (h.shield) buffs.push('<span class="felt-pill" style="padding:4px 8px; font-size:11px; font-weight:800; color:#8ef5ff;">🛡️ Tarcza</span>');
+        if (h.shield) buffs.push(`<span class="felt-pill" style="padding:4px 8px; font-size:11px; font-weight:800; color:#8ef5ff;">${tr('hud.shield')}</span>`);
         if (h.magnetSec > 0) buffs.push(`<span class="felt-pill" style="padding:4px 8px; font-size:11px; font-weight:800; color:#ffd6e4;">🧲 ${h.magnetSec}s</span>`);
         if (h.lightBoostSec > 0) buffs.push(`<span class="felt-pill" style="padding:4px 8px; font-size:11px; font-weight:800; color:#9af9ff;">💡 ${h.lightBoostSec}s</span>`);
-        if (h.inCurrent) buffs.push('<span class="felt-pill" style="padding:4px 8px; font-size:11px; font-weight:800; color:#fff2a8;">💨 Prąd!</span>');
+        if (h.inCurrent) buffs.push(`<span class="felt-pill" style="padding:4px 8px; font-size:11px; font-weight:800; color:#fff2a8;">${tr('hud.current')}</span>`);
         hudActiveBuffs.innerHTML = buffs.join('');
       }
     },
@@ -979,6 +1035,7 @@ export function bootGame(embeddedAssets = null) {
 
   function startLevel(levelId = selectedLevelId) {
     const lv = levelId === 'endless' ? ENDLESS_CONFIG : findLevelById(levelId);
+    const lvTxt = tLevel(lv);
     currentLevelId = lv.id;
     if (!lv.isEndless) {
       selectedLevelId = lv.id;
@@ -994,8 +1051,8 @@ export function bootGame(embeddedAssets = null) {
     setTouchControlsActive(true);
     syncViewport();
     world.reset('playing', lv);
-    if (pauseLevelSub) pauseLevelSub.textContent = `${lv.title} — chwila oddechu pod wodą.`;
-    showToast(lv.introToast);
+    if (pauseLevelSub) pauseLevelSub.textContent = tr('pause.subLevel', { title: lvTxt.title });
+    showToast(lvTxt.introToast);
   }
 
   function returnToMap() {
@@ -1078,7 +1135,7 @@ export function bootGame(embeddedAssets = null) {
       const lv = findLevelById(selectedLevelId);
       if (!store.getLevel(lv.id).unlocked) {
         store.vibrate([15, 20, 15]);
-        showToast(`UKOŃCZ NAJPIERW POZIOM ${lv.num - 1}!`);
+        showToast(tr('hub.unlockPrevToast', { prev: lv.num - 1 }));
         return;
       }
       startLevel(lv.id);
@@ -1127,6 +1184,10 @@ export function bootGame(embeddedAssets = null) {
     });
   }
 
+  btnToggleLang?.addEventListener('click', toggleLanguagePref);
+  btnPrefLang?.addEventListener('click', toggleLanguagePref);
+  btnPauseLang?.addEventListener('click', toggleLanguagePref);
+
   if (btnPrefHaptics) btnPrefHaptics.addEventListener('click', toggleHapticsPref);
   if (btnPauseHaptics) btnPauseHaptics.addEventListener('click', toggleHapticsPref);
   if (btnPrefLeftHanded) btnPrefLeftHanded.addEventListener('click', toggleLeftHandedPref);
@@ -1160,7 +1221,7 @@ export function bootGame(embeddedAssets = null) {
     renderer.stopMotion = !renderer.stopMotion;
     store.setPref('stopMotion', renderer.stopMotion);
     syncPrefsUI();
-    showToast(renderer.stopMotion ? 'TRYB STOP-MOTION (15 FPS)' : 'TRYB PŁYNNY (60 FPS)');
+    showToast(renderer.stopMotion ? tr('toast.stopMotionOn') : tr('toast.stopMotionOff'));
   });
 
   let lastTs = performance.now();

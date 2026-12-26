@@ -33,6 +33,7 @@ import {
   drawDangerPip,
   drawCraftCursor
 } from './animator.js';
+import { tr } from './i18n.js';
 
 export class PapercraftRenderer {
   constructor(canvas, assetsMap) {
@@ -298,7 +299,7 @@ export class PapercraftRenderer {
         drawSwordfishGlint(ctx, f, world.time);
       }
       if (f.kind === 'shark_king' && h.stage >= 4 && world.mode === 'playing') {
-        drawBossTargetCrown(ctx, f.x, f.y - f.hitboxR - 22, world.time);
+        drawBossTargetCrown(ctx, f.x, f.y - f.hitboxR - 22, world.time, tr('game.bossCrown'));
       }
     }
 

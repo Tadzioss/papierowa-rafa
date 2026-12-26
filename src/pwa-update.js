@@ -1,6 +1,8 @@
 // Automatic PWA Update Manager (foreground checks, online recovery, safe reload banner)
 
-export const APP_VERSION = '2.0.0';
+import { t } from './i18n.js';
+
+export const APP_VERSION = '2.1.0';
 
 export function setupPwaUpdates({ bannerEl, applyBtn, dismissBtn, checkBtn, versionEl, onToast }) {
   if (versionEl) versionEl.textContent = `v${APP_VERSION}`;
@@ -90,26 +92,26 @@ export function setupPwaUpdates({ bannerEl, applyBtn, dismissBtn, checkBtn, vers
 
   async function checkNow() {
     if (!registration) {
-      if (onToast) onToast('Sprawdzanie działa w zainstalowanym PWA');
+      if (onToast) onToast(t('update.pwaOnly'));
       return false;
     }
-    if (onToast) onToast('Sprawdzam aktualizacje...');
+    if (onToast) onToast(t('update.checking'));
     try {
       await registration.update();
       if (registration.waiting) {
         showUpdateBanner(registration.waiting);
-        if (onToast) onToast('Znaleziono nową wersję!');
+        if (onToast) onToast(t('update.found'));
         return true;
       }
       if (registration.installing) {
         watchInstalling(registration.installing);
-        if (onToast) onToast('Pobieram nową wersję w tle...');
+        if (onToast) onToast(t('update.downloading'));
         return true;
       }
-      if (onToast) onToast(`Masz najnowszą wersję (v${APP_VERSION})!`);
+      if (onToast) onToast(t('update.latest', { ver: APP_VERSION }));
       return false;
     } catch {
-      if (onToast) onToast('Tryb offline — brak połączenia');
+      if (onToast) onToast(t('update.offline'));
       return false;
     }
   }

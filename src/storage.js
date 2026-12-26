@@ -47,6 +47,7 @@ function defaultSave() {
     },
     endlessTop5: [],
     prefs: {
+      lang: 'auto',
       haptics: true,
       leftHanded: false,
       music: true,

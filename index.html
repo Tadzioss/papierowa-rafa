@@ -24,7 +24,7 @@
           <span id="hudHearts" style="font-size:16px; letter-spacing:2px; color:#ff6b81;">♥♥♥</span>
           <span style="opacity:0.45;">|</span>
           <span style="font-size:13px; font-weight:800;">
-            <span style="opacity:0.78; font-size:10px;">PKT</span>
+            <span data-i18n="hud.pts" style="opacity:0.78; font-size:10px;">PKT</span>
             <strong id="hudScore" style="color:#ffe066; font-variant-numeric:tabular-nums; margin-left:3px;">0</strong>
           </span>
         </div>
@@ -36,22 +36,22 @@
           <span id="hudStageName">Etap 1: Malutka</span>
           <span id="hudSurgeText" style="color:#ffe066;">ZŁOTA FALA</span>
         </div>
-        <div class="growth-track" title="Postęp wzrostu">
+        <div class="growth-track" data-i18n-title="hud.growthTitle" title="Postęp wzrostu">
           <div id="hudGrowthFill" class="growth-fill"></div>
           <div id="growthMarker1" class="growth-marker" style="left:32%;"></div>
           <div id="growthMarker2" class="growth-marker" style="left:68%;"></div>
           <div id="growthMarker3" class="growth-marker empress hidden" style="left:74%;"></div>
         </div>
-        <div class="surge-track" title="Pasek Złotej Fali">
+        <div class="surge-track" data-i18n-title="hud.surgeTitle" title="Pasek Złotej Fali">
           <div id="hudSurgeFill" class="surge-fill"></div>
         </div>
       </div>
 
       <div class="hud-group">
-        <button id="btnToggleStopMotion" class="icon-btn" title="Tryb 60 FPS / Stop-motion">🎞️</button>
-        <button id="btnToggleMusic" class="icon-btn" title="Muzyka WŁ/WYŁ">🎵</button>
-        <button id="btnToggleSfx" class="icon-btn" title="Dźwięki WŁ/WYŁ">🔊</button>
-        <button id="btnPause" class="icon-btn" title="Pauza (P / Esc)">⏸️</button>
+        <button id="btnToggleStopMotion" class="icon-btn" data-i18n-title="hud.stopMotionTitle" title="Tryb 60 FPS / Stop-motion">🎞️</button>
+        <button id="btnToggleMusic" class="icon-btn" data-i18n-title="hud.musicTitle" title="Muzyka WŁ/WYŁ">🎵</button>
+        <button id="btnToggleSfx" class="icon-btn" data-i18n-title="hud.sfxTitle" title="Dźwięki WŁ/WYŁ">🔊</button>
+        <button id="btnPause" class="icon-btn" data-i18n-title="hud.pauseTitle" title="Pauza (P / Esc)">⏸️</button>
       </div>
     </div>
 
@@ -59,7 +59,7 @@
     <div id="bannerToast">ZŁOTA FALA! x2</div>
 
     <!-- Mobile Touch Virtual Analog Joystick -->
-    <div id="touchJoyBase" aria-label="Joystick sterowania">
+    <div id="touchJoyBase" data-i18n-aria="hud.joyAria" aria-label="Joystick sterowania">
       <span class="joy-arrow up">▲</span>
       <span class="joy-arrow down">▼</span>
       <span class="joy-arrow left">◀</span>
@@ -68,26 +68,27 @@
     </div>
 
     <!-- Mobile Touch Dash Button -->
-    <button id="touchDashBtn" type="button" aria-label="Zryw">
-      <span>ZRYW</span>
-      <span style="font-size:10px; opacity:0.88;">DASH</span>
+    <button id="touchDashBtn" type="button" data-i18n-aria="hud.dashAria" aria-label="Zryw">
+      <span data-i18n="hud.dashTop">ZRYW</span>
+      <span data-i18n="hud.dashSub" style="font-size:10px; opacity:0.88;">DASH</span>
     </button>
 
-    <!-- WORLD 1 ILLUSTRATED 2.5D DIORAMA REEF MAP -->
+    <!-- ILLUSTRATED 2.5D DIORAMA REEF MAP -->
     <div id="overlayTitle" class="overlay">
       <div class="modal-box campaign-box">
         <div class="hub-header">
           <div class="hub-brand">
             <img id="titleIcon" class="title-icon" src="./assets/paper_icon.webp" alt="Papierowa Rafa" />
             <div>
-              <h1 class="modal-title">Papierowa Rafa</h1>
+              <h1 class="modal-title" data-i18n="app.title">Papierowa Rafa</h1>
               <p id="hubWorldSubtitle" class="modal-sub">Świat 1: Słoneczna Rafa z Filcu</p>
             </div>
           </div>
           <div class="wallet-row">
-            <span class="wallet-pill" title="Zdobyte gwiazdki">⭐ <strong id="walletStars">0/36</strong></span>
-            <span class="wallet-pill gold" title="Zebrane Złote Guziki">🟡 <strong id="walletButtons">0</strong></span>
-            <button id="btnToggleSettings" class="wallet-pill settings-btn" type="button" aria-expanded="false">⚙️ Opcje</button>
+            <span class="wallet-pill" data-i18n-title="hub.starsTitle" title="Zdobyte gwiazdki">⭐ <strong id="walletStars">0/36</strong></span>
+            <span class="wallet-pill gold" data-i18n-title="hub.buttonsTitle" title="Zebrane Złote Guziki">🟡 <strong id="walletButtons">0</strong></span>
+            <button id="btnToggleLang" class="wallet-pill lang-btn" type="button" data-i18n-title="hub.langSwitchTitle" title="Zmień język (PL / EN)">🌐 PL</button>
+            <button id="btnToggleSettings" class="wallet-pill settings-btn" type="button" aria-expanded="false" data-i18n="hub.options">⚙️ Opcje</button>
           </div>
         </div>
 
@@ -95,20 +96,21 @@
           <div class="prefs-row">
             <button id="btnPrefHaptics" class="pref-toggle active" type="button">📳 Wibracje: WŁ</button>
             <button id="btnPrefLeftHanded" class="pref-toggle" type="button">✋ Układ leworęczny: WYŁ</button>
+            <button id="btnPrefLang" class="pref-toggle active" type="button">🌐 Język: Polski</button>
           </div>
-          <p class="settings-hint">Układ leworęczny przenosi Joystick na prawą stronę, a przycisk ZRYW na lewą.</p>
+          <p class="settings-hint" data-i18n="hub.settingsHint">Układ leworęczny przenosi Joystick na prawą stronę, a przycisk ZRYW na lewą.</p>
         </div>
 
         <!-- Worlds 1-4 Pop-Up Book Switcher -->
-        <div id="worldTabsRow" class="world-tabs-row" role="tablist" aria-label="Wybór świata">
-          <button id="btnWorld1" class="world-tab-btn active" type="button" role="tab" aria-selected="true">☀️ 1. Rafa <span id="w1StarsChip">0/9⭐</span></button>
-          <button id="btnWorld2" class="world-tab-btn world2" type="button" role="tab" aria-selected="false">🏴‍☠️ 2. Wrak <span id="w2StarsChip">0/9⭐</span></button>
-          <button id="btnWorld3" class="world-tab-btn world3" type="button" role="tab" aria-selected="false">✨ 3. Głębiny <span id="w3StarsChip">0/9⭐</span></button>
-          <button id="btnWorld4" class="world-tab-btn world4" type="button" role="tab" aria-selected="false">👑 4. Zamek <span id="w4StarsChip">0/9⭐</span></button>
+        <div id="worldTabsRow" class="world-tabs-row" role="tablist" data-i18n-aria="hub.worldTabAria" aria-label="Wybór świata">
+          <button id="btnWorld1" class="world-tab-btn active" type="button" role="tab" aria-selected="true"><em id="w1TabLabel" style="font-style:normal;">☀️ 1. Rafa</em> <span id="w1StarsChip">0/9⭐</span></button>
+          <button id="btnWorld2" class="world-tab-btn world2" type="button" role="tab" aria-selected="false"><em id="w2TabLabel" style="font-style:normal;">🏴‍☠️ 2. Wrak</em> <span id="w2StarsChip">0/9⭐</span></button>
+          <button id="btnWorld3" class="world-tab-btn world3" type="button" role="tab" aria-selected="false"><em id="w3TabLabel" style="font-style:normal;">✨ 3. Głębiny</em> <span id="w3StarsChip">0/9⭐</span></button>
+          <button id="btnWorld4" class="world-tab-btn world4" type="button" role="tab" aria-selected="false"><em id="w4TabLabel" style="font-style:normal;">👑 4. Zamek</em> <span id="w4StarsChip">0/9⭐</span></button>
         </div>
 
         <!-- Living Hand-Stitched 2.5D Diorama Treasure Map -->
-        <div id="reefMapStage" class="reef-map-stage" aria-label="Interaktywna Mapa Kampanii">
+        <div id="reefMapStage" class="reef-map-stage" data-i18n-aria="hub.mapAria" aria-label="Interaktywna Mapa Kampanii">
           <img id="reefMapImg" class="reef-map-img" src="./assets/paper_map_world1.webp" alt="Kartonowa Mapa Świata" />
 
           <svg class="reef-map-svg" viewBox="0 0 100 100" preserveAspectRatio="none" aria-hidden="true">
@@ -137,7 +139,7 @@
             </svg>
           </div>
 
-          <div id="mapNodesLayer" role="list" aria-label="Lokacje na mapie"></div>
+          <div id="mapNodesLayer" role="list" data-i18n-aria="hub.nodesAria" aria-label="Lokacje na mapie"></div>
 
           <div id="mapHeroPin" aria-hidden="true">
             <img id="mapHeroPinImg" src="./assets/paper_hero.webp" alt="" />
@@ -160,34 +162,34 @@
         </div>
 
         <div class="hub-actions-row">
-          <button id="btnOpenWorkshop" class="hub-action-btn workshop" type="button">✂️ Pracownia</button>
-          <button id="btnOpenAtlas" class="hub-action-btn" type="button">📖 Atlas <span id="hubBadgeCount">0/24</span></button>
-          <button id="btnOpenEndless" class="hub-action-btn endless" type="button">♾️ Wieczna Uczta</button>
+          <button id="btnOpenWorkshop" class="hub-action-btn workshop" type="button" data-i18n="hub.workshop">✂️ Pracownia</button>
+          <button id="btnOpenAtlas" class="hub-action-btn" type="button"><span data-i18n="hub.atlas">📖 Atlas</span> <span id="hubBadgeCount">0/24</span></button>
+          <button id="btnOpenEndless" class="hub-action-btn endless" type="button" data-i18n="hub.endless">♾️ Wieczna Uczta</button>
         </div>
 
-        <p class="hub-controls-hint">
+        <p class="hub-controls-hint" data-i18n-html="hub.controlsHint">
           Kliknij punkt na mapie, żeby podpłynąć • Telefon: <strong>Joystick</strong> + <strong>ZRYW</strong>
         </p>
 
         <div class="version-row">
-          <span id="appVersionBadge">v2.0.0</span>
-          <button id="btnCheckUpdate" class="version-check-btn" type="button">↻ Sprawdź aktualizacje</button>
-          <button id="btnHubCredits" class="version-check-btn royal hidden" type="button">👑 Napisy Finałowe</button>
+          <span id="appVersionBadge">v2.1.0</span>
+          <button id="btnCheckUpdate" class="version-check-btn" type="button" data-i18n="hub.checkUpdate">↻ Sprawdź aktualizacje</button>
+          <button id="btnHubCredits" class="version-check-btn royal hidden" type="button" data-i18n="hub.creditsBtn">👑 Napisy Finałowe</button>
         </div>
       </div>
     </div>
 
-    <!-- WORKSHOP OVERLAY ("Pracownia Rękodzieła") -->
+    <!-- WORKSHOP OVERLAY -->
     <div id="overlayWorkshop" class="overlay hidden">
       <div class="modal-box campaign-box" style="max-width:600px;">
         <div class="modal-header-bar">
           <div>
-            <h2 class="modal-title" style="font-size:22px;">✂️ Pracownia Rękodzieła</h2>
-            <p class="modal-sub" style="margin:2px 0 0;">Wymieniaj Złote Guziki na nowe rybki i animowane dodatki!</p>
+            <h2 class="modal-title" style="font-size:22px;" data-i18n="workshop.title">✂️ Pracownia Rękodzieła</h2>
+            <p class="modal-sub" style="margin:2px 0 0;" data-i18n="workshop.sub">Wymieniaj Złote Guziki na nowe rybki i animowane dodatki!</p>
           </div>
           <div style="display:flex; align-items:center; gap:8px;">
             <span class="wallet-pill gold">🟡 <strong id="workshopButtons">0</strong></span>
-            <button id="btnCloseWorkshop" class="modal-close-btn" type="button" aria-label="Zamknij">✕</button>
+            <button id="btnCloseWorkshop" class="modal-close-btn" type="button" aria-label="Close">✕</button>
           </div>
         </div>
 
@@ -201,8 +203,8 @@
         </div>
 
         <div class="tab-row">
-          <button id="tabShopHeroes" class="tab-btn active" type="button">🐠 Rybki (5)</button>
-          <button id="tabShopAccessories" class="tab-btn" type="button">👑 Akcesoria (5)</button>
+          <button id="tabShopHeroes" class="tab-btn active" type="button" data-i18n="workshop.tabHeroes">🐠 Rybki (5)</button>
+          <button id="tabShopAccessories" class="tab-btn" type="button" data-i18n="workshop.tabAccessories">👑 Akcesoria (5)</button>
         </div>
 
         <div id="workshopGrid" class="shop-grid"></div>
@@ -214,70 +216,71 @@
       <div class="modal-box campaign-box" style="max-width:620px;">
         <div class="modal-header-bar">
           <div>
-            <h2 class="modal-title" style="font-size:22px;">📖 Księga Papierowej Rafy</h2>
-            <p id="atlasSubtitle" class="modal-sub" style="margin:2px 0 0;">Odkryte wycinanki i zdobyte filcowe naszywki</p>
+            <h2 class="modal-title" style="font-size:22px;" data-i18n="atlas.title">📖 Księga Papierowej Rafy</h2>
+            <p id="atlasSubtitle" class="modal-sub" style="margin:2px 0 0;" data-i18n="atlas.subDefault">Odkryte wycinanki i zdobyte filcowe naszywki</p>
           </div>
-          <button id="btnCloseAtlas" class="modal-close-btn" type="button" aria-label="Zamknij">✕</button>
+          <button id="btnCloseAtlas" class="modal-close-btn" type="button" aria-label="Close">✕</button>
         </div>
 
         <div class="tab-row">
-          <button id="tabAtlasSpecies" class="tab-btn active" type="button">📘 Atlas Wycinanek</button>
-          <button id="tabAtlasBadges" class="tab-btn" type="button">🏅 Filcowe Naszywki</button>
+          <button id="tabAtlasSpecies" class="tab-btn active" type="button" data-i18n="atlas.tabSpecies">📘 Atlas Wycinanek</button>
+          <button id="tabAtlasBadges" class="tab-btn" type="button" data-i18n="atlas.tabBadges">🏅 Filcowe Naszywki</button>
         </div>
 
         <div id="atlasContentGrid" class="atlas-grid"></div>
       </div>
     </div>
 
-    <!-- ENDLESS MODE ("Wieczna Uczta") OVERLAY -->
+    <!-- ENDLESS MODE OVERLAY -->
     <div id="overlayEndless" class="overlay hidden">
       <div class="modal-box" style="max-width:480px;">
         <div class="modal-header-bar">
           <div>
-            <h2 class="modal-title" style="font-size:22px; color:#6849b8;">♾️ Wieczna Uczta</h2>
-            <p class="modal-sub" style="margin:2px 0 0;">Tryb Arcade — rosnące fale ze wszystkich 4 Światów i Top 5!</p>
+            <h2 class="modal-title" style="font-size:22px; color:#6849b8;" data-i18n="endless.title">♾️ Wieczna Uczta</h2>
+            <p class="modal-sub" style="margin:2px 0 0;" data-i18n="endless.sub">Tryb Arcade — rosnące fale ze wszystkich 4 Światów i Top 5!</p>
           </div>
-          <button id="btnCloseEndless" class="modal-close-btn" type="button" aria-label="Zamknij">✕</button>
+          <button id="btnCloseEndless" class="modal-close-btn" type="button" aria-label="Close">✕</button>
         </div>
 
         <div class="wave-strip">
-          <div class="wave-pill">🌊 <strong>Fala 1–2</strong><br/>Rafa, Prądy &amp; Kraby</div>
-          <div class="wave-pill">🏴‍☠️ <strong>Fala 3–4</strong><br/>Młot, Manty &amp; Miny</div>
-          <div class="wave-pill">👑 <strong>Fala 5–6+</strong><br/>Głębiny &amp; Złoty Zamek</div>
+          <div class="wave-pill" data-i18n-html="endless.wave12">🌊 <strong>Fala 1–2</strong><br/>Rafa, Prądy &amp; Kraby</div>
+          <div class="wave-pill" data-i18n-html="endless.wave34">🏴‍☠️ <strong>Fala 3–4</strong><br/>Młot, Manty &amp; Miny</div>
+          <div class="wave-pill" data-i18n-html="endless.wave56">👑 <strong>Fala 5–6+</strong><br/>Głębiny &amp; Złoty Zamek</div>
         </div>
 
-        <p style="font-size:11.5px; color:#526f7d; font-weight:700; margin:0 0 10px;">
+        <p style="font-size:11.5px; color:#526f7d; font-weight:700; margin:0 0 10px;" data-i18n-html="endless.rewardNote">
           Każda nowa fala daje <strong>+3 🟡 Guziki</strong>, a co 2 fale odzyskujesz <strong>+1 ♥</strong>!
         </p>
 
         <div id="endlessLeaderboard" class="leaderboard-list"></div>
 
         <div class="btn-row">
-          <button id="btnStartEndless" class="felt-btn" style="background:linear-gradient(180deg,#8b6cd9 0%,#6849b8 100%); box-shadow:0 5px 0 #482e8a;" type="button">▶ Start Wiecznej Uczty!</button>
+          <button id="btnStartEndless" class="felt-btn" style="background:linear-gradient(180deg,#8b6cd9 0%,#6849b8 100%); box-shadow:0 5px 0 #482e8a;" type="button" data-i18n="endless.startBtn">▶ Start Wiecznej Uczty!</button>
         </div>
       </div>
     </div>
 
     <!-- PWA Update Ready Banner -->
     <div id="updateBanner" class="hidden" role="status" aria-live="polite">
-      <span>✨ Nowa wersja gry gotowa!</span>
-      <button id="btnApplyUpdate" class="update-apply-btn" type="button">Aktualizuj</button>
-      <button id="btnDismissUpdate" class="update-dismiss-btn" type="button" aria-label="Zamknij">×</button>
+      <span data-i18n="update.ready">✨ Nowa wersja gry gotowa!</span>
+      <button id="btnApplyUpdate" class="update-apply-btn" type="button" data-i18n="update.apply">Aktualizuj</button>
+      <button id="btnDismissUpdate" class="update-dismiss-btn" type="button" aria-label="Close">×</button>
     </div>
 
     <!-- PAUSE OVERLAY -->
     <div id="overlayPause" class="overlay hidden">
       <div class="modal-box" style="max-width:410px;">
-        <h2 class="modal-title">Pauza</h2>
-        <p id="pauseLevelSub" class="modal-sub">Rybki chwilę odpoczywają na kartonowej rafie.</p>
+        <h2 class="modal-title" data-i18n="pause.title">Pauza</h2>
+        <p id="pauseLevelSub" class="modal-sub" data-i18n="pause.subDefault">Rybki chwilę odpoczywają na kartonowej rafie.</p>
         <div class="prefs-row pause-prefs">
           <button id="btnPauseHaptics" class="pref-toggle active" type="button">📳 Wibracje: WŁ</button>
           <button id="btnPauseLeftHanded" class="pref-toggle" type="button">✋ Leworęczny: WYŁ</button>
+          <button id="btnPauseLang" class="pref-toggle active" type="button">🌐 Język: Polski</button>
         </div>
         <div class="btn-row">
-          <button id="btnResume" class="felt-btn" type="button">▶ Wznów grę</button>
-          <button id="btnPauseRestart" class="felt-btn secondary" type="button">↻ Od nowa</button>
-          <button id="btnPauseMap" class="felt-btn secondary" type="button">🗺️ Mapa Rafy</button>
+          <button id="btnResume" class="felt-btn" type="button" data-i18n="pause.resume">▶ Wznów grę</button>
+          <button id="btnPauseRestart" class="felt-btn secondary" type="button" data-i18n="pause.restart">↻ Od nowa</button>
+          <button id="btnPauseMap" class="felt-btn secondary" type="button" data-i18n="pause.map">🗺️ Mapa Rafy</button>
         </div>
       </div>
     </div>
@@ -291,20 +294,20 @@
         <div id="endBadgesBanner" class="end-badges-banner hidden"></div>
 
         <div class="stats-grid">
-          <div class="stat-tile"><span>Wynik końcowy</span><strong id="statScore" style="color:#d96226;">0</strong></div>
-          <div class="stat-tile"><span>Najlepszy wynik</span><strong id="statBest" style="color:#2b7a91;">0</strong></div>
-          <div class="stat-tile highlight"><span>🟡 Złote Guziki</span><strong id="statButtons" style="color:#b0680d;">+0</strong></div>
-          <div class="stat-tile"><span>Perły &amp; Max Kombo</span><strong id="statPearls">0 / x0</strong></div>
-          <div class="stat-tile"><span>Zjedzone Origami</span><strong id="statOrigami">0</strong></div>
-          <div class="stat-tile"><span>Skalary / Rozdymki</span><strong id="statMedium">0</strong></div>
-          <div class="stat-tile"><span>Barakudy / Kraby</span><strong id="statLarge">0</strong></div>
+          <div class="stat-tile"><span data-i18n="end.statScore">Wynik końcowy</span><strong id="statScore" style="color:#d96226;">0</strong></div>
+          <div class="stat-tile"><span data-i18n="end.statBest">Najlepszy wynik</span><strong id="statBest" style="color:#2b7a91;">0</strong></div>
+          <div class="stat-tile highlight"><span data-i18n="end.statButtons">🟡 Złote Guziki</span><strong id="statButtons" style="color:#b0680d;">+0</strong></div>
+          <div class="stat-tile"><span data-i18n="end.statPearls">Perły &amp; Max Kombo</span><strong id="statPearls">0 / x0</strong></div>
+          <div class="stat-tile"><span data-i18n="end.statOrigami">Zjedzone Origami</span><strong id="statOrigami">0</strong></div>
+          <div class="stat-tile"><span data-i18n="end.statMedium">Skalary / Rozdymki</span><strong id="statMedium">0</strong></div>
+          <div class="stat-tile"><span data-i18n="end.statLarge">Barakudy / Kraby</span><strong id="statLarge">0</strong></div>
         </div>
 
         <div class="btn-row">
-          <button id="btnShowCredits" class="felt-btn royal hidden" type="button">👑 Wielki Finał i Napisy!</button>
+          <button id="btnShowCredits" class="felt-btn royal hidden" type="button" data-i18n="end.btnCredits">👑 Wielki Finał i Napisy!</button>
           <button id="btnNextLevel" class="felt-btn hidden" type="button">▶ Następny poziom</button>
-          <button id="btnPlayAgain" class="felt-btn" type="button">↻ Zagraj ponownie</button>
-          <button id="btnBackMenu" class="felt-btn secondary" type="button">🗺️ Mapa Rafy</button>
+          <button id="btnPlayAgain" class="felt-btn" type="button" data-i18n="end.btnAgain">↻ Zagraj ponownie</button>
+          <button id="btnBackMenu" class="felt-btn secondary" type="button" data-i18n="end.btnMap">🗺️ Mapa Rafy</button>
         </div>
       </div>
     </div>
@@ -313,8 +316,8 @@
     <div id="overlayCredits" class="overlay hidden">
       <div class="modal-box credits-box">
         <div class="credits-crown-float" aria-hidden="true">👑</div>
-        <h2 class="modal-title" style="color:#b86b0e;">Cesarzowa Papierowej Rafy!</h2>
-        <p class="modal-sub" style="margin-bottom:10px;">Wielki Finał — Wszystkie 4 Światy Zdobyte!</p>
+        <h2 class="modal-title" style="color:#b86b0e;" data-i18n="credits.title">Cesarzowa Papierowej Rafy!</h2>
+        <p class="modal-sub" style="margin-bottom:10px;" data-i18n="credits.sub">Wielki Finał — Wszystkie 4 Światy Zdobyte!</p>
 
         <div class="credits-hero-stage">
           <img id="creditsHeroImg" class="credits-hero-img" src="./assets/paper_hero.webp" alt="Cesarzowa Oceanu" />
@@ -323,21 +326,21 @@
         </div>
 
         <div class="stats-grid credits-stats">
-          <div class="stat-tile highlight"><span>⭐ Gwiazdki</span><strong id="credStars" style="color:#b0680d;">0/36</strong></div>
-          <div class="stat-tile"><span>📖 Atlas Wycinanek</span><strong id="credAtlas" style="color:#2b7a91;">0/21</strong></div>
-          <div class="stat-tile"><span>🏅 Naszywki</span><strong id="credBadges" style="color:#2e7d55;">0/24</strong></div>
-          <div class="stat-tile highlight"><span>🟡 Skarbiec Guzików</span><strong id="credButtons" style="color:#b0680d;">0</strong></div>
+          <div class="stat-tile highlight"><span data-i18n="credits.statStars">⭐ Gwiazdki</span><strong id="credStars" style="color:#b0680d;">0/36</strong></div>
+          <div class="stat-tile"><span data-i18n="credits.statAtlas">📖 Atlas Wycinanek</span><strong id="credAtlas" style="color:#2b7a91;">0/21</strong></div>
+          <div class="stat-tile"><span data-i18n="credits.statBadges">🏅 Naszywki</span><strong id="credBadges" style="color:#2e7d55;">0/24</strong></div>
+          <div class="stat-tile highlight"><span data-i18n="credits.statButtons">🟡 Skarbiec Guzików</span><strong id="credButtons" style="color:#b0680d;">0</strong></div>
         </div>
 
         <div class="credits-paper-note">
-          <p><strong>✂️ Rękodzielnicza Kronika:</strong> uszyto z filcu, wycięto z tektury falistej, podświetlono bibułką i ozdobiono złotą folią.</p>
-          <p>4 Światy • 12 Poziomów • 5 Grywalnych Rybek • 21 Gatunków • 24 Naszywki • 4 Ścieżki Muzyczne</p>
-          <p class="credits-thanks">Dziękujemy za wspólną podwodną podróż po Papierowej Rafie! 🐠✨</p>
+          <p data-i18n-html="credits.note1"><strong>✂️ Rękodzielnicza Kronika:</strong> uszyto z filcu, wycięto z tektury falistej, podświetlono bibułką i ozdobiono złotą folią.</p>
+          <p data-i18n="credits.note2">4 Światy • 12 Poziomów • 5 Grywalnych Rybek • 21 Gatunków • 24 Naszywki • 4 Ścieżki Muzyczne</p>
+          <p class="credits-thanks" data-i18n="credits.thanks">Dziękujemy za wspólną podwodną podróż po Papierowej Rafie! 🐠✨</p>
         </div>
 
         <div class="btn-row">
-          <button id="btnCreditsEndless" class="felt-btn" style="background:linear-gradient(180deg,#8b6cd9 0%,#6849b8 100%); box-shadow:0 5px 0 #482e8a;" type="button">♾️ Wieczna Uczta</button>
-          <button id="btnCloseCredits" class="felt-btn royal" type="button">🗺️ Wróć na Mapę</button>
+          <button id="btnCreditsEndless" class="felt-btn" style="background:linear-gradient(180deg,#8b6cd9 0%,#6849b8 100%); box-shadow:0 5px 0 #482e8a;" type="button" data-i18n="credits.btnEndless">♾️ Wieczna Uczta</button>
+          <button id="btnCloseCredits" class="felt-btn royal" type="button" data-i18n="credits.btnMap">🗺️ Wróć na Mapę</button>
         </div>
       </div>
     </div>

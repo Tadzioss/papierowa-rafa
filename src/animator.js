@@ -1721,22 +1721,22 @@ export function drawEmpressRoyalAura(ctx, hero, t) {
   ctx.restore();
 }
 
-export function drawBossTargetCrown(ctx, x, y, t) {
-  const bob = Math.sin(t * 7.5) * 4;
+export function drawBossTargetCrown(ctx, x, y, tNow, label = '👑 SCHRUP GO!') {
+  const bob = Math.sin(tNow * 7.5) * 4;
   ctx.save();
   ctx.translate(x, y + bob);
   ctx.fillStyle = 'rgba(214, 152, 22, 0.92)';
   ctx.strokeStyle = '#fff9e6';
   ctx.lineWidth = 2;
   ctx.beginPath();
-  ctx.roundRect(-52, -13, 104, 24, 12);
+  ctx.roundRect(-56, -13, 112, 24, 12);
   ctx.fill();
   ctx.stroke();
   ctx.fillStyle = '#fffdf7';
   ctx.font = '900 12px system-ui, sans-serif';
   ctx.textAlign = 'center';
   ctx.textBaseline = 'middle';
-  ctx.fillText('👑 SCHRUP GO!', 0, 0);
+  ctx.fillText(label, 0, 0);
   ctx.restore();
 }
 

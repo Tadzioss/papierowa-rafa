@@ -2,6 +2,7 @@
 
 import { LOGICAL_W, LOGICAL_H, SHARED_RULES, SPECIES, WORLD_1_LEVELS, calcLevelStars } from './levels/world1.js';
 import { getHeroById } from './meta.js';
+import { tr, tLevel, tStageName } from './i18n.js';
 
 const CONFETTI_COLS = ['#ff8fa3', '#ffe066', '#80ed99', '#72efdd', '#cdb4db', '#ff9f43', '#ffffff'];
 
@@ -930,7 +931,7 @@ export class ReefWorld {
         if (this.runMeta) this.runMeta.inkCleared = (this.runMeta.inkCleared || 0) + 1;
         h.score += 40;
         this._spawnConfetti(cl.x, cl.y, 18);
-        this._popup(cl.x, cl.y - 10, 'ROZWIANO TUSZ +40!', '#ffe066', 1.15);
+        this._popup(cl.x, cl.y - 10, tr('game.inkCleared'), '#ffe066', 1.15);
       }
     }
     if (cleared > 0) {
@@ -1001,10 +1002,10 @@ export class ReefWorld {
           this.sound.playChomp(h.combo, true);
           this.store?.vibrate(18);
           this._spawnConfetti(headX, headY, 22);
-          this._popup(headX, headY - 18, `WĘGORZ +${pts}!`, '#ffe066', 1.25);
+          this._popup(headX, headY - 18, tr('game.eelPts', { pts }), '#ffe066', 1.25);
           this._checkGrowthAndVictory();
         } else {
-          this._hurtHero(headX, headY, 'KŁAP! WĘGORZ!', 'Złapał Cię Węgorz-Sznurówka z bulaju!');
+          this._hurtHero(headX, headY, tr('game.eelHitShort'), tr('game.eelHitLong'));
         }
       }
     }
@@ -1027,8 +1028,8 @@ export class ReefWorld {
         this.sound.playMineBoom();
         this.screenShake = 14;
         this._spawnConfetti(m.x, m.y, 38);
-        this.impactBursts.push({ x: m.x, y: m.y, label: 'BUM! KŁĘBEK!', life: 1.0, maxLife: 1.0 });
-        this._hurtHero(m.x, m.y, 'BUM! KŁĘBEK!', 'Wybuchła Mina z Kłębka Włóczki!');
+        this.impactBursts.push({ x: m.x, y: m.y, label: tr('game.mineHitShort'), life: 1.0, maxLife: 1.0 });
+        this._hurtHero(m.x, m.y, tr('game.mineHitShort'), tr('game.mineHitLong'));
       }
     }
   }
@@ -1090,10 +1091,10 @@ export class ReefWorld {
             this.sound.playChomp(h.combo, true);
             this.store?.vibrate([16, 18, 22]);
             this._spawnConfetti(o.x, o.y, 26);
-            this._popup(o.x, o.y - 18, `OŚMIORNICA +${pts}!`, '#ffe066', 1.3);
+            this._popup(o.x, o.y - 18, tr('game.octoPts', { pts }), '#ffe066', 1.3);
             this._checkGrowthAndVictory();
           } else {
-            this._hurtHero(o.x, o.y, 'AUĆ! OŚMIORNICA!', 'Złapała Cię Ośmiornica z Rękawiczki!');
+            this._hurtHero(o.x, o.y, tr('game.octoHitShort'), tr('game.octoHitLong'));
           }
         }
       }
@@ -1204,11 +1205,11 @@ export class ReefWorld {
           this.sound.playChomp(h.combo, true);
           this.store?.vibrate(18);
           this._spawnConfetti(c.x, c.y, 20);
-          this._popup(c.x, c.y - 18, `KRAB +${pts}!`, '#ffe066', 1.25);
+          this._popup(c.x, c.y - 18, tr('game.crabPts', { pts }), '#ffe066', 1.25);
           this._checkGrowthAndVictory();
         } else {
           this.sound.playCrabSnap();
-          this._hurtHero(c.x, c.y, 'KŁAP! KRAB!', 'Uszczypnął Cię Krab-Spinacz!');
+          this._hurtHero(c.x, c.y, tr('game.crabHitShort'), tr('game.crabHitLong'));
         }
       }
     }
@@ -1231,7 +1232,7 @@ export class ReefWorld {
         ch.spring = 1.28;
         if (this.mode === 'playing') {
           this.sound.playChestOpen();
-          this.cb.onToast('SKRZYNIA SKARBÓW! ŁAP ZŁOTE GUZIKI!');
+          this.cb.onToast(tr('game.chestToast'));
         }
         // Launch fountain of 6 shiny spinning Golden Craft Buttons!
         for (let k = 0; k < 6; k++) {
@@ -1286,7 +1287,7 @@ export class ReefWorld {
         this.sound.playButtonPickup();
         this.store?.vibrate(10);
         this._spawnConfetti(b.x, b.y, 10);
-        this._popup(b.x, b.y - 12, `GUZIK +${pts}`, '#ffe066', 1.1);
+        this._popup(b.x, b.y - 12, tr('game.buttonPts', { pts }), '#ffe066', 1.1);
         this._checkGrowthAndVictory();
         continue;
       }
@@ -1341,12 +1342,13 @@ export class ReefWorld {
       h.hearts++;
       healed = true;
     }
+    const heal = healed ? ' +1 ♥' : '';
 
     // Unlock Wave 2 mechanics: Ribbon Currents & Crabs
     if (this.wave === 2) {
       this.currentTimer = 2.0;
       this._spawnCrab(false);
-      this.cb.onToast('🌊 FALA 2: PRĄDY WSTĄŻKOWE I KRABY! (+3 🟡)');
+      this.cb.onToast(tr('game.wave2'));
     } else if (this.wave === 3) {
       // Unlock Wave 3 mechanics: Hammerhead & Treasure Chest
       this.hammerTimer = 2.5;
@@ -1363,27 +1365,27 @@ export class ReefWorld {
         if (this.clam) this.clam.x = this.W * 0.72;
         this._markSeen('chest');
       }
-      this.cb.onToast('🦈 FALA 3: REKIN-MŁOT I SKRZYNIA SKARBÓW! (+3 🟡)');
+      this.cb.onToast(tr('game.wave3'));
     } else if (this.wave === 4) {
       this._spawnFish('manta', false);
       this.mineRespawnTimer = Math.min(this.mineRespawnTimer, 1.5);
-      this.cb.onToast(`🧶 FALA 4: MANTY I MINY Z WŁÓCZKI! (+3 🟡${healed ? ' +1 ♥' : ''})`);
+      this.cb.onToast(tr('game.wave4', { heal }));
     } else if (this.wave === 5) {
       this._spawnFireflySchool(false);
       this._spawnFish('angler', false);
-      this.cb.onToast(`🏮 FALA 5: ŚWIETLIKI I ŻABNICA-LATARENKA! (+3 🟡${healed ? ' +1 ♥' : ''})`);
+      this.cb.onToast(tr('game.wave5', { heal }));
     } else if (this.wave === 6) {
       this._spawnKoiSchool(false);
       this._spawnFish('swordfish', false);
-      this.cb.onToast(`👑 FALA 6: ZŁOTE KARPIE I KRYSZTAŁOWY MIECZNIK! (+3 🟡${healed ? ' +1 ♥' : ''})`);
+      this.cb.onToast(tr('game.wave6', { heal }));
     } else {
-      this.cb.onToast(`🌊 FALA ${this.wave}! (+3 🟡${healed ? ' +1 ♥' : ''})`);
+      this.cb.onToast(tr('game.waveN', { wave: this.wave, heal }));
     }
 
     this.sound.playWaveUp();
     this.store?.vibrate([18, 25, 30]);
     this._spawnConfetti(h.x, h.y, 26);
-    this._popup(h.x, h.y - 26, `FALA ${this.wave}! +3 🟡`, '#ffe066', 1.3);
+    this._popup(h.x, h.y - 26, tr('game.wavePopup', { wave: this.wave }), '#ffe066', 1.3);
   }
 
   _updateSpawners(dt) {
@@ -1437,7 +1439,7 @@ export class ReefWorld {
             this._queuePredatorWithWarning('shark_king');
             this.kingTimer = 18.0;
             if (this.hero.stage >= 4) {
-              this.cb.onToast('👑 NADPŁYWA KRÓL REKINÓW W KORONIE — SCHRUP GO!');
+              this.cb.onToast(tr('game.kingIncoming'));
             }
           }
         }
@@ -1671,32 +1673,32 @@ export class ReefWorld {
         if (edible) {
           this._eatFish(f, i);
         } else if (f.kind === 'puffer' && f.puffed) {
-          this._hurtHero(f.x, f.y, 'AUĆ! ROZDYMKA!', 'Ukłuła Cię nadęta Rozdymka-Pompon!');
+          this._hurtHero(f.x, f.y, tr('game.pufferHitShort'), tr('game.pufferHitLong'));
         } else {
           f.chomp = 1.0;
-          const shortLbl = f.kind === 'shark_king' ? 'CHAP! KRÓL REKINÓW!'
-            : f.kind === 'swordfish' ? 'CIACH! MIECZNIK!'
-            : f.kind === 'hammerhead' ? 'CHAP! REKIN-MŁOT!'
-            : f.kind === 'angler' ? 'KŁAP! ŻABNICA!'
-            : f.kind === 'shark' ? 'CHAP! REKIN!'
-            : f.kind === 'barracuda' ? 'CHAP! BARAKUDA!'
-            : f.kind === 'manta' ? 'AUĆ! MANTA!'
-            : 'ZA DUŻY SKALAR!';
+          const shortLbl = f.kind === 'shark_king' ? tr('game.hitKingShort')
+            : f.kind === 'swordfish' ? tr('game.hitSwordShort')
+            : f.kind === 'hammerhead' ? tr('game.hitHammerShort')
+            : f.kind === 'angler' ? tr('game.hitAnglerShort')
+            : f.kind === 'shark' ? tr('game.hitSharkShort')
+            : f.kind === 'barracuda' ? tr('game.hitBarracudaShort')
+            : f.kind === 'manta' ? tr('game.hitMantaShort')
+            : tr('game.hitAngelShort');
           const longLbl = f.kind === 'shark_king'
-            ? 'Król Rekinów w Koronie był jeszcze za duży — urośnij do Etapu 4!'
+            ? tr('game.hitKingLong')
             : f.kind === 'swordfish'
-              ? 'Przebił Cię błyskawiczny Kryształowy Miecznik z Folii!'
+              ? tr('game.hitSwordLong')
               : f.kind === 'hammerhead'
-                ? 'Dopadł Cię błyskawiczny Kartonowy Rekin-Młot!'
+                ? tr('game.hitHammerLong')
                 : f.kind === 'angler'
-                  ? 'Złapała Cię Żabnica-Latarenka z głębin!'
+                  ? tr('game.hitAnglerLong')
                   : f.kind === 'shark'
-                    ? 'Złapał Cię Wielorybi Rekin w kropki!'
+                    ? tr('game.hitSharkLong')
                     : f.kind === 'barracuda'
-                      ? 'Dopadła Cię głodna Filcowa Barakuda!'
+                      ? tr('game.hitBarracudaLong')
                       : f.kind === 'manta'
-                        ? 'Zderzyłeś się ze skrzydłem Manty-Latawca!'
-                        : 'Kartonowy Skalar był jeszcze za duży!';
+                        ? tr('game.hitMantaLong')
+                        : tr('game.hitAngelLong');
           this._hurtHero(f.x, f.y, shortLbl, longLbl);
         }
       }
@@ -1723,7 +1725,7 @@ export class ReefWorld {
         if (isDark) this.sound.playAuroraSwell();
         else this.sound.playSurge(false);
         this.store?.vibrate([16, 20, 26]);
-        this.cb.onToast(isDark ? '✨ ZORZA GŁĘBIN! ZŁOTA FALA x2!' : 'ZŁOTA FALA! x2');
+        this.cb.onToast(isDark ? tr('game.auroraGolden') : tr('game.goldenWaveToast'));
         this._spawnConfetti(h.x, h.y, 26);
       }
     } else if (h.surgeLevel === 1) {
@@ -1735,7 +1737,7 @@ export class ReefWorld {
         if (isDark) this.sound.playAuroraSwell();
         else this.sound.playSurge(true);
         this.store?.vibrate([20, 20, 35]);
-        this.cb.onToast(isDark ? '🌈 PEŁNA ZORZA GŁĘBIN! TĘCZOWA FALA x3!' : 'TĘCZOWA FALA! x3');
+        this.cb.onToast(isDark ? tr('game.auroraRainbow') : tr('game.rainbowWaveToast'));
         this._spawnConfetti(h.x, h.y, 34);
       }
     } else {
@@ -1776,9 +1778,9 @@ export class ReefWorld {
       if (this.runMeta) this.runMeta.kingChomped = true;
       h.mass = Math.max(h.mass, this.level.targetMass);
       this.screenShake = 16;
-      this.impactBursts.push({ x: f.x, y: f.y, label: '👑 CHRUP! KRÓL REKINÓW!', life: 1.4, maxLife: 1.4 });
+      this.impactBursts.push({ x: f.x, y: f.y, label: tr('game.kingChompBurst'), life: 1.4, maxLife: 1.4 });
       this._spawnConfetti(f.x, f.y, 90);
-      this._popup(f.x, f.y - 24, `👑 KRÓL REKINÓW +${pts}!`, '#ffe066', 1.45);
+      this._popup(f.x, f.y - 24, tr('game.kingChompPopup', { pts }), '#ffe066', 1.45);
       this.sound.playGrandFinaleFanfare();
       this.store?.vibrate([30, 30, 45, 30, 80]);
       this._checkGrowthAndVictory();
@@ -1791,13 +1793,13 @@ export class ReefWorld {
     this.store?.vibrate(f.tier >= 2 ? 15 : 8);
     this._spawnConfetti(f.x, f.y, f.tier >= 2 ? 18 : 9);
     const popLabel = f.kind === 'swordfish'
-      ? `MIECZNIK +${pts}!`
+      ? tr('game.swordPts', { pts })
       : f.kind === 'angler'
-        ? `ŻABNICA +${pts}!`
+        ? tr('game.anglerPts', { pts })
         : f.kind === 'firefly'
-          ? `BLASK +${pts}`
+          ? tr('game.glowPts', { pts })
           : koiButtonDrop
-            ? `KARP +${pts} (+1 🟡)`
+            ? tr('game.koiBonusPts', { pts })
             : `+${pts}`;
     const popColor = f.kind === 'firefly' ? '#8ef8ff' : (koiButtonDrop || mult > 1 ? '#ffe066' : '#fffdf7');
     this._popup(f.x, f.y - 12, popLabel, popColor, f.tier >= 2 ? 1.25 : 1.05);
@@ -1824,7 +1826,7 @@ export class ReefWorld {
           this.store?.vibrate([25, 30, 40, 30, 65]);
           this._spawnConfetti(h.x, h.y, 70);
           this.screenShake = 12;
-          this.cb.onToast('👑 ETAP 4: CESARZOWA OCEANU! SCHRUP KRÓLA REKINÓW W KORONIE!');
+          this.cb.onToast(tr('game.growStage4'));
           if (this.level.hasSharkKing && !this.kingChomped) {
             const hasKing = this.fish.some((f) => f.kind === 'shark_king') || this.warnings.some((w) => w.kind === 'shark_king');
             if (!hasKing) this._queuePredatorWithWarning('shark_king');
@@ -1833,11 +1835,7 @@ export class ReefWorld {
           this.sound.playGrow();
           this.store?.vibrate([20, 30, 40]);
           this._spawnConfetti(h.x, h.y, 36);
-          this.cb.onToast(
-            cfg.stage === 2
-              ? 'ROŚNIESZ! ETAP 2 — ZJADAJ SKALARY I SPOKOJNE ROZDYMKI!'
-              : 'ETAP 3: KRÓLOWA! ZJADAJ BARAKUDY, KRABY, MANTY, MIECZNIKI I OŚMIORNICE!'
-          );
+          this.cb.onToast(cfg.stage === 2 ? tr('game.growStage2') : tr('game.growStage3'));
         }
         break;
       }
@@ -1850,11 +1848,11 @@ export class ReefWorld {
       if (this.level.isGrandFinale) {
         if (!this.kingChomped) this.sound.playGrandFinaleFanfare();
         this._spawnConfetti(h.x, h.y, 95);
-        this.cb.onToast('👑 WIELKI FINAŁ UKOŃCZONY! PARADA KONFETTI!');
+        this.cb.onToast(tr('game.finaleVictoryToast'));
       } else {
         this.sound.playVictory();
         this._spawnConfetti(h.x, h.y, 55);
-        this.cb.onToast(`${this.level.shortName.toUpperCase()} — UKOŃCZONO!`);
+        this.cb.onToast(tr('game.levelDoneToast', { name: tLevel(this.level).shortName.toUpperCase() }));
       }
       this.store?.vibrate([25, 30, 25, 30, 60]);
     }
@@ -1875,7 +1873,7 @@ export class ReefWorld {
       this.sound.playBonus();
       this.store?.vibrate(24);
       this._spawnConfetti(h.x, h.y, 16);
-      this._popup(h.x, h.y - 26, 'TARCZA OCHRONIŁA!', '#7ef9ff', 1.15);
+      this._popup(h.x, h.y - 26, tr('game.shieldSaved'), '#7ef9ff', 1.15);
       return;
     }
 
@@ -1931,7 +1929,7 @@ export class ReefWorld {
             h.shield = false;
             h.invuln = 1.2;
             this.sound.playBonus();
-            this._popup(h.x, h.y - 24, 'TARCZA!', '#7ef9ff', 1.1);
+            this._popup(h.x, h.y - 24, tr('game.shieldShort'), '#7ef9ff', 1.1);
           } else {
             h.stunTimer = 1.45;
             h.invuln = 1.6;
@@ -1940,7 +1938,7 @@ export class ReefWorld {
             h.vy = Math.sin(ang) * 220;
             this.sound.playZap();
             this.store?.vibrate([20, 20, 20, 20]);
-            this._popup(h.x, h.y - 26, 'BZZZT! PARALIŻ!', '#e2c2ff', 1.15);
+            this._popup(h.x, h.y - 26, tr('game.zapStun'), '#e2c2ff', 1.15);
           }
         }
       }
@@ -1971,7 +1969,7 @@ export class ReefWorld {
       if (this.mode === 'playing') {
         this.sound.playClamSnap();
         if (Math.hypot(h.x - c.x, h.y - (c.y - 38)) < h.hitboxR + 30) {
-          this._hurtHero(c.x, c.y - 40, 'KLAP! MAŁŻA!', 'Zatrzasnęła Cię Papierowa Małża!');
+          this._hurtHero(c.x, c.y - 40, tr('game.clamHitShort'), tr('game.clamHitLong'));
         }
       }
     }
@@ -1989,12 +1987,12 @@ export class ReefWorld {
         this.sound.playPearl(c.isGold);
         this.store?.vibrate([15, 20, 25]);
         this._spawnConfetti(c.x, c.y - 45, c.isGold ? 30 : 18);
-        this._popup(c.x, c.y - 72, c.isGold ? 'ZŁOTA PERŁA +400!' : 'PERŁA +150!', '#ffe066', 1.3);
+        this._popup(c.x, c.y - 72, c.isGold ? tr('game.goldPearlPopup') : tr('game.pearlPopup'), '#ffe066', 1.3);
 
         if (c.isGold) {
           h.surgeLevel = Math.max(1, h.surgeLevel);
           h.surgeTimer = SHARED_RULES.surgeDuration;
-          this.cb.onToast('ZŁOTA PERŁA! ZŁOTA FALA!');
+          this.cb.onToast(tr('game.goldPearlToast'));
         }
         this._checkGrowthAndVictory();
       }
@@ -2027,17 +2025,17 @@ export class ReefWorld {
         this._spawnConfetti(b.x, b.y, 18);
         if (b.kind === 'shield') {
           h.shield = true;
-          this._popup(b.x, b.y - 16, 'TARCZA!', '#7ef9ff', 1.2);
-          this.cb.onToast('TARCZA-BĄBELEK AKTYWNA!');
+          this._popup(b.x, b.y - 16, tr('game.shieldShort'), '#7ef9ff', 1.2);
+          this.cb.onToast(tr('game.shieldToast'));
         } else if (b.kind === 'magnet') {
           h.magnetTimer = 6.5;
-          this._popup(b.x, b.y - 16, 'MAGNES ORIGAMI!', '#ff8fa3', 1.2);
-          this.cb.onToast('MAGNES NA ORIGAMI! (6s)');
+          this._popup(b.x, b.y - 16, tr('game.magnetPopup'), '#ff8fa3', 1.2);
+          this.cb.onToast(tr('game.magnetToast'));
         } else {
           h.score += 200;
           h.mass += 2.6;
           h.buttonsEarned += 2;
-          this._popup(b.x, b.y - 16, 'GWIAZDKA +200!', '#ffe066', 1.25);
+          this._popup(b.x, b.y - 16, tr('game.starPopup'), '#ffe066', 1.25);
           this._checkGrowthAndVictory();
         }
       }
@@ -2046,8 +2044,6 @@ export class ReefWorld {
 
   _emitHud() {
     const h = this.hero;
-    const stages = this._getStages();
-    const stageCfg = stages[Math.min(h.stage - 1, stages.length - 1)] || stages[0];
     this.cb.onHud({
       levelNum: this.level.num,
       isEndless: !!this.level.isEndless,
@@ -2055,7 +2051,7 @@ export class ReefWorld {
       score: h.score,
       hearts: h.hearts,
       maxHearts: h.maxHearts || SHARED_RULES.maxHearts,
-      stageName: this.level.isEndless && h.stage >= 3 ? 'Etap 3: Królowa (∞)' : stageCfg.name,
+      stageName: tStageName(h.stage, !!this.level.isEndless),
       growthPct: Math.min(100, (h.mass / this.level.targetMass) * 100),
       surgePct: Math.min(100, h.surgeProgress * 100),
       surgeLevel: h.surgeLevel,

@@ -440,6 +440,19 @@ body.left-handed #touchDashBtn {
   box-shadow: 0 1px 0 #245c70;
 }
 
+.wallet-pill.lang-btn {
+  cursor: pointer;
+  background: rgba(255, 255, 255, 0.92);
+  border-color: #df9e36;
+  color: #8a4f0a;
+  box-shadow: 0 3px 0 rgba(186, 122, 48, 0.35);
+}
+
+.wallet-pill.lang-btn:active {
+  transform: translateY(2px);
+  box-shadow: 0 1px 0 rgba(186, 122, 48, 0.35);
+}
+
 /* Collapsible Mobile UX Settings Drawer */
 .settings-drawer {
   background: rgba(255, 255, 255, 0.78);

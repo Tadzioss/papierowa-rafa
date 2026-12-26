@@ -4,7 +4,8 @@ Rękodzielnicza gra zręcznościowa **2.5D** stworzona w całości w klimacie fi
 
 👉 **Zagraj na żywo (PWA):** https://tadzioss.github.io/papierowa-rafa/
 
-## Co oferuje wersja `v2.0.0` — Wielki Finał! (4 Światy • 12 Poziomów • 36 ⭐)
+## Co oferuje wersja `v2.1.0` — Pełna dwujęzyczność PL / EN + Wielki Finał! (4 Światy • 12 Poziomów • 36 ⭐)
+- **🌐 Dwujęzyczność PL / EN (Auto-wykrywanie języka urządzenia):** gra automatycznie uruchamia się w języku telefonu lub komputera (**Polski** na urządzeniach `pl`, **English — Paper Reef: Felt Feast** na pozostałych), a język można przełączyć w 1 kliknięcie (`🌐 PL/EN`) na mapie, w Opcjach i w Pauzie bez przerywania rozgrywki!
 - **Cztery ilustrowane Światy 2.5D (Mapa Pop-Up Book, 12 poziomów, 36 ⭐):** rękodzielnicze dioramy skarbów z filcu, tektury falistej, granatowego weluru oraz kremowej koronki i złotej folii z przełącznikiem **1. Rafa ↔ 2. Wrak ↔ 3. Głębiny ↔ 4. Zamek**:
   - **☀️ Świat 1 — Słoneczna Rafa z Filcu (Poziomy 1–3):** Słoneczna Rafa, Wstążkowe Prądy (Kraby-Spinacze), Finał Rafy (Rekin-Młot i Skrzynia Skarbów).
   - **🏴‍☠️ Świat 2 — Zatopiony Statek z Tektury Falistej (Poziomy 4–6):** Pokład Wraku (Węgorz-Sznurówka z bulaju i Manta-Latawiec), Kotwicowisko Włóczki (Miny z Kłębka Włóczki), Kajuta Ośmiornicy (Ośmiornica z Rękawiczki + chmury z czarnej bibułki rozwiewane Zrywem).

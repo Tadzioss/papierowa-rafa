@@ -18,6 +18,7 @@ assert body_match, "Could not extract <body> from index.html"
 body_inner = body_match.group(1).strip()
 
 modules_order = [
+    "src/i18n.js",
     "src/levels/world1.js",
     "src/levels/world2.js",
     "src/levels/world3.js",
@@ -53,7 +54,7 @@ tpl = """<!DOCTYPE html>
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover" />
-  <title>Papierowa Rafa — Filcowa Uczta (v2.0.0 • Wszystkie 4 Światy)</title>
+  <title>Paper Reef / Papierowa Rafa (v2.1.0 • PL/EN)</title>
   <style>
 __INLINE_CSS__
   </style>
