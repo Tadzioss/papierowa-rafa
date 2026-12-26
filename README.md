@@ -4,7 +4,8 @@ Rękodzielnicza gra zręcznościowa **2.5D** stworzona w całości w klimacie fi
 
 👉 **Zagraj na żywo (PWA):** https://tadzioss.github.io/papierowa-rafa/
 
-## Co oferuje wersja `v2.2.0` — Mega Visual & Juice Polish + Dwujęzyczność PL / EN! (4 Światy • 12 Poziomów • 36 ⭐)
+## Co oferuje wersja `v2.2.1` — Bezszwowe animacje 2.5D + Mega Visual & Juice Polish + PL / EN! (4 Światy • 12 Poziomów • 36 ⭐)
+- **🎞️ Bezszwowe animacje wycinanek (`v2.2.1`):** ciągła siatka afiniczna (`ctx.transform`) na rybkach, węgorzu i mackach meduz + niepocięte kapelusze/głowy oraz jednolita, sprężysta animacja krabów i ośmiornic — zero rozjeżdżających się segmentów i zero szpar przy zachowaniu 60/120 FPS!
 - **✨ „Mega Visual & Juice Polish” (`v2.2.0` — zero lagów na telefonach!):**
   - **Unikalne, reaktywne ramy 4 biomów:** filcowe wodorosty i rozgwiazdy w Świecie 1, deski wraku z tektury falistej i kołysząca się lina z kotwicą w Świecie 2, świecące neonowe ukwiały z bibułki w Świecie 3 oraz koronkowy łuk pałacowy ze złotymi gwiazdkami na nitkach w Świecie 4 — wszystko **fizycznie ugina się**, gdy obok przepływasz lub robisz Zryw!
   - **Głębokie sylwetki 2.5D i rama pudełka-dioramy (Shadowbox):** wolno sunące w tle sylwetki wieloryba, manty, gigantycznej meduzy i odległych ławic za promieniami słońca + przeszyta ramka dioramy.

@@ -319,39 +319,59 @@ export function drawArticulatedFish(ctx, img, sil, opts) {
   const h = width * (img.naturalHeight / img.naturalWidth);
   const cosF = Math.cos(flipAngle);
   const flipX = Math.abs(cosF) < 0.07 ? (cosF >= 0 ? 0.07 : -0.07) : cosF;
-  const sx = flipX * squash;
-  const sy = 1 / Math.sqrt(Math.max(0.55, squash));
+  const chompStretch = 1 + chomp * 0.04;
+  const sx = flipX * squash * chompStretch;
+  const sy = (1 / Math.sqrt(Math.max(0.55, squash))) * (1 + chomp * 0.025);
 
+  // Continuous affine-sheared swimming mesh: adjacent strips connect corner-to-corner with ZERO stair-steps or gaps,
+  // while keeping the fish's head/face 100% solid and uncut!
   const renderStrips = (sourceImg, count) => {
-    const sw = sourceImg.width / count;
-    const dw = width / count;
-    const overlap = 1.6;
     const breathY = 1 + Math.sin(swimPhase * 0.5) * 0.018;
+    const stripH = h * breathY;
     const srcH = sourceImg.height;
     const srcW = sourceImg.width;
+    const headSplit = (waveAmp > 0.105 && waveFreq < 4.0) ? 0.86 : 0.68;
+    const tailStrips = Math.max(3, count - 1);
 
-    for (let i = 0; i < count; i++) {
-      const u = (i + 0.5) / count;
-      const tailFactor = (1 - u) * (1 - u) * 0.92 + (1 - u) * 0.08;
-      const dy = Math.sin(swimPhase - (1 - u) * waveFreq) * (h * waveAmp) * tailFactor;
+    const waveY = (u) => {
+      if (u >= headSplit) return 0;
+      const k = (headSplit - u) / headSplit;
+      return Math.sin(swimPhase - (1 - u) * waveFreq) * (h * waveAmp) * (k * k);
+    };
 
-      let dx = 0;
-      let stripH = h * breathY;
-      if (chomp > 0.02 && u > 0.72) {
-        const noseT = (u - 0.72) / 0.28;
-        dx += chomp * width * 0.045 * noseT;
-        stripH *= 1 + chomp * 0.08 * noseT;
-      }
+    const pad = 0.85;
+    const srcPad = pad * (srcW / Math.max(1, width));
 
-      const srcX = i * sw;
-      const dstX = -width * 0.5 + i * dw + dx;
-      const dstY = -stripH * 0.5 + dy;
+    for (let i = 0; i < tailStrips; i++) {
+      const u0 = (i / tailStrips) * headSplit;
+      const u1 = ((i + 1) / tailStrips) * headSplit;
+      const dstX0 = -width * 0.5 + u0 * width;
+      const dw = (u1 - u0) * width;
+      const y0 = waveY(u0);
+      const y1 = waveY(u1);
+      const skewY = (y1 - y0) / Math.max(0.001, dw);
+      const srcX0 = u0 * srcW;
+      const srcSliceW = Math.min((u1 - u0) * srcW + srcPad, srcW - srcX0);
+
+      ctx.save();
+      ctx.transform(1, skewY, 0, 1, dstX0, y0);
       ctx.drawImage(
         sourceImg,
-        srcX, 0, Math.min(sw + 0.6, srcW - srcX), srcH,
-        dstX - overlap * 0.4, dstY, dw + overlap, stripH
+        srcX0, 0, srcSliceW, srcH,
+        0, -stripH * 0.5, dw + pad, stripH
       );
+      ctx.restore();
     }
+
+    // Unbroken head segment (u = headSplit..1.0) joins flush at y = 0 with zero slope (k^2 ease)!
+    const headSrcX = headSplit * srcW;
+    const headDstX = -width * 0.5 + headSplit * width;
+    const headDstW = (1 - headSplit) * width;
+    ctx.drawImage(
+      sourceImg,
+      headSrcX, 0, srcW - headSrcX, srcH,
+      headDstX, -stripH * 0.5, headDstW, stripH
+    );
   };
 
   // 1a. Fast Directional Cast Shadow (4 strips on Hero/Sharks, 1 crisp tilted pass on smaller fish -> -65% draw calls!)
@@ -632,21 +652,23 @@ export function drawImpactStarburst(ctx, burst) {
   ctx.restore();
 }
 
-// ---------- 2. Articulated Crocheted Jellyfish (7 Rows + Fast Pulsing Shadow) ----------
+// ---------- 2. Articulated Jellyfish (1 Unbroken Pulsing Bell + 10 Seamless Affine-Sheared Tentacle Strips!) ----------
 export function drawArticulatedJellyfish(ctx, img, sil, opts) {
   if (!img || !img.complete || !img.naturalWidth) return;
   const { x, y, width, phase = 0, shadowPx = 14, depth = 0.9 } = opts;
   const h = width * (img.naturalHeight / img.naturalWidth);
-  const rows = 7;
   const bellPulse = Math.sin(phase);
   const tilt = Math.sin(phase * 0.6) * 0.07;
+  const bellScaleX = 1 + bellPulse * 0.075;
+  const bellScaleY = 1 - bellPulse * 0.055;
+  const tipScaleX = 1 - bellPulse * 0.03;
 
   if (sil) {
     ctx.save();
     ctx.globalAlpha = 0.19;
     ctx.translate(x + shadowPx * depth * 0.65, y + shadowPx * depth * 0.95);
     ctx.rotate(tilt);
-    ctx.scale(1 + bellPulse * 0.07, 1 - bellPulse * 0.05);
+    ctx.scale(bellScaleX, bellScaleY);
     ctx.drawImage(sil, -width * 0.5, -h * 0.5, width, h);
     ctx.restore();
   }
@@ -654,30 +676,57 @@ export function drawArticulatedJellyfish(ctx, img, sil, opts) {
   ctx.save();
   ctx.translate(x, y);
   ctx.rotate(tilt);
-  const sh = img.height / rows;
-  const dh = h / rows;
-  const overlap = 1.6;
+
+  const bellSplit = 0.375;
+  const ySplit = -h * 0.5 + h * bellSplit;
+  const tentH = h * (1 - bellSplit);
+  const rows = 10;
+  const dh = tentH / rows;
+  const srcH = img.height;
+  const srcW = img.width;
+  const srcTentStart = srcH * bellSplit;
+  const srcTentH = srcH - srcTentStart;
+  const srcRowH = srcTentH / rows;
+  const amp = width * 0.13;
+
+  const waveX = (tNorm) => Math.sin(phase * 1.35 - tNorm * 3.8) * (amp * tNorm * tNorm);
+
+  // 2a. Flowing Tentacles drawn FIRST as 10 continuous affine-sheared strips (0 stair-steps, 0 gaps!)
   for (let j = 0; j < rows; j++) {
-    const v = (j + 0.5) / rows;
-    let rowW = width;
-    let dx = 0;
-    let dy = 0;
-    if (v < 0.44) {
-      const bellFactor = Math.sin((v / 0.44) * Math.PI);
-      rowW = width * (1 + bellPulse * 0.13 * bellFactor);
-      dy = -bellPulse * 5 * (1 - v);
-    } else {
-      const tentT = (v - 0.40) / 0.60;
-      dx = Math.sin(phase * 1.35 - tentT * 5.2) * (13 * tentT * tentT + 3 * tentT);
-      rowW = width * (1 - bellPulse * 0.04 * (1 - tentT));
-    }
-    const srcY = j * sh;
+    const t0 = j / rows;
+    const t1 = (j + 1) / rows;
+    const x0 = waveX(t0);
+    const x1 = waveX(t1);
+    const y0 = ySplit + j * dh;
+    const skewX = (x1 - x0) / Math.max(0.001, dh);
+    const tMid = (t0 + t1) * 0.5;
+    const rowW = width * (bellScaleX + (tipScaleX - bellScaleX) * tMid);
+    const pad = j < rows - 1 ? 0.9 : 0;
+    const srcPad = pad * (srcH / Math.max(1, h));
+    const srcY0 = srcTentStart + j * srcRowH;
+    const srcSliceH = Math.min(srcRowH + srcPad, srcH - srcY0);
+
+    ctx.save();
+    ctx.transform(1, 0, skewX, 1, x0, y0);
     ctx.drawImage(
       img,
-      0, srcY, img.width, Math.min(sh + 0.6, img.height - srcY),
-      -rowW * 0.5 + dx, -h * 0.5 + j * dh + dy - overlap * 0.4, rowW, dh + overlap
+      0, srcY0, srcW, srcSliceH,
+      -rowW * 0.5, 0, rowW, dh + pad
     );
+    ctx.restore();
   }
+
+  // 2b. Unbroken Bell Cap + Cute Face drawn ON TOP anchored flush at ySplit (impossible to split or crack!)
+  const bellDstW = width * bellScaleX;
+  const bellDstH = h * bellSplit * bellScaleY;
+  const bellBleed = 1.0;
+  const bellSrcH = Math.min(srcTentStart + bellBleed * (srcH / Math.max(1, h)), srcH);
+  ctx.drawImage(
+    img,
+    0, 0, srcW, bellSrcH,
+    -bellDstW * 0.5, ySplit - bellDstH, bellDstW, bellDstH + bellBleed
+  );
+
   ctx.restore();
 }
 
@@ -1131,15 +1180,18 @@ export function drawEdgeWarning(ctx, w, W, t) {
   ctx.restore();
 }
 
-// ---------- 8. Animated Scuttling & Hopping Krab-Spinacz (6 Rows + Shrinking Ground Shadow) ----------
+// ---------- 8. Animated Scuttling & Hopping Krab-Spinacz (1 Unbroken Expressive Cutout + Shrinking Shadow!) ----------
 export function drawAnimatedCrab(ctx, img, _sil, opts) {
   if (!img || !img.complete || !img.naturalWidth) return;
   const { x, y, groundY, width, phase = 0, squash = 1, hopping = false } = opts;
   const h = width * (img.naturalHeight / img.naturalWidth);
-  const rows = 6;
-  const rock = Math.sin(phase * 2.2) * (hopping ? 0.16 : 0.095);
-  const sx = squash;
-  const sy = 1 / Math.sqrt(Math.max(0.6, squash));
+  const waddle = Math.sin(phase * 3.4);
+  const rock = waddle * (hopping ? 0.16 : 0.115);
+  const stepBob = hopping ? 0 : -Math.abs(waddle) * 4.5;
+  const breath = 1 + Math.sin(phase * 2.2) * 0.025;
+  const sx = squash * breath;
+  const sy = (1 / Math.sqrt(Math.max(0.6, squash))) * (2 - breath);
+  const shearX = hopping ? 0 : waddle * 0.048;
 
   // Ground shadow shrinks smoothly when crab hops into the water!
   const heightAbove = Math.max(0, groundY - y);
@@ -1150,30 +1202,11 @@ export function drawAnimatedCrab(ctx, img, _sil, opts) {
   ctx.fill();
 
   ctx.save();
-  ctx.translate(x, y);
+  ctx.translate(x, y + stepBob);
   ctx.rotate(rock);
+  ctx.transform(1, 0, shearX, 1, 0, 0);
   ctx.scale(sx, sy);
-  const sh = img.height / rows;
-  const dh = h / rows;
-  const overlap = 1.6;
-  for (let j = 0; j < rows; j++) {
-    const v = (j + 0.5) / rows;
-    let dx = 0;
-    let dy = 0;
-    if (v < 0.38) {
-      dy = Math.sin(phase * 5.2) * 3.2 * (1 - v);
-      dx = Math.sin(phase * 4.0) * 2.4;
-    } else if (v > 0.64) {
-      const legT = (v - 0.64) / 0.36;
-      dx = Math.sin(phase * 7.5 + j * 1.4) * (5.5 * legT);
-    }
-    const srcY = j * sh;
-    ctx.drawImage(
-      img,
-      0, srcY, img.width, Math.min(sh + 0.6, img.height - srcY),
-      -width * 0.5 + dx, -h * 0.5 + j * dh + dy - overlap * 0.4, width, dh + overlap
-    );
-  }
+  ctx.drawImage(img, -width * 0.5, -h * 0.5, width, h);
   ctx.restore();
 }
 
@@ -1373,35 +1406,51 @@ export function drawPortholeAndEel(ctx, eelImg, eelSil, ph, t) {
   }
   ctx.restore();
 
-  // Articulated 7-strip slithering Shoelace Eel emerging from porthole!
+  // Continuous 10-strip affine-sheared slithering Shoelace Eel emerging smoothly from porthole!
   if (ph.extend > 0.04 && eelImg && eelImg.complete && eelImg.naturalWidth) {
     const ew = ph.eelWidth || 174;
     const eh = ew * (eelImg.naturalHeight / eelImg.naturalWidth);
     const outX = ph.x + ph.dir * (ph.extend * (ew * 0.72));
-    const outY = ph.y + Math.sin(t * 8 + ph.phase) * 7 * ph.extend;
+    const outY = ph.y + Math.sin(t * 8 + ph.phase) * 6 * ph.extend;
 
     const drawEelBody = (srcImg, alpha, ox, oy) => {
       ctx.save();
       ctx.globalAlpha = alpha;
       ctx.translate(ox, oy);
       ctx.scale(ph.dir, 1);
-      const strips = 7;
-      const sw = srcImg.width / strips;
-      const dw = ew / strips;
-      const overlap = 1.6;
-      // Clip behind porthole entry so tail stays tucked cleanly inside the hole!
       const visibleFrac = Math.min(1, ph.extend * 1.15);
-      const startStrip = Math.max(0, Math.floor((1 - visibleFrac) * strips));
-      for (let i = startStrip; i < strips; i++) {
-        const u = (i + 0.5) / strips;
-        const dy = Math.sin(t * 10 - u * 5.5 + ph.phase) * (eh * 0.18) * (1 - u * 0.35);
-        const srcX = i * sw;
-        const dstX = -ew * 0.5 + i * dw;
+      const uStart = Math.max(0, 1 - visibleFrac);
+      const span = 1 - uStart;
+      if (span <= 0.01) {
+        ctx.restore();
+        return;
+      }
+      const strips = Math.max(4, Math.round(span * 10));
+      const srcW = srcImg.width;
+      const srcH = srcImg.height;
+      const waveY = (u) => Math.sin(t * 9.5 - u * 5.2 + ph.phase) * (eh * 0.125) * (1 - u * 0.45);
+
+      for (let i = 0; i < strips; i++) {
+        const u0 = uStart + (i / strips) * span;
+        const u1 = uStart + ((i + 1) / strips) * span;
+        const dstX0 = -ew * 0.5 + u0 * ew;
+        const dw = (u1 - u0) * ew;
+        const y0 = waveY(u0);
+        const y1 = waveY(u1);
+        const skewY = (y1 - y0) / Math.max(0.001, dw);
+        const pad = i < strips - 1 ? 0.85 : 0;
+        const srcPad = pad * (srcW / Math.max(1, ew));
+        const srcX0 = u0 * srcW;
+        const srcSliceW = Math.min((u1 - u0) * srcW + srcPad, srcW - srcX0);
+
+        ctx.save();
+        ctx.transform(1, skewY, 0, 1, dstX0, y0);
         ctx.drawImage(
           srcImg,
-          srcX, 0, Math.min(sw + 0.6, srcImg.width - srcX), srcImg.height,
-          dstX - overlap * 0.4, -eh * 0.5 + dy, dw + overlap, eh
+          srcX0, 0, srcSliceW, srcH,
+          0, -eh * 0.5, dw + pad, eh
         );
+        ctx.restore();
       }
       ctx.restore();
     };
@@ -1470,22 +1519,26 @@ export function drawYarnMine(ctx, mineImg, mineSil, mine, H, t) {
   ctx.restore();
 }
 
-// ---------- 14. World 2: Knit-Glove Octopus (Ośmiornica z Rękawiczki — 6 Articulated Rows!) ----------
+// ---------- 14. World 2/4: Knit-Glove Octopus (1 Unbroken Elastic Plushie Pulse + Gentle Shear Sway!) ----------
 export function drawAnimatedOctopus(ctx, octImg, octSil, oct, t) {
   if (!octImg || !octImg.complete || !octImg.naturalWidth) return;
   const w = oct.width;
   const h = w * (octImg.naturalHeight / octImg.naturalWidth);
-  const rows = 6;
+  const pulse = Math.sin(oct.phase);
   const bobRot = Math.sin(oct.phase * 0.7) * 0.085;
   const puffSq = oct.puffWindup > 0 ? (1 + Math.sin(t * 28) * 0.09) : 1;
-  const sx = (oct.facing < 0 ? -1 : 1) * puffSq;
-  const sy = 1 / Math.sqrt(puffSq);
+  const pumpX = (1 + pulse * 0.068) * puffSq;
+  const pumpY = (1 - pulse * 0.055) / Math.sqrt(puffSq);
+  const sx = (oct.facing < 0 ? -1 : 1) * pumpX;
+  const sy = pumpY;
+  const shearX = Math.sin(oct.phase * 0.85) * 0.062;
 
   if (octSil) {
     ctx.save();
     ctx.globalAlpha = 0.21;
     ctx.translate(oct.x + 8, oct.y + 11);
     ctx.rotate(bobRot);
+    ctx.transform(1, 0, shearX, 1, 0, 0);
     ctx.scale(sx, sy);
     ctx.drawImage(octSil, -w * 0.5, -h * 0.5, w, h);
     ctx.restore();
@@ -1494,30 +1547,9 @@ export function drawAnimatedOctopus(ctx, octImg, octSil, oct, t) {
   ctx.save();
   ctx.translate(oct.x, oct.y);
   ctx.rotate(bobRot);
+  ctx.transform(1, 0, shearX, 1, 0, 0);
   ctx.scale(sx, sy);
-  const sh = octImg.height / rows;
-  const dh = h / rows;
-  const overlap = 1.6;
-  const pulse = Math.sin(oct.phase);
-
-  for (let j = 0; j < rows; j++) {
-    const v = (j + 0.5) / rows;
-    let dx = 0;
-    let rowW = w;
-    if (v < 0.52) {
-      rowW = w * (1 + pulse * 0.06);
-    } else {
-      const armT = (v - 0.52) / 0.48;
-      dx = Math.sin(oct.phase * 1.5 - armT * 4.2) * (10 * armT);
-      rowW = w * (1 - pulse * 0.05 * armT);
-    }
-    const srcY = j * sh;
-    ctx.drawImage(
-      octImg,
-      0, srcY, octImg.width, Math.min(sh + 0.6, octImg.height - srcY),
-      -rowW * 0.5 + dx, -h * 0.5 + j * dh - overlap * 0.4, rowW, dh + overlap
-    );
-  }
+  ctx.drawImage(octImg, -w * 0.5, -h * 0.5, w, h);
   ctx.restore();
 }
 

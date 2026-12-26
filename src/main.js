@@ -1,4 +1,4 @@
-// Entry point for Paper Reef / Papierowa Rafa — Bilingual PL/EN, Mega Visual & Juice Polish, Worlds 1-4 & PWA v2.2.0
+// Entry point for Paper Reef / Papierowa Rafa — Bilingual PL/EN, Seamless Mesh & Visual Polish, Worlds 1-4 & PWA v2.2.1
 
 import { tr, getLang, setLang, resolveLang, tWorld, tLevel, tHero, tAccessory, tAtlas, tBadge, applyStaticI18n } from './i18n.js';
 import { LOGICAL_W, LOGICAL_H, ENDLESS_CONFIG } from './levels/world1.js';
